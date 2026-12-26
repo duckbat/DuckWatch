@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { lib } from './helpers/lib.mjs';
 import { readFile } from 'node:fs/promises';
-const { exactMatch, parseTori, parseEbay, safeFetch, collectPrices } = await lib('collectors');
+const { exactMatch, parseTori, parseEbay, safeFetch } = await lib('collectors');
 const model = {
   id: 'seiko-spb143',
   brand: 'Seiko',
@@ -59,8 +59,6 @@ const ebay = parseEbay(
 assert.equal(ebay.length, 1);
 assert.equal(ebay[0].country, 'US');
 assert.equal(ebay[0].url, 'https://www.ebay.com/itm/123');
-await assert.rejects(() => collectPrices('ebay', model, {}), /EBAY_CLIENT_ID/);
-await assert.rejects(() => collectPrices('facebook', model, {}), /not connected/);
 await assert.rejects(
   () => safeFetch('https://www.tori.fi', {}, async () => new Response('', { status: 403 })),
   /HTTP 403/,
@@ -148,15 +146,10 @@ assert.equal(rx[0].match, 'exact');
 assert.equal(rx[1].status, 'sold-asking');
 assert.equal(rx[2].match, 'similar');
 assert(rx.every((r) => r.url.startsWith('https://www.reddit.com/r/Watchexchange/comments/')));
-const { feeBreakdown } = await lib('market');
-const f = feeBreakdown(10000);
-assert.equal(Math.round(f.commission), 695);
-assert.equal(Math.round(f.sellerNet), 9305);
-assert.equal(Math.round(f.listToNet), 10747);
-assert.equal(feeBreakdown(100, 'tori'), null);
-console.log('Reddit parsing, price extraction and Chrono24 fee checks passed.');
+console.log('Reddit parsing and price extraction checks passed.');
 const { decodeEntities } = await lib('collectors');
 assert.equal(decodeEntities('A &amp;amp; B &#32;&quot;x&quot;'), 'A &amp; B  "x"');
+assert.equal(decodeEntities('Rolex &#99999999999; &#x110000;'), 'Rolex &#99999999999; &#x110000;');
 const { parseToriItemDate } = await lib('collectors');
 assert.equal(parseToriItemDate('x\\"edited\\":\\"2026-11-07T11:33:56.882191+01:00\\",y'), '2026-11-07');
 assert.equal(parseToriItemDate('<p>Viimeksi muokattu<!-- -->: <!-- -->7.9.2026 klo 12.33</p>'), '2026-09-07');
@@ -366,6 +359,11 @@ assert.throws(() => parseWatchRecon('<html>Just a moment...</html>', dj), /Watch
 assert.equal(relativeDate('5 days ago', new Date('2026-11-08T12:00:00Z')), '2026-11-03');
 assert.equal(relativeDate('14 hours ago', new Date('2026-11-08T12:00:00Z')), '2026-11-07');
 assert.equal(relativeDate('yesterday'), undefined);
+assert.deepEqual(
+  parseWatchRecon('<div class="contentMainGray">Sorry no matches were found. Please use fewer terms</div>', dj),
+  [],
+  'a search without results is not a failure',
+);
 console.log('WatchRecon checks passed.');
 // Bot walls are reported as blocked (no rapid retry); other failures stay errors.
 await assert.rejects(
@@ -554,6 +552,65 @@ console.log('Blocked-source checks passed.');
   assert.deepEqual([sold[0].status, sold[0].price, sold[0].observedAt], ['confirmed-sale', 9900, '2026-10-30']);
   const { collectEbaySold } = await lib('collectors');
   assert.equal((await collectEbaySold(sub, {}, 'EBAY_DE')).sources[0].status, 'credentials_required');
+  // Canadian and Australian listings: their own sites' links and currencies are kept.
+  assert.deepEqual(
+    parseEbayListings(
+      {
+        itemSummaries: [
+          item({
+            itemWebUrl: 'https://www.ebay.ca/itm/323456789012',
+            price: { value: '15000', currency: 'CAD' },
+            itemLocation: { country: 'CA' },
+          }),
+          item({
+            itemWebUrl: 'https://www.ebay.com.au/itm/423456789012',
+            price: { value: '17000', currency: 'AUD' },
+            itemLocation: { country: 'AU' },
+          }),
+          item({ itemWebUrl: 'https://www.ebay.com.au.example.org/itm/523456789012' }),
+        ],
+      },
+      sub,
+    ).map((l) => [l.country, l.currency, l.canonicalUrl]),
+    [
+      ['CA', 'CAD', 'https://www.ebay.com/itm/323456789012'],
+      ['AU', 'AUD', 'https://www.ebay.com/itm/423456789012'],
+    ],
+  );
+  // A second page is requested only when a site reports more than 200 results; a failed page fails that site.
+  const { collectEbay, LISTING_MARKETPLACES } = await lib('collectors');
+  const realFetch = globalThis.fetch;
+  const search = async (failSecondPage) => {
+    const asked = [];
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('/oauth2/token')) return new Response(JSON.stringify({ access_token: 't' }));
+      const site = init.headers['X-EBAY-C-MARKETPLACE-ID'],
+        offset = Number(new URL(String(url)).searchParams.get('offset') || 0);
+      asked.push(`${site}:${offset}`);
+      if (offset && failSecondPage) return new Response('', { status: 500 });
+      const n = `${LISTING_MARKETPLACES.indexOf(site) + 1}${offset ? 2 : 1}3456789012`;
+      return new Response(
+        JSON.stringify({
+          total: site === 'EBAY_US' ? 714 : 200,
+          itemSummaries: [item({ itemWebUrl: `https://www.ebay.com/itm/${n}` })],
+        }),
+      );
+    };
+    const ebayUsage = { calls: 0 };
+    const result = await collectEbay(sub, { EBAY_CLIENT_ID: 'a', EBAY_CLIENT_SECRET: 'b', ebayUsage }, 'EBAY_DE');
+    return { asked, result, calls: ebayUsage.calls };
+  };
+  try {
+    const all = LISTING_MARKETPLACES.map((m) => `${m}:0`);
+    const ok = await search(false);
+    assert.deepEqual(ok.asked.sort(), [...all, 'EBAY_US:200'].sort(), 'at most two pages, only where there are more');
+    assert.deepEqual([ok.result.listings.length, ok.result.sources[0].status], [all.length + 1, 'ok']);
+    assert.equal(ok.calls, ok.asked.length + 1, 'every page and the token count towards the daily budget');
+    const failed = await search(true);
+    assert.deepEqual([failed.result.listings.length, failed.result.sources[0].status], [all.length - 1, 'error']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
   console.log('eBay checks passed: seller currency kept, items merged across sites, lettered references, sold sales.');
 }
 

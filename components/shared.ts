@@ -1,26 +1,22 @@
-import { inRegion, type Observation } from '../lib/market';
+import { currencies, type Model, type Observation } from '../lib/market';
 
-export type View = 'home' | 'watch' | 'collection' | 'records' | 'sources' | 'brands' | 'clip' | 'import';
-export type Route = { view: View; id?: string; q?: string; brand?: string };
+/** Filters of a results page; min and max are in the chosen currency. */
+export type ResultFilters = { dial?: string; material?: string; min?: string; max?: string };
+export const filterKeys = ['dial', 'material', 'min', 'max'] as const;
+export type View = 'home' | 'watch' | 'favorites' | 'brands';
+/** family: a model line of the brand, such as Submariner. */
+export type Route = { view: View; id?: string; q?: string; brand?: string; family?: string } & ResultFilters;
 /** dialScope: price a reference across all its dials ('all') or only the open dial variant ('dial'). */
 export type Prefs = {
   region: string;
   currency: string;
-  basis: string;
-  method: string;
   period: string;
-  condition: string;
-  seller: string;
-  convert: string;
   dialScope: 'all' | 'dial';
 };
-/** A personal record as GET /api/records returns it; `data` depends on `kind`. */
-export type Entry = { id: string; kind: string; data: any };
-export type ModalKind = '' | 'owned' | 'observation' | 'source' | 'model' | 'about';
+export type LoadState = 'loading' | 'ready' | 'failed';
 export type BrandFacet = { brand: string; count: number };
-export type Me = {
-  user: { name: string | null; email: string; displayName: string } | null;
-};
+/** A model line in the menu, shown with the photo of its best-covered watch. */
+export type ModelLine = { family: string; count: number; model: Model };
 export type LiveListing = Observation & {
   title: string;
   collectedAt: string;
@@ -60,25 +56,18 @@ export type LiveResult = {
 export const defaultPrefs: Prefs = {
   region: 'Global',
   currency: 'EUR',
-  basis: 'all',
-  method: 'median',
   period: '365',
-  condition: 'all',
-  seller: 'all',
-  convert: 'on',
   dialScope: 'all',
-};
-export const statuses: Record<string, string> = {
-  asking: 'Asking price',
-  'confirmed-sale': 'Confirmed sale',
-  'sold-asking': 'Sold · last ask',
 };
 export const regions: [string, string][] = [
   ['Global', 'All world'],
   ['EU', 'Europe'],
   ['Nordic', 'Nordic'],
+  ['GB', 'UK'],
   ['US', 'US'],
   ['Asia', 'Asia'],
+  ['JP', 'Japan'],
+  ['HK', 'Hong Kong'],
   ['Latin', 'Latin America'],
 ];
 export const periods: [string, string][] = [
@@ -111,6 +100,39 @@ export const popularSearches = [
   'Seiko Prospex',
 ];
 
+/** A list of texts saved in this browser; anything else found under the key counts as empty. */
+export function readSavedList(key: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+/** Saved preferences, with the default for each one that is missing or no longer offered. */
+export function readPrefs(key: string): Prefs {
+  let saved: Partial<Record<keyof Prefs, unknown>> | null = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {}
+  const pick = <T extends string>(value: unknown, offered: readonly T[], fallback: T) =>
+    offered.find((x) => x === value) ?? fallback;
+  return {
+    region: pick(
+      saved?.region,
+      regions.map(([r]) => r),
+      defaultPrefs.region,
+    ),
+    currency: pick(saved?.currency, currencies, defaultPrefs.currency),
+    period: pick(
+      saved?.period,
+      periods.map(([p]) => p),
+      defaultPrefs.period,
+    ),
+    dialScope: pick(saved?.dialScope, ['all', 'dial'], defaultPrefs.dialScope),
+  };
+}
+
 export const today = () => new Date().toISOString().slice(0, 10);
 export function periodStart(period: string) {
   const d = new Date();
@@ -118,25 +140,14 @@ export function periodStart(period: string) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Applies the shared price filters. Region can be skipped for per-region breakdowns. */
-export function matchesPrefs(o: Observation, p: Prefs, { region = true, period = true } = {}) {
-  return (
-    (!region || inRegion(o.country, p.region)) &&
-    o.currency === p.currency &&
-    (p.basis === 'all' || o.status === p.basis) &&
-    (p.condition === 'all' || o.condition === p.condition) &&
-    (p.seller === 'all' || o.sellerType === p.seller) &&
-    (!period || o.observedAt >= periodStart(p.period))
-  );
-}
-
 export function parseRoute(search: string): Route {
   const p = new URLSearchParams(search);
   const watch = p.get('watch');
   if (watch) return { view: 'watch', id: watch };
   const view = p.get('view') as View | null;
-  if (view && ['collection', 'records', 'sources', 'brands', 'clip', 'import'].includes(view)) return { view };
-  return { view: 'home', q: p.get('q') || '', brand: p.get('brand') || '' };
+  if (view && ['favorites', 'brands'].includes(view)) return { view };
+  const filters = Object.fromEntries(filterKeys.map((k) => [k, p.get(k) || undefined]));
+  return { view: 'home', q: p.get('q') || '', brand: p.get('brand') || '', family: p.get('model') || '', ...filters };
 }
 
 export function routeUrl(r: Route) {
@@ -146,6 +157,8 @@ export function routeUrl(r: Route) {
   else {
     if (r.q) p.set('q', r.q);
     if (r.brand) p.set('brand', r.brand);
+    if (r.brand && r.family) p.set('model', r.family);
+    for (const k of filterKeys) if (r[k]) p.set(k, r[k]);
   }
   const s = p.toString();
   return s ? `/?${s}` : '/';

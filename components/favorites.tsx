@@ -1,46 +1,58 @@
 'use client';
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
+import { readSavedList } from './shared';
 import { cn } from './ui';
 
-/** Favourite watch models (catalog IDs) and a toggle. Provided once by the page; any card can show the heart. */
-export const FavoritesContext = createContext<{ ids: Set<string>; toggle: (modelId: string) => void } | null>(null);
+const KEY = 'duckwatch:favorites';
 
-export const useFavorites = () => useContext(FavoritesContext);
+type Favorites = { ids: string[]; toggle: (modelId: string) => void };
 
-export function FavoriteButton({
-  modelId,
-  label = false,
-  className,
-}: {
-  modelId: string;
-  label?: boolean;
-  className?: string;
-}) {
-  const favorites = useFavorites();
+/** Favourite watch IDs, newest first. They live only in this browser. */
+export function useSavedFavorites(): Favorites {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server renders none, so the first render must too
+    setIds(readSavedList(KEY));
+    // Another open tab changed them.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY || e.key === null) setIds(readSavedList(KEY));
+    };
+    addEventListener('storage', onStorage);
+    return () => removeEventListener('storage', onStorage);
+  }, []);
+  const toggle = useCallback((modelId: string) => {
+    setIds((prev) => {
+      const next = prev.includes(modelId) ? prev.filter((id) => id !== modelId) : [modelId, ...prev];
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        // Storage blocked or full: the favourite lasts until the page closes.
+      }
+      return next;
+    });
+  }, []);
+  return { ids, toggle };
+}
+
+export const FavoritesContext = createContext<Favorites | null>(null);
+
+/** The heart on a watch card; `className` places it elsewhere. */
+export function FavoriteButton({ modelId, className }: { modelId: string; className?: string }) {
+  const favorites = useContext(FavoritesContext);
   if (!favorites) return null;
-  const on = favorites.ids.has(modelId);
+  const on = favorites.ids.includes(modelId);
   const text = on ? 'Remove from favourites' : 'Add to favourites';
   return (
     <button
       type="button"
-      className={cn(
-        'absolute top-2.5 right-2.5 grid size-[34px] place-items-center rounded-full border border-line bg-white/85 text-ink-2 shadow-[0_2px_8px_#25242014] hover:border-[#e6b5ad] hover:text-[#c0392b]',
-        on && 'text-[#c0392b]',
-        label &&
-          'static inline-flex size-auto min-h-10 items-center gap-1.5 bg-white px-4 text-[13px] font-[550] shadow-none',
-        className,
-      )}
+      className={cn('absolute top-1 right-1 grid size-11 place-items-center text-ink', className)}
       aria-pressed={on}
       aria-label={text}
       title={text}
-      onClick={(e) => {
-        e.stopPropagation();
-        favorites.toggle(modelId);
-      }}
+      onClick={() => favorites.toggle(modelId)}
     >
-      <Heart size={label ? 15 : 17} fill={on ? 'currentColor' : 'none'} />
-      {label && (on ? 'Favourited' : 'Favourite')}
+      <Heart size={20} strokeWidth={1.7} fill={on ? 'currentColor' : 'none'} aria-hidden />
     </button>
   );
 }

@@ -60,13 +60,14 @@ assert.equal(initial[0].archived, false); // Merging does not mutate a previous 
 const sold = mergeListings(retained, [{ ...asking, status: 'sold-asking' }], '2026-11-10T12:00:00Z');
 assert.equal(sold.length, 1);
 assert.equal(sold[0].firstSeenAt, initial[0].firstSeenAt);
+assert.equal(sold[0].status, 'sold-asking');
 assert.equal(listingKind(sold[0]), 'sold-asking');
 assert.equal(listingKind({ ...sale, match: 'exact' }), 'confirmed-sale');
 assert.equal(listingKind(retained[0]), 'asking');
 assert.equal(listingKind(initial[0]), 'live');
 assert.equal(listingKind({ ...sale, match: 'similar' }), 'similar');
 console.log(
-  'Auction/history checks passed: reported amounts, exact references, dates, estimates excluded, retained listings, status transitions and chart categories.',
+  'Auction/history checks passed: reported amounts, exact references, dates, estimates excluded, retained listings, and status transitions.',
 );
 
 const old = { ...sale, match: 'exact' };

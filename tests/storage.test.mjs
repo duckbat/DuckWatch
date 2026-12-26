@@ -127,6 +127,23 @@ assert.deepEqual(
 assert.deepEqual(byUrl[ours.url].priceChanges, [{ date: '2026-11-08', price: 9001 }]);
 assert.deepEqual([byUrl[otherDial.url].archived, byUrl[otherDial.url].lastSeenAt], [true, t2]);
 
+// While a source fails, its listing stays for sale but keeps the time it was really last seen, also once it is gone.
+{
+  const [t4, t5, t6] = ['2026-11-10T10:00:00.000Z', '2026-11-11T10:00:00.000Z', '2026-11-12T10:00:00.000Z'];
+  const rowsOf = (writes, before = new Map()) => new Map([...before, ...writes.upserts.map((r) => [r.id, r])]);
+  const read = (writes, saved) =>
+    assembleRows([...saved.values()], writes.meta.live, writes.meta.fetchedAt, writes.meta.lastSeen);
+  let writes = planArchiveWrites('__market__', model, archive(mergeListings([], [ours], t4), [], t4), new Map());
+  let saved = rowsOf(writes);
+  const failed = mergeListings(read(writes, saved), [], t5, () => true);
+  writes = planArchiveWrites('__market__', model, archive(failed, [], t5), saved);
+  saved = rowsOf(writes, saved);
+  assert.deepEqual([read(writes, saved)[0].archived, read(writes, saved)[0].lastSeenAt], [false, t4]);
+  writes = planArchiveWrites('__market__', model, archive(mergeListings(read(writes, saved), [], t6), [], t6), saved);
+  saved = rowsOf(writes, saved);
+  assert.deepEqual([read(writes, saved)[0].archived, read(writes, saved)[0].lastSeenAt], [true, t4]);
+}
+
 // A re-keyed listing (URL migration) leaves no duplicate: the old row is deleted, its data lives on under the new key.
 const renamed = new Map(stored);
 renamed.set(listingPrefix(aid) + 'https://old.example/1', {

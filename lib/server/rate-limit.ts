@@ -1,8 +1,20 @@
-import { and, eq, like, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, like, lt, ne, or, sql } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import { records } from '../../db/schema';
 
 type Db = DrizzleD1Database<Record<string, unknown>>;
+
+/**
+ * Who a visitor is counted as. An IPv6 connection owns a whole /64 network and can use a new address for every
+ * request, so those addresses count as one visitor.
+ */
+export function visitorKey(ip: string | null): string {
+  if (!ip) return 'unknown';
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [head, tail] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
 
 /**
  * Takes one slot of `limit` per minute for this owner, atomically in D1 so concurrent isolates share the count.
@@ -32,4 +44,17 @@ export async function takeRateSlot(db: Db, owner: string, name: string, limit: n
       )
       .catch(() => undefined);
   return count <= limit;
+}
+
+/** Drops every finished minute. Visitors are counted by IP address, which must not stay stored. */
+export async function purgeRateSlots(db: Db) {
+  const minute = Math.floor(Date.now() / 60_000);
+  await db.delete(records).where(
+    and(
+      // The owners takeRateSlot is called with ('ip:…' and 'everyone'), so the index is used instead of the whole table.
+      or(and(gte(records.owner, 'ip:'), lt(records.owner, 'ip;')), eq(records.owner, 'everyone')),
+      eq(records.kind, 'rate-limit'),
+      sql`CAST(substr(${records.id}, length(rtrim(${records.id}, '0123456789')) + 1) AS INTEGER) < ${minute}`,
+    ),
+  );
 }

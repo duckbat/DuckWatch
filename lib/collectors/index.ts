@@ -3,7 +3,7 @@
  *   core/      shared building blocks: listing schema, errors, HTTP, results, text, price and date parsing
  *   matching/  decides whether a listing title is this watch (exact / same reference / similar / not it)
  *   services/  one file per source: parse its pages and collect from it
- *   live.ts    runs the marketplace services for a watch page; manual.ts serves on-demand collection
+ *   live.ts    runs the marketplace services for a watch page
  */
 export * from './core/dates';
 
@@ -48,5 +48,3 @@ export * from './services/reddit';
 export * from './services/watchrecon';
 
 export * from './live';
-
-export * from './manual';

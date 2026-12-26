@@ -10,7 +10,7 @@ export function chrono24Source(query: string): CollectorResult {
         name: 'Chrono24',
         status: 'blocked',
         count: 0,
-        message: 'Chrono24 blocks automated access. Open its search and record prices you see.',
+        message: 'Chrono24 blocks automated access. Open its search to compare prices.',
         searchUrl: `https://www.chrono24.com/search/index.htm?${new URLSearchParams({ query })}`,
       },
     ],

@@ -3,7 +3,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'DuckWatch',
   description: 'Find your watch and track market prices.',
-  icons: { icon: '/logo.svg' },
+  icons: { icon: '/icon.png' },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

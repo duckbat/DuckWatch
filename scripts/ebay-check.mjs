@@ -22,7 +22,7 @@ async function check(label, host, id, secret) {
     console.log(`${label}: login rejected (HTTP ${token.status} ${auth.error || ''}: ${auth.error_description || ''})`);
     if (auth.error === 'invalid_client' && label === 'Production')
       console.log(
-        '  → The production keyset is disabled until Marketplace Account Deletion is handled on developer.ebay.com (see MARKETPLACES.md), or the Cert ID does not belong to this App ID.',
+        '  → The production keyset is disabled until Marketplace Account Deletion is handled on developer.ebay.com (see PRICE-DATA.md), or the Cert ID does not belong to this App ID.',
       );
     return;
   }

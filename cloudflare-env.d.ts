@@ -1,12 +1,8 @@
 declare namespace Cloudflare {
   interface Env {
     DB?: D1Database;
-    AUTH_SECRET?: string;
-    AUTH_GITHUB_ID?: string;
-    AUTH_GITHUB_SECRET?: string;
-    AUTH_GOOGLE_ID?: string;
-    AUTH_GOOGLE_SECRET?: string;
-    AUTH_ALLOWED_EMAILS?: string;
+    API_LIMITER?: RateLimit;
+    IMAGES?: ImagesBinding;
     EBAY_CLIENT_ID?: string;
     EBAY_CLIENT_SECRET?: string;
     EBAY_MARKETPLACE?: string;

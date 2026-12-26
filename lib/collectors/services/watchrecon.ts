@@ -19,8 +19,10 @@ const watchReconSources: [RegExp, string][] = [
 const symbolCurrency: Record<string, string> = { $: 'USD', '£': 'GBP', '€': 'EUR', '¥': 'JPY', chf: 'CHF', c$: 'CAD' };
 
 export function parseWatchRecon(html: string, model: Model & { family?: string }, now = new Date()): LiveListing[] {
-  if (!/class="queryResultContainer"/.test(html))
+  if (!/class="queryResultContainer"/.test(html)) {
+    if (/no matches were found/i.test(html)) return [];
     throw new CollectorError('layout_changed', 'WatchRecon did not return its search results.');
+  }
   const result: LiveListing[] = [];
   for (const card of html.split(/<div class="galleryItemContainer\b/).slice(1, 101)) {
     const link = card.match(/<a href="([^"]+)" class="listingLink"[^>]*title="([^"]*)"/);

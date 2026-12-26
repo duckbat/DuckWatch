@@ -4,10 +4,12 @@ import { failureStatus } from '../../core/errors';
 import { errorMessage, type SourceStatus } from '../../core/result';
 import { laatukellot } from './laatukellot';
 import { keskisenkello } from './keskisenkello';
+import { commitginza } from './commitginza';
+import { watches28 } from './watches28';
 
 export async function collectShops(model: Model, fetcher: typeof fetch = fetch, now = new Date()) {
   const results = await Promise.all(
-    [laatukellot, keskisenkello].map(async (shop) => {
+    [laatukellot, keskisenkello, commitginza, watches28].map(async (shop) => {
       const source = { id: shop.id, name: shop.name, searchUrl: shop.searchUrl(model) };
       try {
         const result = await shop.run(model, fetcher, now);

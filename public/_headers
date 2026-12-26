@@ -1,0 +1,10 @@
+# The build adds this rule only when there is no _headers file. These names change with their content.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+# File names in public/ stay the same, so browsers check for a new version after a week.
+/*.avif
+  Cache-Control: public, max-age=604800
+/*.webp
+  Cache-Control: public, max-age=604800
+/*.svg
+  Cache-Control: public, max-age=604800

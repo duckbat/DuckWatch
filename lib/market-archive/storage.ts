@@ -34,6 +34,8 @@ export type MarketArchive = {
 export type ArchiveMeta = Omit<MarketArchive, 'listings' | 'retailOffers' | 'refreshing'> & {
   live: Record<string, string>;
   liveOffers: Record<string, string>;
+  /** key → when it was really last seen, for live listings and offers whose source did not answer the last collection. */
+  lastSeen?: Record<string, string>;
   otherSimilar: number;
 };
 
@@ -76,18 +78,21 @@ export function storedForm(l: ArchivedListing, live: boolean): ArchivedListing {
   return rest as ArchivedListing;
 }
 
-/** Rebuilds listings from their stored form: live ones take the last collection's time and their observedAt. */
+/** Rebuilds listings from their stored form: live ones take the time they were last seen and their observedAt. */
 export function assembleRows(
   rows: Pick<StoredRow, 'data'>[],
   live: Record<string, string>,
   fetchedAt: string,
+  lastSeen: Record<string, string> = {},
 ): ArchivedListing[] {
   return rows.map((row) => {
     const l = JSON.parse(row.data) as ArchivedListing;
-    const observedAt = live[listingKey(l)];
+    const key = listingKey(l),
+      observedAt = live[key],
+      seenAt = lastSeen[key] ?? fetchedAt;
     return observedAt === undefined
       ? { ...l, archived: true }
-      : { ...l, archived: false, lastSeenAt: fetchedAt, observedAt, collectedAt: fetchedAt };
+      : { ...l, archived: false, lastSeenAt: seenAt, observedAt, collectedAt: seenAt };
   });
 }
 
@@ -135,13 +140,15 @@ export function planArchiveWrites(
 ): ArchiveWrites {
   const aid = archiveId(owner, model.id);
   const live: Record<string, string> = {},
-    liveOffers: Record<string, string> = {};
+    liveOffers: Record<string, string> = {},
+    lastSeen: Record<string, string> = {};
   const upserts: ListingRow[] = [],
     keep = new Set<string>(),
     page: ArchivedListing[] = [];
   let otherSimilar = 0;
   const put = (id: string, kind: RowKind, l: ArchivedListing, isLive: boolean) => {
     keep.add(id);
+    if (isLive && l.lastSeenAt && l.lastSeenAt !== archive.fetchedAt) lastSeen[listingKey(l)] = l.lastSeenAt;
     const stored = storedForm(l, isLive);
     const before = previousRows.get(id);
     if (!before || before.kind !== kind || before.data !== JSON.stringify(stored))
@@ -171,6 +178,7 @@ export function planArchiveWrites(
     ...(rest as Omit<MarketArchive, 'listings' | 'retailOffers' | 'refreshing'>),
     live,
     liveOffers,
+    lastSeen,
     otherSimilar,
   } as ArchiveMeta;
   return { meta, upserts, deletes, listings: page };
@@ -185,5 +193,6 @@ export function archiveFromMeta(
   const rest: Partial<ArchiveMeta> = { ...meta };
   delete rest.live;
   delete rest.liveOffers;
-  return { ...(rest as Omit<ArchiveMeta, 'live' | 'liveOffers'>), listings, retailOffers };
+  delete rest.lastSeen;
+  return { ...(rest as Omit<ArchiveMeta, 'live' | 'liveOffers' | 'lastSeen'>), listings, retailOffers };
 }

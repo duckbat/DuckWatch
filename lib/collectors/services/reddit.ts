@@ -81,6 +81,7 @@ export async function collectReddit(
           message:
             'Reddit closed its public feeds in November 2026 and no longer issues new API keys. r/Watchexchange posts arrive through WatchRecon instead.',
           searchUrl,
+          via: 'watchrecon',
         },
       ],
     };

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { lib } from './helpers/lib.mjs';
 
-const { searchCatalog, mostTracked, allModels, variantsOf, variantLabel, dialOf } = await lib('catalog');
+const { searchCatalog, materialOf, filterDial, modelLines, mostTracked, allModels, variantsOf, variantLabel, dialOf } =
+  await lib('catalog');
 
 // Grouping: one result per base reference; the 126200 Datejust's dials collapse into one card with a variant count.
 const dj = allModels.filter((m) => m.reference.startsWith('126200-'));
@@ -36,6 +37,55 @@ assert.equal(ranked[2].priced, undefined);
 const variant = allModels.find((m) => m.reference === '116610LV-0002' || m.reference === '116610lv-0002');
 const exact = searchCatalog({ q: '124060', popularity: new Map([[variant.id, 500]]) }).items;
 assert.ok(exact[0].reference.startsWith('124060')); // 500 prices elsewhere cannot outrank the exact reference.
+
+// Model lines in the menu: most market data first, and each line opens exactly its own watches.
+const lines = modelLines('Rolex', new Map([[quiet.id, 40]]));
+assert.equal(lines[0].family, 'Submariner');
+assert.ok(lines.every((l) => !/ watches\d+$/.test(l.family)));
+const inLine = searchCatalog({ brand: 'Rolex', family: 'Submariner', pageSize: 500, group: false });
+assert.equal(inLine.total, lines[0].count);
+assert.ok(inLine.items.every((m) => m.brand === 'Rolex' && m.family === 'Submariner'));
+assert.deepEqual(modelLines('No such brand'), []);
+
+// Nicknames find watches whose catalog name does not have them, and are shown with the result.
+const nick = (q) => searchCatalog({ q, pageSize: 500, group: false }).items;
+assert.ok(nick('rolex wimbledon dial').some((m) => m.reference === '126200-0017'));
+assert.ok(nick('wimbledon').every((m) => m.nickname === 'Wimbledon' && /slate/i.test(m.name)));
+assert.ok(nick('rolex hulk').every((m) => /^116610LV/i.test(m.reference)));
+assert.ok(nick('batman').some((m) => m.nickname === 'Batgirl')); // The Jubilee version is searched by both names.
+assert.ok(nick('root beer').some((m) => m.reference.startsWith('126711CHNR')));
+assert.ok(nick('speedy').every((m) => m.brand === 'Omega'));
+assert.ok(nick('dial').length === 0 || nick('dial').every((m) => /dial/i.test(m.name)));
+
+// Result filters: dial colour, case material and card price; the choices list what the unfiltered results contain.
+const named = (name) => materialOf({ id: 'ref-test', brand: 'Test', reference: 'none', name });
+const dialNamed = (name) => filterDial({ name });
+assert.equal(dialNamed('Submariner Date 41 Stainless Steel / Black / Green Cerachrom'), 'black');
+assert.equal(dialNamed('Nautilus 5980 Blue'), 'blue');
+assert.equal(dialNamed('Speedmaster 57 Red Gold / Strap'), null); // Gold is not a dial colour.
+assert.equal(dialNamed('La Grande Classique Quartz 37 Yellow'), null);
+assert.equal(dialNamed('Black Bay Red / Bracelet'), null); // The red is the bezel.
+assert.equal(named('Submariner No-Date / Stainless Steel / Black / Cerachrom'), 'Steel');
+assert.equal(named('Navitimer 1 Chronograph 41 Stainless Steel / Red Gold / Black'), 'Steel and gold');
+assert.equal(named('Datejust 36 Rolesor Yellow Domed / Oyster'), 'Steel and gold');
+assert.equal(named('Seamaster 300 Sedna Gold / Black'), 'Rose gold');
+assert.equal(named('Heritage Black Bay P01'), null);
+const line = { brand: 'Rolex', family: 'Submariner', pageSize: 500, group: false };
+const all = searchCatalog(line);
+assert.ok(all.filters.dials.includes('blue') && all.filters.materials.includes('Steel'));
+const blackSteel = searchCatalog({ ...line, dial: 'black', material: 'Steel' });
+assert.ok(blackSteel.total > 0 && blackSteel.total < all.total);
+assert.ok(blackSteel.items.every((m) => filterDial(m) === 'black' && materialOf(m) === 'Steel'));
+assert.deepEqual(blackSteel.filters, all.filters);
+const prices = new Map([
+  [all.items[0].id, 9000],
+  [all.items[1].id, 15000],
+]);
+const priceOf = (m) => prices.get(m.id);
+const ids = (range) => searchCatalog({ ...line, ...range, priceOf }).items.map((m) => m.id);
+assert.deepEqual(ids({ max: 10000 }), [all.items[0].id]); // Watches without a price are left out.
+assert.deepEqual(ids({ min: 9000, max: 15000 }).length, 2);
+assert.equal(searchCatalog({ ...line, priceOf }).total, all.total);
 
 // Brand browsing without a query also puts watches with data first.
 const tudor = allModels.filter((m) => m.brand === 'Tudor' && m.id.startsWith('ref-'));

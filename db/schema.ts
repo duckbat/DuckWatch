@@ -1,6 +1,6 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-/** Personal records, plus small internal rows (locks, counters, exchange rates, forum feeds). */
+/** Small internal rows: locks, counters, exchange rates and forum feeds. */
 export const records = sqliteTable(
   'records',
   {
@@ -9,7 +9,7 @@ export const records = sqliteTable(
     kind: text('kind').notNull(),
     payload: text('payload').notNull(),
   },
-  // Every personal and market query filters by owner (and usually kind); without it each query scans the table.
+  // Every query filters by owner (and usually kind); without it each query scans the table.
   (t) => [index('records_owner_kind').on(t.owner, t.kind)],
 );
 

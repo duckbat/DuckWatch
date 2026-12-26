@@ -11,14 +11,17 @@ export const jsonError = (status: number, error: string, headers?: HeadersInit) 
   Response.json({ error }, { status, headers });
 
 /**
- * Reads a JSON body, counting the bytes actually received instead of trusting Content-Length.
- * Throws RequestError 413 above `maxBytes` and 400 for invalid JSON.
+ * Reads a request or response body, counting the bytes actually received instead of trusting Content-Length.
+ * Throws RequestError 413 above `maxBytes`.
  */
-export async function readJsonBody(req: Request, maxBytes: number): Promise<unknown> {
-  const declared = Number(req.headers.get('content-length'));
-  if (declared > maxBytes) throw new RequestError(413, 'Request too large.');
-  if (!req.body) throw new RequestError(400, 'Missing request body.');
-  const reader = req.body.getReader();
+export async function readBytes(from: Request | Response, maxBytes: number) {
+  const declared = Number(from.headers.get('content-length'));
+  if (declared > maxBytes) {
+    await from.body?.cancel().catch(() => undefined);
+    throw new RequestError(413, 'Request too large.');
+  }
+  if (!from.body) throw new RequestError(400, 'Missing request body.');
+  const reader = from.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
@@ -37,6 +40,12 @@ export async function readJsonBody(req: Request, maxBytes: number): Promise<unkn
     bytes.set(c, offset);
     offset += c.byteLength;
   }
+  return bytes;
+}
+
+/** Reads a JSON body. Throws RequestError 413 above `maxBytes` and 400 for invalid JSON. */
+export async function readJsonBody(req: Request, maxBytes: number): Promise<unknown> {
+  const bytes = await readBytes(req, maxBytes);
   try {
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {

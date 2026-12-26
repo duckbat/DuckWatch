@@ -15,8 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       BUCKET: ${{ vars.BACKUP_BUCKET || 'duckwatch-backups' }}
     steps:
       - uses: actions/checkout@v4
@@ -26,10 +24,14 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Export the database
+        env: &cloudflare
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           file="duckwatch-$(date -u +%Y-%m-%d).sql"
           npx wrangler d1 export duckwatch --remote --output "$file"
           gzip "$file"
           echo "FILE=$file.gz" >> "$GITHUB_ENV"
       - name: Upload to R2
+        env: *cloudflare
         run: npx wrangler r2 object put "$BUCKET/d1/$FILE" --file "$FILE" --remote

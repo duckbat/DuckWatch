@@ -29,7 +29,7 @@ type EbayItem = {
   thumbnailImages?: unknown;
   itemCreationDate?: string;
 };
-export type EbaySearchResponse = { itemSummaries?: EbayItem[]; errors?: unknown[] };
+export type EbaySearchResponse = { itemSummaries?: EbayItem[]; total?: number; errors?: unknown[] };
 
 export function parseEbay(body: EbaySearchResponse, model: Model, now = new Date()): Candidate[] {
   return exactCandidates(parseEbayListings(body, model, now));
@@ -82,7 +82,10 @@ function parseEbayItems<T extends EbayItem>(
     } catch {
       continue;
     }
-    if (link.protocol !== 'https:' || !/(^|\.)ebay\.(com|de|co\.uk|fr|it|es|com\.hk|com\.sg)$/.test(link.hostname))
+    if (
+      link.protocol !== 'https:' ||
+      !/(^|\.)ebay\.(com|de|co\.uk|fr|it|es|ca|com\.au|com\.hk|com\.sg)$/.test(link.hostname)
+    )
       continue;
     const location = p.itemLocation?.country;
     const { price, currency } = sellerAmount(priced.amount);
@@ -155,36 +158,53 @@ async function ebayToken({ host, id, secret }: Omit<EbayKeys, 'marketplace'>, sc
   return auth.access_token as string;
 }
 
-/** Up to 200 active listings in Wristwatches (category 31387) on one eBay site, optionally filtered (e.g. new only). */
+/** eBay's maximum number of results per call. */
+const PAGE_SIZE = 200;
+
+/**
+ * Active listings in Wristwatches (category 31387) on one eBay site, optionally filtered (e.g. new only). Another page
+ * is requested only when eBay reports more results. A failed page fails the site: its missing listings would otherwise
+ * be archived as gone.
+ */
 async function browseSearch(
   model: Model & { family?: string },
   host: string,
   token: string,
   marketplace: string,
-  filter?: string,
-  usage?: EbayUsage,
+  { filter, usage, maxPages = 1 }: { filter?: string; usage?: EbayUsage; maxPages?: number } = {},
 ) {
-  if (usage) usage.calls++;
-  const url = new URL(`https://${host}/buy/browse/v1/item_summary/search`);
-  url.searchParams.set('q', `${model.brand} ${baseReference(model.reference)}`);
-  url.searchParams.set('category_ids', '31387');
-  url.searchParams.set('limit', '200');
-  if (filter) url.searchParams.set('filter', filter);
-  const data: EbaySearchResponse = JSON.parse(
-    await safeFetch(url.href, {
-      headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': marketplace },
-    }),
-  );
-  if (data.errors?.length) throw new CollectorError('upstream_error', 'eBay returned an API error.');
-  return parseEbayListings(data, model);
+  const listings: LiveListing[] = [];
+  for (let offset = 0; offset < maxPages * PAGE_SIZE; offset += PAGE_SIZE) {
+    if (usage) usage.calls++;
+    const url = new URL(`https://${host}/buy/browse/v1/item_summary/search`);
+    url.searchParams.set('q', `${model.brand} ${baseReference(model.reference)}`);
+    url.searchParams.set('category_ids', '31387');
+    url.searchParams.set('limit', String(PAGE_SIZE));
+    if (offset) url.searchParams.set('offset', String(offset));
+    if (filter) url.searchParams.set('filter', filter);
+    const data: EbaySearchResponse = JSON.parse(
+      await safeFetch(url.href, {
+        headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': marketplace },
+      }),
+    );
+    if (data.errors?.length) throw new CollectorError('upstream_error', 'eBay returned an API error.');
+    listings.push(...parseEbayListings(data, model));
+    if (!(Number(data.total) > offset + PAGE_SIZE)) break;
+  }
+  return listings;
 }
 
 /**
  * eBay sites searched for listings besides EBAY_MARKETPLACE. Each site mostly shows its own country's sellers (eBay DE
  * had 28 listings of a Rolex 124060 where eBay US had 199), so one site misses most of the market. Each listing's item
- * location decides its region, and an item listed on several sites counts once.
+ * location decides its region, and an item listed on several sites counts once. Australia and Canada are here mostly
+ * for Japanese sellers the others do not show; eBay HK and CH added almost nothing (measured Dec 2026).
  */
-export const LISTING_MARKETPLACES = ['EBAY_US', 'EBAY_GB', 'EBAY_DE'];
+export const LISTING_MARKETPLACES = ['EBAY_US', 'EBAY_GB', 'EBAY_DE', 'EBAY_AU', 'EBAY_CA'];
+/** Popular references have more than 200 results on one site. Each page is a call, see EBAY_CALLS_PER_REFRESH. */
+const LISTING_PAGES = 2;
+/** eBay sites asked for completed sales. */
+const SOLD_MARKETPLACES = ['EBAY_US', 'EBAY_GB', 'EBAY_DE'];
 
 /** Runs one search per site and merges the results by eBay item; fails only when every site failed. */
 async function acrossSites(sites: string[], search: (marketplace: string) => Promise<LiveListing[]>) {
@@ -206,7 +226,7 @@ export async function searchEbay(
   usage?: EbayUsage,
 ) {
   const token = await ebayToken({ host, id, secret }, BROWSE_SCOPE, usage);
-  return acrossSites(sites, (m) => browseSearch(model, host, token, m, undefined, usage));
+  return acrossSites(sites, (m) => browseSearch(model, host, token, m, { usage, maxPages: LISTING_PAGES }));
 }
 
 /**
@@ -247,7 +267,10 @@ export async function collectEbayNewOffers(
     );
     const sites = await Promise.allSettled(
       NEW_PRICE_MARKETPLACES.map((m) =>
-        browseSearch(model, host, token, m, 'conditionIds:{1000},buyingOptions:{FIXED_PRICE}', secrets.ebayUsage),
+        browseSearch(model, host, token, m, {
+          filter: 'conditionIds:{1000},buyingOptions:{FIXED_PRICE}',
+          usage: secrets.ebayUsage,
+        }),
       ),
     );
     const offers = new Map<string, LiveListing>();
@@ -365,9 +388,8 @@ export async function collectEbay(
 }
 
 /**
- * Completed sales (price paid and sale date) from eBay's Marketplace Insights API, on the same sites as listings.
- * eBay grants it only to approved applications; until then the chip says so and sold listings can be saved from
- * eBay's own sold-items search with the Save to DuckWatch button.
+ * Completed sales (price paid and sale date) from eBay's Marketplace Insights API.
+ * eBay grants it only to approved applications; until then the chip says so and links to eBay's own sold-items search.
  */
 export async function collectEbaySold(
   model: Model & { family?: string },
@@ -375,8 +397,7 @@ export async function collectEbaySold(
   marketplace: string,
 ): Promise<CollectorResult> {
   const name = 'eBay sold';
-  const manual =
-    "Meanwhile, open eBay's sold-items search and use the Save to DuckWatch button to add the sales on that page.";
+  const manual = "Meanwhile, eBay's own sold-items search shows them.";
   if (secrets.EBAY_ENVIRONMENT === 'sandbox' || !secrets.EBAY_CLIENT_ID || !secrets.EBAY_CLIENT_SECRET)
     return {
       listings: [],
@@ -408,12 +429,12 @@ export async function collectEbaySold(
           name,
           status: 'credentials_required',
           count: 0,
-          message: `eBay shares sold prices only through its Marketplace Insights API, which needs eBay's approval for this application (see MARKETPLACES.md). ${manual}`,
+          message: `eBay shares sold prices only through its Marketplace Insights API, which needs eBay's approval for this application. ${manual}`,
         },
       ],
     };
   }
-  const sites = [...new Set([marketplace, ...LISTING_MARKETPLACES])];
+  const sites = [...new Set([marketplace, ...SOLD_MARKETPLACES])];
   try {
     const { listings, failed } = await acrossSites(sites, async (m) => {
       if (secrets.ebayUsage) secrets.ebayUsage.calls++;

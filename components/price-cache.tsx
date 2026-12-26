@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Model } from '../lib/market';
 
 /**
@@ -63,4 +63,54 @@ export function RememberPrice({ id, market }: { id: string; market: CardMarket }
   const { price, currency, count } = market;
   useEffect(() => rememberPrices({ [id]: { price, currency, count } }, currency), [id, price, currency, count]);
   return null;
+}
+
+const IDS_PER_REQUEST = 200;
+
+/** Catalog details for these IDs, with market prices when a currency is given. */
+export async function fetchModels(
+  ids: string[],
+  options: { currency?: string; signal?: AbortSignal } = {},
+): Promise<Model[]> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) chunks.push(ids.slice(i, i + IDS_PER_REQUEST));
+  const pages = await Promise.all(
+    chunks.map(async (chunk) => {
+      const params = new URLSearchParams({ ids: chunk.join(',') });
+      if (options.currency) params.set('currency', options.currency);
+      const r = await fetch(`/api/catalog?${params}`, { signal: options.signal });
+      if (!r.ok) throw new Error(`Catalog request failed (${r.status}).`);
+      return ((await r.json()) as { items?: Model[] }).items || [];
+    }),
+  );
+  return pages.flat();
+}
+
+/** Card prices for these watches: saved ones at once, missing or old ones fetched and saved for the next visit. */
+export function useCardPrices(ids: string[], currency: string) {
+  const [market, setMarket] = useState<Record<string, CardMarket | null>>({});
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const list = ids.join(',');
+  useEffect(() => {
+    if (!list) return;
+    const { prices, stale } = cachedPrices(list.split(','), currency);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- saved prices are only readable in the browser
+    setMarket(prices);
+    setPending(new Set(stale));
+    if (!stale.length) return;
+    const controller = new AbortController();
+    fetchModels(stale, { currency, signal: controller.signal })
+      .then((items) => {
+        const fresh = Object.fromEntries(items.map((m) => [m.id, m.market ?? null]));
+        rememberPrices(fresh, currency);
+        setMarket((prev) => ({ ...prev, ...fresh }));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setPending(new Set());
+      });
+    return () => controller.abort();
+  }, [list, currency]);
+  const withMarket = (m: Model): Model => (market[m.id] ? { ...m, market: market[m.id]! } : m);
+  return { withMarket, pending };
 }

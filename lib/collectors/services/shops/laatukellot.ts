@@ -18,7 +18,9 @@ type LaatukellotProduct = {
 };
 
 export function parseLaatukellot(body: unknown, model: Model, now = new Date()) {
-  const products = (body as { products?: unknown[] })?.products;
+  const { products, total } = (body ?? {}) as { products?: unknown[]; total?: unknown };
+  // A search without results is answered with {"total":0} alone.
+  if (products === undefined && total === 0) return { listings: [], retailOffers: [] };
   if (!Array.isArray(products))
     throw new CollectorError('layout_changed', 'Laatukellot did not return its public shop search.');
   const listings: LiveListing[] = [],

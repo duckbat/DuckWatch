@@ -1,6 +1,7 @@
 // Specific modules, not the collector package: the watch page bundles this file for the browser.
 import { ebayItemKey } from '../collectors/core/ebay-item';
 import type { LiveListing, MatchKind } from '../collectors/core/listing';
+import type { SourceStatus } from '../collectors/core/result';
 import { classifyMatch, exactMatch } from '../collectors/matching/classify';
 import { baseReference } from '../collectors/matching/reference';
 import { classifyIdentity } from '../collectors/matching/structured';
@@ -72,6 +73,26 @@ export function namesBaseReference(
     : exactMatch(l.title, { brand: model.brand, reference: base }, l.matchDetails);
 }
 
+/** After this long without an answer from its source, a listing no longer counts as for sale. */
+const KEEP_UNCHECKED_DAYS = 14;
+
+/**
+ * Whether a listing's source failed to answer this time, so its absence says nothing about the listing.
+ * `kind` tells eBay's used listings (chip `ebay`) from its new-watch offers (chip `ebay-new`).
+ */
+export function uncheckedBy(
+  sources: Pick<SourceStatus, 'id' | 'status' | 'via'>[],
+  kind: 'listing' | 'offer',
+  now = new Date().toISOString(),
+): (l: Pick<ArchivedListing, 'sourceId' | 'observedAt' | 'lastSeenAt'>) => boolean {
+  // A source read through another one is only unchecked when that one fails.
+  const failed = new Set(sources.filter((s) => s.status !== 'ok' && !s.via).map((s) => s.id));
+  if (failed.has('watchrecon')) for (const id of ['reddit', 'timezone', 'watchuseek']) failed.add(id);
+  const ebay = failed.has(kind === 'offer' ? 'ebay-new' : 'ebay');
+  const since = new Date(+new Date(now) - KEEP_UNCHECKED_DAYS * 86_400_000).toISOString().slice(0, 10);
+  return (l) => (l.sourceId === 'ebay' ? ebay : failed.has(l.sourceId)) && (l.lastSeenAt || l.observedAt) >= since;
+}
+
 export function listingKind(l: {
   match: MatchKind;
   status: string;
@@ -96,11 +117,13 @@ export function mergeOffers(
   previous: ArchivedListing[],
   incoming: LiveListing[],
   now = new Date().toISOString(),
+  unchecked: (l: ArchivedListing) => boolean = () => false,
 ): ArchivedListing[] {
   const today = now.slice(0, 10);
   const before = new Map(previous.map((l) => [l.canonicalUrl || l.url, l]));
-  return mergeListings(previous, incoming, now).map((l) => {
-    if (l.archived) return l;
+  return mergeListings(previous, incoming, now, unchecked).map((l) => {
+    // Only a price seen today enters the history.
+    if (l.archived || l.lastSeenAt !== now) return l;
     const old = before.get(l.canonicalUrl || l.url);
     // Offers archived before history existed start from their last observed price.
     const history = old?.history ? [...old.history] : old ? [{ date: old.observedAt, price: old.price }] : [];
@@ -110,15 +133,19 @@ export function mergeOffers(
   });
 }
 
-/** Absence from a search never establishes that a watch sold. */
+/**
+ * Absence from a search never establishes that a watch sold. Listings for which `unchecked` holds were not searched
+ * for (see uncheckedBy) and keep their state.
+ */
 export function mergeListings(
   previous: ArchivedListing[],
   incoming: LiveListing[],
   now = new Date().toISOString(),
+  unchecked: (l: ArchivedListing) => boolean = () => false,
 ): ArchivedListing[] {
   previous = previous.map(currentListing).map(withCountry);
   incoming = incoming.map(currentListing).map(withCountry);
-  const listings = new Map(previous.map((l) => [l.canonicalUrl || l.url, { ...l, archived: true }]));
+  const listings = new Map(previous.map((l) => [l.canonicalUrl || l.url, unchecked(l) ? l : { ...l, archived: true }]));
   for (const l of incoming) {
     const key = l.canonicalUrl || l.url,
       old = listings.get(key);

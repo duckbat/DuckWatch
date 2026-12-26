@@ -5,8 +5,8 @@
  */
 export const EBAY_DAILY_CALLS = 4_800;
 export const EBAY_BACKGROUND_CALLS = 3_000;
-/** Calls one watch refresh can make: 3 tokens, 4 listing sites, 6 new-offer sites, 4 sold sites once approved. */
-export const EBAY_CALLS_PER_REFRESH = 17;
+/** Most calls one refresh can make: 3 tokens, 6 listing sites x 2 pages, 6 new-offer sites, 4 sold sites once approved. */
+export const EBAY_CALLS_PER_REFRESH = 25;
 
 export type EbayDay = { date: string; calls: number; background: number };
 

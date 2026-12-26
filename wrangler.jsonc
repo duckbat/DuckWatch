@@ -18,6 +18,10 @@
       "migrations_dir": "db/migrations",
     },
   ],
+  // Shrinks watch photos (lib/server/shrink-photo.ts). 5,000 different photos a month are free.
+  "images": { "binding": "IMAGES" },
+  // Requests one visitor can make per minute (worker/index.ts). Files in public/ do not count.
+  "ratelimits": [{ "name": "API_LIMITER", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } }],
   "vars": {
     "EBAY_MARKETPLACE": "EBAY_DE",
     "EBAY_ENVIRONMENT": "production",

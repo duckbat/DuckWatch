@@ -32,5 +32,5 @@ export function testD1() {
     batch: async (list) => Promise.all(list.map((s) => s.all())),
     exec: async (sql) => sqlite.exec(sql),
   };
-  return { sqlite, db: drizzle(binding) };
+  return { sqlite, binding, db: drizzle(binding) };
 }

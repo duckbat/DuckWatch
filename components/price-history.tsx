@@ -1,18 +1,18 @@
 'use client';
 import { useMemo, useRef, useState } from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
-import { money, summarize } from '../lib/market';
+import { money } from '../lib/market';
+import { median } from '../lib/metrics';
 import { cn, ui } from './ui';
 
 export type HistoryPrice = { date: string; price: number };
 type Bucket = { start: string; value: number; n: number; low: number; high: number };
 
-const W = 900,
-  H = 260,
-  L = 74,
-  R = 18,
-  T = 16,
-  B = 32;
+const W = 600,
+  H = 224,
+  L = 62,
+  R = 8,
+  T = 12,
+  B = 28;
 const DAY = 86_400_000;
 
 function bucketStart(date: string, monthly: boolean) {
@@ -24,10 +24,10 @@ function bucketStart(date: string, monthly: boolean) {
 }
 
 function ticksFor(min: number, max: number) {
-  if (min === max) {
-    min *= 0.95;
-    max *= 1.05;
-  }
+  // Small changes should look small, so the scale covers at least a tenth of the price.
+  const pad = Math.max(0, (max * 0.1 - (max - min)) / 2);
+  min -= pad;
+  max += pad;
   const raw = (max - min) / 4,
     mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || raw;
@@ -41,13 +41,12 @@ export default function PriceHistory({
   prices,
   currency,
   period,
-  method,
 }: {
   prices: HistoryPrice[];
   currency: string;
   period: string;
-  method: string;
 }) {
+  const [now] = useState(() => Date.now());
   const [hover, setHover] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const monthly = period === '36500';
@@ -62,22 +61,23 @@ export default function PriceHistory({
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([start, xs]) => ({
         start,
-        value: summarize(xs, method)!,
+        value: median(xs)!,
         n: xs.length,
         low: Math.min(...xs),
         high: Math.max(...xs),
       }));
-  }, [prices, monthly, method]);
+  }, [prices, monthly]);
 
   const geo = useMemo(() => {
-    const end = Date.now();
+    const end = now;
+    // The line always starts at the left edge: at the chosen range, or at the first price when that is later.
     const first = buckets.length ? +new Date(buckets[0].start) : end;
-    const start = period === '36500' ? Math.min(first - 15 * DAY, end - 60 * DAY) : end - Number(period) * DAY;
-    const vals = buckets.flatMap((b) => [b.value, b.low, b.high]);
+    const start = Math.min(Math.max(first, period === '36500' ? 0 : end - Number(period) * DAY), end - 7 * DAY);
+    const vals = buckets.map((b) => b.value);
     const ticks = vals.length ? ticksFor(Math.min(...vals), Math.max(...vals)) : [0, 1];
     const lo = ticks[0],
       hi = ticks[ticks.length - 1];
-    const x = (d: string) => L + ((+new Date(d) - start) / (end - start || 1)) * (W - L - R);
+    const x = (d: string) => L + (Math.max(0, +new Date(d) - start) / (end - start)) * (W - L - R);
     const y = (v: number) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
     const span = end - start;
     const fmt = new Intl.DateTimeFormat(
@@ -85,30 +85,23 @@ export default function PriceHistory({
       span <= 100 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' },
     );
     return { x, y, ticks, lo, xticks: Array.from({ length: 5 }, (_, i) => start + (span * i) / 4), fmt };
-  }, [buckets, period]);
+  }, [buckets, period, now]);
 
   if (!buckets.length)
     return (
       <div className="pt-9 pb-6 text-center text-muted [&_p]:mt-0 [&_p]:mb-1 [&_p]:text-[14px] [&_p]:text-ink-2">
         <p>No dated prices for this watch in this range yet.</p>
-        <small>History builds from r/Watchexchange posts, listing dates and prices you save.</small>
+        <small>The history grows as new listings are found.</small>
       </div>
     );
 
-  const pts = buckets.map((b) => ({ b, cx: geo.x(b.start), cy: geo.y(b.value) }));
+  const pts = buckets.map((b, i) => ({ b, cx: i ? geo.x(b.start) : L, cy: geo.y(b.value) }));
+  const last = pts[pts.length - 1];
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' ');
-  const area = `${line} L${pts[pts.length - 1].cx.toFixed(1)},${H - B} L${pts[0].cx.toFixed(1)},${H - B} Z`;
-  const band =
-    pts.map((p) => `${p.cx.toFixed(1)},${geo.y(p.b.high).toFixed(1)}`).join(' ') +
-    ' ' +
-    [...pts]
-      .reverse()
-      .map((p) => `${p.cx.toFixed(1)},${geo.y(p.b.low).toFixed(1)}`)
-      .join(' ');
-  const last = buckets[buckets.length - 1],
-    firstB = buckets[0];
-  const change = buckets.length > 1 ? (last.value - firstB.value) / firstB.value : null;
-  const total = buckets.reduce((n, b) => n + b.n, 0);
+  // The latest price holds until today; dashed when no newer week or month has a price.
+  const held = `M${last.cx.toFixed(1)},${last.cy.toFixed(1)} H${W - R}`;
+  const stale = last.b.start !== bucketStart(new Date(now).toISOString().slice(0, 10), monthly);
+  const area = `${line} H${W - R} V${H - B} H${L} Z`;
   const h = hover !== null ? pts[hover] : null;
   const label = (b: Bucket) =>
     monthly
@@ -127,26 +120,7 @@ export default function PriceHistory({
 
   return (
     <div className="mt-3">
-      <div className="mb-1.5 flex flex-wrap items-baseline gap-3 [&>small]:text-xs [&>small]:text-muted [&>strong]:text-[28px] [&>strong]:tracking-[-0.6px]">
-        <strong>{money(last.value, currency)}</strong>
-        {change !== null && (
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[14px] font-bold',
-              change >= 0 ? 'bg-live/10 text-live' : 'bg-danger/10 text-danger',
-            )}
-          >
-            {change >= 0 ? <TrendingUp size={15} /> : <TrendingDown size={15} />}
-            {change >= 0 ? '+' : ''}
-            {(change * 100).toFixed(1)}%
-          </span>
-        )}
-        <small>
-          {method === 'median' ? 'Median' : 'Average'} {monthly ? 'per month' : 'per week'} · {total} price
-          {total === 1 ? '' : 's'} in {buckets.length} {monthly ? 'month' : 'week'}
-          {buckets.length === 1 ? '' : 's'}
-        </small>
-      </div>
+      <p className="mt-0 mb-1.5 text-xs text-muted">Median price per {monthly ? 'month' : 'week'}</p>
       <div className="relative [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:cursor-crosshair [&>svg]:overflow-visible">
         <svg
           ref={svgRef}
@@ -181,27 +155,20 @@ export default function PriceHistory({
               {i === 4 ? 'Today' : geo.fmt.format(t)}
             </text>
           ))}
-          {pts.length > 1 && <polygon points={band} fill="var(--color-live)" opacity="0.08" />}
-          {pts.length > 1 && <path d={area} fill="url(#history-fill)" />}
-          {pts.length > 1 && (
-            <path
-              d={line}
-              fill="none"
-              stroke="var(--color-live)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          )}
+          <path d={area} fill="url(#history-fill)" />
+          <g fill="none" stroke="var(--color-live)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+            <path d={line} />
+            <path d={held} strokeDasharray={stale ? '2 6' : undefined} />
+          </g>
           {pts.map((p, i) => (
             <circle
               key={p.b.start}
               cx={p.cx}
               cy={p.cy}
-              r={hover === i ? 6 : pts.length > 40 ? 0 : 3.5}
+              r={hover === i ? 5 : pts.length > 30 ? 0 : 3}
               fill="var(--color-live)"
               stroke="#fff"
-              strokeWidth="2"
+              strokeWidth="1.5"
             />
           ))}
           {h && (
@@ -215,7 +182,7 @@ export default function PriceHistory({
                 strokeDasharray="3 4"
                 opacity="0.5"
               />
-              <circle cx={h.cx} cy={h.cy} r={6} fill="var(--color-live)" stroke="#fff" strokeWidth="2" />
+              <circle cx={h.cx} cy={h.cy} r={5} fill="var(--color-live)" stroke="#fff" strokeWidth="2" />
             </g>
           )}
           <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="transparent" />
@@ -239,11 +206,7 @@ export default function PriceHistory({
           </div>
         )}
       </div>
-      {pts.length === 1 && (
-        <p className={ui.fine}>
-          Only one {monthly ? 'month' : 'week'} has prices so far; the line appears once there are two.
-        </p>
-      )}
+      {pts.length === 1 && <p className={ui.fine}>Only one {monthly ? 'month' : 'week'} has prices so far.</p>}
     </div>
   );
 }

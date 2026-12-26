@@ -20,7 +20,15 @@ export async function forumArchive(feed: ForumFeed) {
     .returning();
   let error: { message: string; status: 'blocked' | 'error' } | undefined;
   if (lock.length) {
-    await db.delete(records).where(and(eq(records.kind, `feed-check:${feed.id}`), sql`${records.id} != ${lock[0].id}`));
+    await db
+      .delete(records)
+      .where(
+        and(
+          eq(records.owner, '__feed__'),
+          eq(records.kind, `feed-check:${feed.id}`),
+          sql`${records.id} != ${lock[0].id}`,
+        ),
+      );
     try {
       const items = parseForumRss(
         await safeFetch(feed.url, {

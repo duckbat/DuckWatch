@@ -16,7 +16,7 @@ import {
 import type { Model } from '../market';
 import { forumArchive } from './forum-feeds';
 import { moveLegacyArchive } from './legacy';
-import { mergeListings, mergeOffers, reclassifyListings, type ArchivedListing } from './listings';
+import { mergeListings, mergeOffers, reclassifyListings, uncheckedBy, type ArchivedListing } from './listings';
 import { currentArchiveMatches, MATCHING_VERSION, rowKind, type MarketArchive } from './storage';
 import {
   MARKET_OWNER,
@@ -41,7 +41,7 @@ export type CollectOptions = {
   background?: boolean;
   /** Serve a stored archive older than FRESH_MS at once and collect a newer one in the background. */
   revalidateInBackground?: boolean;
-  /** Called before a collection the caller waits for (not background ones); throw to refuse it, e.g. rate limits. */
+  /** Called once a collection is about to start, also a background one; throw to refuse it, e.g. rate limits. */
   beforeCollect?: () => Promise<void>;
 };
 
@@ -100,11 +100,10 @@ export async function watchMarket(
   )
     return page();
   if (meta && current && !refresh && opts.revalidateInBackground) {
-    const background = { ...opts, revalidateInBackground: false, beforeCollect: undefined };
+    const background = { ...opts, revalidateInBackground: false };
     waitUntil(watchMarket(model, owner, true, background).catch(() => undefined));
     return { ...(await page()), refreshing: true };
   }
-  await opts.beforeCollect?.();
   const lockId = `market-lock:${owner}:${model.id}`,
     lockPayload = JSON.stringify({ expiresAt: Date.now() + 120_000 });
   const lock = await db
@@ -121,6 +120,14 @@ export async function watchMarket(
     throw new Error('This watch is being collected. Try again shortly.');
   }
   try {
+    // After the lock, so waiting for someone else's collection does not use up a slot.
+    try {
+      await opts.beforeCollect?.();
+    } catch (e) {
+      // Stored prices are never refused; only a first collection or an explicit refresh is.
+      if (meta && !refresh) return await page();
+      throw e;
+    }
     const stored = meta ? await readFullArchive(db, owner, model, meta) : undefined;
     const previous = stored ? currentArchiveMatches(stored.archive, model) : undefined;
     // eBay is the one source with a daily call limit: check today's count first and count this run's calls.
@@ -232,23 +239,27 @@ export async function watchMarket(
       sources.push(
         ...(previous?.sources || []).filter((s) => s.id.startsWith('ebay')).map((s) => ({ ...s, message: ebaySkip })),
       );
-    const wasArchived = new Map(
-      [...(previous?.listings || []), ...(previous?.retailOffers || [])].map((l) => [l.url, l.archived]),
-    );
-    const unchecked = (l: ArchivedListing) =>
-      ebaySkip && l.sourceId.startsWith('ebay') ? { ...l, archived: wasArchived.get(l.url) ?? l.archived } : l;
+    const now = new Date().toISOString();
+    const answered = ebaySkip
+      ? sources.map((s) => (s.id.startsWith('ebay') ? { ...s, status: 'error' as const } : s))
+      : sources;
     const body: MarketArchive = {
       modelId: model.id,
       matchingVersion: MATCHING_VERSION,
       collectorVersion: COLLECTOR_VERSION,
-      fetchedAt: new Date().toISOString(),
+      fetchedAt: now,
       // Only transient errors retry sooner; persistently blocked sources are reported without shortening the cache.
       partial: sources.some((s) => s.status === 'error'),
-      listings: mergeListings(previous?.listings || [], listings).map(unchecked),
-      retailOffers: mergeOffers(previous?.retailOffers || [], [
-        ...(shops.status === 'fulfilled' ? shops.value.retailOffers : []),
-        ...(newOffers.status === 'fulfilled' ? newOffers.value.listings : []),
-      ]).map(unchecked),
+      listings: mergeListings(previous?.listings || [], listings, now, uncheckedBy(answered, 'listing', now)),
+      retailOffers: mergeOffers(
+        previous?.retailOffers || [],
+        [
+          ...(shops.status === 'fulfilled' ? shops.value.retailOffers : []),
+          ...(newOffers.status === 'fulfilled' ? newOffers.value.listings : []),
+        ],
+        now,
+        uncheckedBy(answered, 'offer', now),
+      ),
       sources,
       threads,
       note: 'Complete-reference matches and same-reference listings that do not state the variant enter the market price; the latter are labelled. Similar models are separate. Missing listings retain their last observed status; disappearance never proves a sale.',

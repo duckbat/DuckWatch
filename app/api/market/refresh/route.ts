@@ -6,7 +6,6 @@ import { runScheduledRefresh } from '../../../../lib/market-archive/scheduled-re
 import { hasBearerToken, jsonError } from '../../../../lib/server/request';
 
 // Service endpoint for scripts and external schedulers: `Authorization: Bearer $REFRESH_TOKEN`.
-// It only touches public catalog archives, never personal records.
 const query = z.object({ modelId: z.string().min(1).max(160).optional() });
 
 async function authorize(req: Request) {

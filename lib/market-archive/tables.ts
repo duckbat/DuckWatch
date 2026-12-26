@@ -18,7 +18,7 @@ import { summarizeMarkets, type MarketSummary, type PricedRow } from './summary'
 export type Db = DrizzleD1Database<Record<string, unknown>>;
 export type DailyPrice = typeof marketDaily.$inferSelect;
 
-/** Catalog watches share one public archive under this owner; custom watches stay under their user's id. */
+/** The owner of every catalog watch's archive. */
 export const MARKET_OWNER = '__market__';
 
 const chunks = <T>(xs: T[], n: number) =>
@@ -50,8 +50,8 @@ async function listingRows(db: Db, owner: string, modelId: string, kinds: RowKin
 function assemble(meta: ArchiveMeta, rows: StoredRow[]) {
   const of = (kind: RowKind) => rows.filter((r) => r.kind === kind);
   return {
-    listings: assembleRows([...of('listing'), ...of('similar')], meta.live, meta.fetchedAt),
-    offers: assembleRows(of('offer'), meta.liveOffers, meta.fetchedAt),
+    listings: assembleRows([...of('listing'), ...of('similar')], meta.live, meta.fetchedAt, meta.lastSeen),
+    offers: assembleRows(of('offer'), meta.liveOffers, meta.fetchedAt, meta.lastSeen),
   };
 }
 
@@ -70,7 +70,7 @@ export async function readFullArchive(db: Db, owner: string, model: Model, meta:
 
 /** Other-model listings stored for this watch ("Show similar listings"). */
 export async function readSimilar(db: Db, owner: string, model: Model, meta: ArchiveMeta): Promise<ArchivedListing[]> {
-  return assembleRows(await listingRows(db, owner, model.id, ['similar']), meta.live, meta.fetchedAt);
+  return assembleRows(await listingRows(db, owner, model.id, ['similar']), meta.live, meta.fetchedAt, meta.lastSeen);
 }
 
 /**

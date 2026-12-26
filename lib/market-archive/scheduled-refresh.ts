@@ -3,6 +3,7 @@ import { getDb } from '../../db';
 import { records } from '../../db/schema';
 import { findCatalogModel } from '../catalog';
 import type { Model } from '../market';
+import { purgeRateSlots } from '../server/rate-limit';
 import { legacyWatches, moveLegacyArchive } from './legacy';
 import { planRefresh, type ArchiveAge } from './refresh-plan';
 import { collectedWatches, type Db } from './tables';
@@ -45,6 +46,7 @@ async function moveLegacyArchives(db: Db, limit: number) {
 /** One scheduled run: refreshes up to `limit` due popular watches one after another (each is ~40 source requests). */
 export async function runScheduledRefresh(limit = 1) {
   const db = getDb();
+  await purgeRateSlots(db).catch(() => undefined);
   const legacy = await moveLegacyArchives(db, 5);
   const archives: ArchiveAge[] = await collectedWatches(db, MARKET_OWNER);
   const failures = await db.all<ArchiveAge>(sql`

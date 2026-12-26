@@ -187,6 +187,120 @@ const shops = await collectShops(
 );
 assert.equal(shops.retailOffers.length, 1);
 assert.equal(shops.sources.find((s) => s.id === 'keskisenkello').status, 'blocked');
+// Commit Ginza (Japan): in stock only, yen only, unworn watches are shop offers and worn ones used listings.
+const { parseCommitGinza, commitginza } = await lib('collectors/services/shops/commitginza');
+const { parseWatches28, watches28 } = await lib('collectors/services/shops/watches28');
+const pepsi = { id: 'pepsi', brand: 'Rolex', name: 'GMT-Master II', reference: '126710BLRO-0001', size: '40.00 mm' };
+const commitItem = {
+  available: true,
+  handle: '88ekwtpz',
+  image: 'https://cdn.shopify.com/126710BLRO.jpg',
+  price: '3960000',
+  title: 'Rolex GMT-Master II Ref.126710BLRO Stainless Steel Black Dial Oyster Bracelet Unused 88ekwtpz',
+  vendor: 'Rolex',
+};
+const commitBody = (...products) => ({ resources: { results: { products } } });
+const commit = parseCommitGinza(
+  commitBody(
+    commitItem,
+    { ...commitItem, handle: 'worn1', title: commitItem.title.replace('Unused', 'Excellent Condition') },
+    { ...commitItem, handle: 'worn2', title: commitItem.title.replace('Unused', 'Pre-Owned') },
+    { ...commitItem, handle: 'gone', available: false },
+    { ...commitItem, handle: '../account' },
+    { ...commitItem, handle: 'batman', title: commitItem.title.replace('BLRO', 'BLNR') },
+  ),
+  pepsi,
+  now,
+);
+assert.deepEqual(
+  commit.retailOffers.map((l) => [l.url, l.price, l.currency, l.country, l.condition, l.match]),
+  [['https://commit-watch.co.jp/en/products/88ekwtpz', 3960000, 'JPY', 'JP', 'new', 'reference']],
+);
+assert.deepEqual(
+  commit.listings.map((l) => [l.url.split('/').at(-1), l.condition]),
+  [
+    ['worn1', 'used'],
+    ['worn2', 'used'],
+  ],
+);
+assert.deepEqual(parseCommitGinza(commitBody(), pepsi, now), { listings: [], retailOffers: [] }, 'nothing in stock');
+assert.throws(() => parseCommitGinza(commitBody({ ...commitItem, price: '25410.00' }), pepsi, now), /yen/);
+assert.throws(() => parseCommitGinza({ error: 'x' }, pepsi, now), /Commit Ginza/);
+// References with dots, slashes and suffixes are read from the title.
+const commitRef = (brand, reference, title) =>
+  parseCommitGinza(commitBody({ ...commitItem, vendor: brand, title }), { id: 'x', brand, name: '', reference }, now)
+    .listings[0]?.match;
+assert.equal(
+  commitRef(
+    'Audemars Piguet',
+    '26320OR.OO.1220OR.01',
+    'Audemars Piguet Royal Oak Ref.26320OR.OO.1220OR.01 Pink Gold Used a1',
+  ),
+  'exact',
+);
+assert.equal(
+  commitRef('Patek Philippe', '5740/1G-001', 'Patek Philippe Nautilus Ref.5740/1G-001 White Gold Pre-owned a1'),
+  'exact',
+);
+
+// 28 Watches (Hong Kong): the last embedded result list, only watches in stock at a branch.
+const hkItem = (title, extra = {}) => ({
+  title,
+  url: `https://en.28watches.com/product-page/${title.toLowerCase().replace(/\W+/g, '-')}`,
+  price: 'HK$158,800.00',
+  currency: 'HKD',
+  inStock: true,
+  image: { name: 'fd9f0f_bf6ec5~mv2.jpg' },
+  ...extra,
+});
+const hkPage = (...documents) =>
+  `<script>{"a":{"documents":[{"title":"preview"}],"facets":[]},"b":{"documents":${JSON.stringify(documents)},"facets":[],"totalResults":9}}</script>`;
+const hk = parseWatches28(
+  hkPage(
+    hkItem('Pre-owned Rolex GMT-Master II  126710BLRO OYS - Causeway Bay branch', { description: 'a "quoted" text' }),
+    hkItem('NOS Rolex GMT-Master II 126710BLRO - Causeway Bay branc'),
+    hkItem('Brand new Rolex GMT-Master II 126710BLRO Jub - Tsim Sha Tsui branch', { price: 'HK$178,000.00' }),
+    hkItem('Rolex GMT-MASTER II 126710BLRO-0001 Black - New'),
+    hkItem('Pre-owned Rolex GMT-Master II 126710BLNR - Causeway Bay branch'),
+    hkItem('Pre-owned Rolex GMT-Master II 126710BLRO - Sha Tin branch', { inStock: false }),
+    hkItem('Pre-owned Rolex GMT-Master II 126710BLRO - Sha Tin branch', { price: 'HK$0.00' }),
+    hkItem('Pre-owned Rolex GMT-Master II 126710BLRO - Sha Tin branch', { url: 'https://evil.example/product-page/1' }),
+  ),
+  pepsi,
+  now,
+);
+assert.deepEqual(
+  hk.listings.map((l) => [l.title, l.price, l.currency, l.country, l.condition]),
+  [
+    ['Pre-owned Rolex GMT-Master II 126710BLRO OYS - Causeway Bay branch', 158800, 'HKD', 'HK', 'used'],
+    ['NOS Rolex GMT-Master II 126710BLRO - Causeway Bay branc', 158800, 'HKD', 'HK', 'unknown'],
+  ],
+);
+assert.deepEqual(
+  hk.retailOffers.map((l) => [l.price, l.condition]),
+  [[178000, 'new']],
+);
+assert.throws(() => parseWatches28('<html></html>', pepsi, now), /28watches/);
+// One request per shop and watch, always to the shop itself.
+for (const [dealer, body, host] of [
+  [commitginza, JSON.stringify(commitBody(commitItem)), 'commit-watch.co.jp'],
+  [watches28, hkPage(), 'en.28watches.com'],
+]) {
+  const urls = [];
+  await dealer.run(
+    pepsi,
+    async (url) => {
+      urls.push(new URL(url));
+      return new Response(body);
+    },
+    now,
+  );
+  assert.deepEqual(
+    urls.map((u) => u.hostname),
+    [host],
+  );
+  assert.match(urls[0].searchParams.get('q'), /^126710BLRO\b/);
+}
 const failure = await collectKellotux(black, async () => new Response('{}'), now);
 assert.equal(failure.sources[0].status, 'error');
 const kellotuxResult = await collectKellotux(
@@ -199,6 +313,8 @@ const kellotuxResult = await collectKellotux(
 );
 assert.equal(kellotuxResult.sources[0].name, 'Kellotux.com');
 assert.equal(new URL(kellotuxResult.sources[0].searchUrl).origin, 'https://kellotux.com');
+assert.deepEqual(parseLaatukellot({ total: 0 }, black, now), { listings: [], retailOffers: [] }, 'no results');
+assert.throws(() => parseLaatukellot({ error: 'x' }, black, now), /Laatukellot/);
 console.log(
   'Shop and used-market checks passed: exact source identity, variant conflicts, new vs used, current price vs RRP, unavailable products, canonical duplicates, explicit sold evidence and failure isolation.',
 );

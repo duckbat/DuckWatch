@@ -2,13 +2,20 @@ import { catalogRows } from './catalog-shards';
 import { expectedDial } from './collectors/matching/dial';
 import { baseReference } from './collectors/matching/reference';
 import { catalog as starter, type Model } from './market';
+import { nicknameWords } from './nicknames';
 
 export type CatalogModel = Model & { family?: string; sourceUrl?: string };
 
-const rows = catalogRows as CatalogModel[];
+// Some imported families end in scraped page text: "Datejust 36 watches709".
+const rows = (catalogRows as CatalogModel[]).map((m) =>
+  m.family ? { ...m, family: m.family.replace(/ watches\d+$/, '') } : m,
+);
 const seen = new Set(rows.map((r) => r.id));
 // Preserve IDs already referenced by collection and observation records.
-export const allModels: CatalogModel[] = [...rows, ...starter.filter((m) => !seen.has(m.id))];
+export const allModels: CatalogModel[] = [...rows, ...starter.filter((m) => !seen.has(m.id))].map((m) => {
+  const nickname = nicknameWords(m).label;
+  return nickname ? { ...m, nickname } : m;
+});
 const byId = new Map(allModels.map((m) => [m.id, m]));
 export const findCatalogModel = (id: string) => byId.get(id);
 
@@ -18,7 +25,10 @@ for (const m of allModels) counts.set(m.brand, (counts.get(m.brand) || 0) + 1);
 export const brandCounts = brands.map((brand) => ({ brand, count: counts.get(brand) || 0 }));
 
 const haystack = new Map(
-  allModels.map((m) => [m.id, `${m.brand} ${m.name} ${m.reference} ${m.family || ''}`.toLocaleLowerCase()]),
+  allModels.map((m) => [
+    m.id,
+    `${m.brand} ${m.name} ${m.reference} ${m.family || ''} ${nicknameWords(m).search}`.toLocaleLowerCase(),
+  ]),
 );
 const squash = (s: string) => s.toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -70,6 +80,71 @@ export function dialOf(model: Model): string | null {
   return colors.length === 1 ? colors[0] : null;
 }
 
+const notDial =
+  /\b(gold|steel|cera\w*|bezel|bracelet|strap|leather|rubber|nato|textile|fabric|calf|calfskin|alligator|croco\w*|suede|satin)\b/i;
+
+/**
+ * The dial colour for the results filter. Looser than dialOf, which matches listings and must not guess: it also takes
+ * the first colour part ("… / Black / Green Cerachrom") and a colour right after a number ("5980 Blue").
+ */
+export function filterDial(model: Model): string | null {
+  const exact = dialOf(model);
+  if (exact) return exact;
+  const [head, ...parts] = model.name.split('/');
+  for (const part of parts) {
+    const [color] = notDial.test(part) ? [] : expectedDial(`/${part}`);
+    if (color) return color;
+  }
+  const afterNumber = head.match(/\d\S*\s+(\p{L}+(?:\s+\p{L}+)?)/u)?.[1];
+  const [color] = afterNumber && !notDial.test(afterNumber) ? expectedDial(`/${afterNumber}`) : [];
+  // After a number these are mostly a gold tone or an edition name ("Quartz 37 Yellow", "Formula 1 Red Bull").
+  return color && !['red', 'pink', 'yellow'].includes(color) ? color : null;
+}
+
+const goldWords = /\b(gold|rolesor|two.?tone)\b/i;
+// The first one named in the catalog name is the case; gold comes in many brand names (Everose, Sedna, King, Moonshine).
+const materials: [string, RegExp][] = [
+  ['Steel', /\bsteel\b/i],
+  ['Yellow gold', /\b(yellow|moonshine) gold\b/i],
+  ['White gold', /\b(white|canopus) gold\b/i],
+  ['Rose gold', /\b((rose|pink|red|king|sedna) gold|everose)\b/i],
+  ['Platinum', /\bplatinum\b/i],
+  ['Titanium', /\btitanium\b/i],
+  ['Ceramic', /\bceramic\b/i],
+  ['Bronze', /\bbronze\b/i],
+  ['Carbon', /\bcarbon\b/i],
+];
+
+/** The case material named in the catalog name, or null when the name does not say. */
+function namedMaterial(model: Model): string | null {
+  const { name } = model;
+  if (/\brolesor\b/i.test(name) || (/\bsteel\b/i.test(name) && goldWords.test(name))) return 'Steel and gold';
+  let first: { material: string; at: number } | null = null;
+  for (const [material, pattern] of materials) {
+    const at = name.search(pattern);
+    if (at >= 0 && (!first || at < first.at)) first = { material, at };
+  }
+  return first?.material ?? null;
+}
+
+/** The case material; when the name does not say, the one its variants with the same base reference agree on. */
+export function materialOf(model: Model): string | null {
+  const own = namedMaterial(model);
+  if (own) return own;
+  const others = new Set(variantsOf(model).flatMap((v) => namedMaterial(v) ?? []));
+  return others.size === 1 ? [...others][0] : null;
+}
+
+/** The values a filter can take for these watches, the most common first. */
+function options(models: CatalogModel[], valueOf: (m: CatalogModel) => string | null) {
+  const counts = new Map<string, number>();
+  for (const m of models) {
+    const value = valueOf(m);
+    if (value) counts.set(value, (counts.get(value) || 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([value]) => value);
+}
+
 /** Market data adds at most 19, so it orders watches within a tier but never lifts one over a closer reference match. */
 const dataBoost = (priced = 0) => Math.min(19, 4 * Math.log2(1 + priced));
 
@@ -88,16 +163,42 @@ function rank(m: CatalogModel, q: string, tokens: string[], priced = 0) {
   return score + dataBoost(priced);
 }
 
+/** The brand's model lines (Submariner, Datejust 36, …), the ones with the most market data first. */
+export function modelLines(brand: string, popularity = new Map<string, number>()) {
+  const lines = new Map<string, { family: string; count: number; priced: number; model: CatalogModel; best: number }>();
+  for (const m of allModels) {
+    if (m.brand !== brand || !m.family) continue;
+    const priced = popularity.get(m.id) || 0;
+    // A watch without a photo only represents its line when no other one has a photo.
+    const best = m.imageUrl ? 1 + priced : 0;
+    const line = lines.get(m.family) || { family: m.family, count: 0, priced: 0, model: m, best };
+    line.count++;
+    line.priced += priced;
+    if (best > line.best) Object.assign(line, { model: m, best });
+    lines.set(m.family, line);
+  }
+  return [...lines.values()]
+    .sort((a, b) => b.priced - a.priced || b.count - a.count)
+    .map(({ family, count, model }) => ({ family, count, model }));
+}
+
 export type SearchItem = CatalogModel & { priced?: number; variants?: number };
 
 /**
  * Results are ordered by market data: the watches with the most priced observations first, then fewer, then none
  * (text relevance breaks ties). An exact reference match always stays on top. `popularity`: priced observations per
  * model ID. `group` (default): one result per base reference, shown with its best-matching dial and the dial count.
+ * `priceOf` gives the price shown on a card; with `min` or `max`, watches without a price are left out.
  */
 export function searchCatalog({
   q = '',
   brand = '',
+  family = '',
+  dial = '',
+  material = '',
+  min,
+  max,
+  priceOf,
   page = 1,
   pageSize = 24,
   popularity = new Map<string, number>(),
@@ -105,17 +206,32 @@ export function searchCatalog({
 }: {
   q?: string;
   brand?: string;
+  family?: string;
+  dial?: string;
+  material?: string;
+  min?: number;
+  max?: number;
+  priceOf?: (m: CatalogModel) => number | undefined;
   page?: number;
   pageSize?: number;
   popularity?: Map<string, number>;
   group?: boolean;
 }) {
   const query = q.trim().toLocaleLowerCase();
-  const tokens = query.split(/\s+/).filter(Boolean);
+  const words = query.split(/\s+/).filter(Boolean);
+  // "Wimbledon dial": catalog names never say "dial" or "watch", so these words would hide every result.
+  const named = words.filter((w) => !/^(dial|watch|watches)$/.test(w));
+  const tokens = named.length ? named : words;
   const priced = (m: CatalogModel) => popularity.get(m.id) || 0;
   let matching = allModels.filter(
-    (m) => (!brand || m.brand === brand) && tokens.every((t) => haystack.get(m.id)!.includes(t)),
+    (m) =>
+      (!brand || m.brand === brand) &&
+      (!family || m.family === family) &&
+      tokens.every((t) => haystack.get(m.id)!.includes(t)),
   );
+  const filters = { dials: options(matching, filterDial), materials: options(matching, materialOf) };
+  if (dial) matching = matching.filter((m) => filterDial(m) === dial);
+  if (material) matching = matching.filter((m) => materialOf(m) === material);
   if (tokens.length)
     matching = matching
       .map((m) => ({ m, s: rank(m, query, tokens, priced(m)) }))
@@ -138,6 +254,11 @@ export function searchCatalog({
       return { ...m, variants: variants.length, ...(best ? { priced: best } : {}) };
     });
   } else items = items.map((m) => (popularity.has(m.id) ? { ...m, priced: priced(m) } : m));
+  if (priceOf && (min !== undefined || max !== undefined))
+    items = items.filter((m) => {
+      const price = priceOf(m);
+      return price !== undefined && price >= (min ?? 0) && price <= (max ?? Infinity);
+    });
   // Stable sort: equal data keeps the relevance order from above.
   const sq = squash(query);
   const exact = (m: SearchItem) =>
@@ -149,6 +270,7 @@ export function searchCatalog({
   return {
     items: items.slice((current - 1) * pageSize, current * pageSize),
     total: items.length,
+    filters,
     totalCatalog: allModels.length,
     page: current,
     pages,
@@ -172,37 +294,4 @@ export function mostTracked(popularity: Map<string, number>, limit = 12): Search
     if (better) best.set(k, { ...m, priced, variants: variantsOf(m).length });
   }
   return [...best.values()].sort((a, b) => b.priced! - a.priced!).slice(0, limit);
-}
-
-// ---- Reference index for matching free text (forum posts) to catalog entries; variant suffixes (-0001) are optional ----
-
-const refIndex = new Map<string, CatalogModel[]>();
-for (const m of allModels) {
-  for (const k of new Set([squash(m.reference), squash(m.reference.replace(/-\d{3,4}$/, ''))])) {
-    if (k.length < 4) continue;
-    const xs = refIndex.get(k) || [];
-    if (xs.length < 12) xs.push(m);
-    refIndex.set(k, xs);
-  }
-}
-
-export function matchReferences(text: string) {
-  const lower = text.toLocaleLowerCase();
-  const tokens = new Set<string>();
-  for (const t of lower.match(/[a-z0-9][a-z0-9.\-/]{3,}/g) || []) {
-    if (!/\d/.test(t)) continue;
-    const k = squash(t.replace(/^ref\.?/, '').replace(/^m(?=\d{5})/, ''));
-    tokens.add(squash(t));
-    tokens.add(k);
-    const market = k.match(/^(.{5,}?)(j1|k1|p1|j|k)$/);
-    if (market) tokens.add(market[1]);
-  }
-  const found: CatalogModel[] = [];
-  for (const t of tokens) for (const m of refIndex.get(t) || []) if (!found.includes(m)) found.push(m);
-  return found
-    .sort(
-      (a, b) =>
-        Number(lower.includes(b.brand.toLocaleLowerCase())) - Number(lower.includes(a.brand.toLocaleLowerCase())),
-    )
-    .slice(0, 6);
 }

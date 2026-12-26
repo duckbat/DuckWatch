@@ -47,14 +47,28 @@ export const defaultSources = [
     name: 'Laatukellot.fi',
     url: 'https://www.laatukellot.fi',
     country: 'FI',
-    mode: 'Automatic new and used shop prices',
+    mode: 'Automatic new and used store prices',
   },
   {
     id: 'keskisenkello',
     name: 'Keskisen Kello',
     url: 'https://www.keskisenkello.fi',
     country: 'FI',
-    mode: 'Automatic new-watch shop prices',
+    mode: 'Automatic new-watch store prices',
+  },
+  {
+    id: 'commitginza',
+    name: 'Commit Ginza',
+    url: 'https://commit-watch.co.jp/en',
+    country: 'JP',
+    mode: 'Automatic new and used store prices',
+  },
+  {
+    id: 'watches28',
+    name: '28 Watches',
+    url: 'https://en.28watches.com',
+    country: 'HK',
+    mode: 'Automatic new and used store prices',
   },
   {
     id: 'huuto',
@@ -92,42 +106,19 @@ export const defaultSources = [
     mode: 'Automatic sales · winning bid',
   },
   {
-    id: 'bukowskis',
-    name: 'Bukowskis',
-    url: 'https://www.bukowskis.com',
-    country: '',
-    mode: 'Not connected · access challenge',
-  },
-  {
-    id: 'kaplans',
-    name: 'Kaplans',
-    url: 'https://www.kaplans.se',
-    country: '',
-    mode: 'Not connected · access blocked',
-  },
-  {
-    id: 'cheffins',
-    name: 'Cheffins',
-    url: 'https://fineart.cheffins.co.uk',
-    country: '',
-    mode: 'Not connected · access challenge',
-  },
-  {
-    id: 'bonhams',
-    name: 'Bonhams',
-    url: 'https://www.bonhams.com',
-    country: '',
-    mode: 'Not connected · collector unverified',
-  },
-  { id: 'chrono24', name: 'Chrono24', url: 'https://www.chrono24.com', country: '', mode: 'Manual observations' },
-  {
     id: 'ebay-new',
     name: 'eBay new (dealers)',
     url: 'https://www.ebay.com',
     country: '',
     mode: 'Automatic new-watch dealer prices',
   },
-  { id: 'ebay', name: 'eBay', url: 'https://www.ebay.com', country: '', mode: 'Manual observations' },
+  {
+    id: 'ebay',
+    name: 'eBay',
+    url: 'https://www.ebay.com',
+    country: '',
+    mode: 'Automatic asking prices (API keys needed)',
+  },
   {
     id: 'ebay-sold',
     name: 'eBay sold',
@@ -140,7 +131,7 @@ export const defaultSources = [
     name: 'Reddit · r/Watchexchange',
     url: 'https://www.reddit.com/r/Watchexchange/',
     country: '',
-    mode: 'Manual observations',
+    mode: 'Via WatchRecon or the Reddit API',
   },
   { id: 'tori', name: 'Tori.fi', url: 'https://www.tori.fi', country: 'FI', mode: 'Automatic asking prices' },
   { id: 'finn', name: 'FINN.no', url: 'https://www.finn.no', country: 'NO', mode: 'Automatic asking prices' },
@@ -176,31 +167,50 @@ export const defaultSources = [
   },
   { id: 'timezone', name: 'TimeZone', url: 'https://forums.timezone.com', country: '', mode: 'Via WatchRecon' },
   {
-    id: 'facebook',
-    name: 'Facebook groups',
-    url: 'https://www.facebook.com/groups/',
-    country: '',
-    mode: 'Manual observations',
-  },
-  {
-    id: 'fb-1424920254386825',
-    name: 'Facebook watch group',
-    url: 'https://www.facebook.com/groups/1424920254386825/',
-    country: '',
-    mode: 'Manual observations',
-  },
-  {
     id: 'watchuseek',
     name: 'WatchUSeek',
     url: 'https://www.watchuseek.com/forums/watches-private-sellers-and-sponsors.29/',
     country: '',
     mode: 'Automatic forum asking prices',
   },
-  { id: 'web', name: 'Other website', url: '', country: '', mode: 'Manual observations' },
+];
+/** Marketplaces whose prices cannot be collected, and why. Not shown on the website; check here before adding one. */
+export const unconnectedSources = [
+  {
+    id: 'bukowskis',
+    name: 'Bukowskis',
+    url: 'https://www.bukowskis.com',
+    reason: 'Bot check',
+  },
+  {
+    id: 'kaplans',
+    name: 'Kaplans',
+    url: 'https://www.kaplans.se',
+    reason: 'Automated access blocked',
+  },
+  {
+    id: 'cheffins',
+    name: 'Cheffins',
+    url: 'https://fineart.cheffins.co.uk',
+    reason: 'Bot check',
+  },
+  {
+    id: 'bonhams',
+    name: 'Bonhams',
+    url: 'https://www.bonhams.com',
+    reason: 'No collector verified yet',
+  },
+  {
+    id: 'chrono24',
+    name: 'Chrono24',
+    url: 'https://www.chrono24.com',
+    reason: 'Automated access blocked; only a search link is given',
+  },
 ];
 /**
  * Catalog fields plus what search results add: priced = market observations found, variants = dial/bracelet variants
- * of the same reference, market = 1-year market price in the requested currency, label/dial = what sets a variant apart.
+ * of the same reference, market = 1-year market price in the requested currency, label/dial = what sets a variant apart,
+ * nickname = what collectors call it, such as Hulk.
  */
 export type Model = (typeof catalog)[number] & {
   imageUrl?: string;
@@ -210,8 +220,8 @@ export type Model = (typeof catalog)[number] & {
   market?: { price: number; currency: string; count: number };
   label?: string;
   dial?: string | null;
+  nickname?: string;
 };
-export type Source = (typeof defaultSources)[number];
 export type Observation = {
   modelId: string;
   sourceId: string;
@@ -225,7 +235,6 @@ export type Observation = {
   contents: string;
   url: string;
 };
-export type Owned = { modelId: string; cost: number; currency: string; purchaseDate: string };
 export const countries: Record<string, string> = {
   FI: 'Finland',
   DE: 'Germany',
@@ -271,6 +280,8 @@ export const currencies = [
   'NOK',
   'SEK',
   'DKK',
+  'CAD',
+  'AUD',
   'JPY',
   'CNY',
   'HKD',
@@ -476,27 +487,8 @@ export function inRegion(country: string, region: string) {
   const group = { EU: europe, Nordic: nordic, Asia: asia, Latin: latinAmerica }[region];
   return group ? group.has(country) : country === region;
 }
-export function summarize(values: number[], method = 'median') {
-  if (!values.length) return null;
-  if (method === 'average') return values.reduce((a, b) => a + b, 0) / values.length;
-  const s = [...values].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
 export const money = (n: number | null, currency = 'EUR') =>
   n === null ? '—' : new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
-export function history(items: Observation[], method: string) {
-  const groups = new Map<string, number[]>();
-  for (const o of items) {
-    const xs = groups.get(o.observedAt) || [];
-    xs.push(o.price);
-    groups.set(o.observedAt, xs);
-  }
-  return [...groups]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, values]) => ({ date, value: summarize(values, method)! }));
-}
-
 export const watchPhotos: Record<string, { url: string; source: string; page: string }> = {
   'rolex-124060': {
     url: 'https://www.watchclub.com/upload/watches/originali/watch-club-15408-1689010202141-15408-wb.png',
@@ -530,99 +522,7 @@ export const watchPhotos: Record<string, { url: string; source: string; page: st
   },
 };
 
-export function latestListings<T extends { data: Observation }>(entries: T[]): T[] {
-  const latest = new Map<string, T>();
-  for (const e of [...entries].sort((a, b) => a.data.observedAt.localeCompare(b.data.observedAt))) {
-    latest.set(e.data.url || JSON.stringify(e), e);
-  }
-  return [...latest.values()];
-}
-
 /** Seller-side marketplace commission. The listed price is what the buyer pays; the seller receives price × (1 − rate). */
-export const marketplaceFees: Record<string, { rate: number; label: string }> = {
-  chrono24: { rate: 0.0695, label: 'Chrono24 commission' },
-};
-export function feeBreakdown(price: number, sourceId = 'chrono24') {
-  const fee = marketplaceFees[sourceId];
-  if (!fee) return null;
-  const commission = price * fee.rate;
-  return {
-    rate: fee.rate,
-    label: fee.label,
-    listed: price,
-    commission,
-    sellerNet: price - commission,
-    listToNet: price / (1 - fee.rate),
-  };
-}
-
-/** Facebook group sources: their numeric ID, and a link to Facebook's own in-group search (works while signed in to Facebook). */
-export function facebookGroupId(url = '') {
-  return url.match(/facebook\.com\/groups\/([\w.]+)/i)?.[1] || null;
-}
-export function facebookGroupSearchUrl(url: string, query: string) {
-  const id = facebookGroupId(url);
-  return id ? `https://www.facebook.com/groups/${id}/search/?${new URLSearchParams({ q: query })}` : null;
-}
-
-/** Official brand websites, used to find and recognise retail (MSRP) prices. */
-export const brandSites: Record<string, string> = {
-  Rolex: 'rolex.com',
-  Tudor: 'tudorwatch.com',
-  Omega: 'omegawatches.com',
-  Cartier: 'cartier.com',
-  Seiko: 'seikowatches.com',
-  'Grand Seiko': 'grand-seiko.com',
-  Longines: 'longines.com',
-  'TAG Heuer': 'tagheuer.com',
-  IWC: 'iwc.com',
-  Breitling: 'breitling.com',
-  'Patek Philippe': 'patek.com',
-  'Audemars Piguet': 'audemarspiguet.com',
-  Tissot: 'tissotwatch.com',
-  Hamilton: 'hamiltonwatch.com',
-  Panerai: 'panerai.com',
-  'Jaeger-LeCoultre': 'jaeger-lecoultre.com',
-  Zenith: 'zenith-watches.com',
-  Oris: 'oris.ch',
-  Sinn: 'sinn.de',
-  'NOMOS Glashütte': 'nomos-glashuette.com',
-  Nomos: 'nomos-glashuette.com',
-  Blancpain: 'blancpain.com',
-  Breguet: 'breguet.com',
-  Hublot: 'hublot.com',
-  'Vacheron Constantin': 'vacheron-constantin.com',
-  Citizen: 'citizenwatch.com',
-  Casio: 'casio.com',
-  'Bell & Ross': 'bellross.com',
-  Chopard: 'chopard.com',
-  Montblanc: 'montblanc.com',
-  'Frederique Constant': 'frederiqueconstant.com',
-  'Glashütte Original': 'glashuette-original.com',
-  'A. Lange & Söhne': 'alange-soehne.com',
-  'Ulysse Nardin': 'ulysse-nardin.com',
-  Rado: 'rado.com',
-  Mido: 'midowatches.com',
-  Certina: 'certina.com',
-  'Baume & Mercier': 'baume-et-mercier.com',
-  Bulova: 'bulova.com',
-  Doxa: 'doxawatches.com',
-};
-export function brandSiteFor(brand: string) {
-  return brandSites[brand] || null;
-}
-export function isBrandSite(host: string) {
-  const h = host.toLowerCase().replace(/^www\./, '');
-  return Object.values(brandSites).some((d) => h === d || h.endsWith('.' + d));
-}
-/** A web search restricted to the brand's site for this reference (brand sites have no stable public search URL). */
-export function retailLookupUrl(brand: string, reference: string) {
-  const site = brandSiteFor(brand);
-  return site
-    ? `https://duckduckgo.com/?${new URLSearchParams({ q: `site:${site} ${reference}` })}`
-    : `https://duckduckgo.com/?${new URLSearchParams({ q: `${brand} ${reference} retail price` })}`;
-}
-
 /** Exchange rates relative to EUR (ECB reference rates). */
 export type Fx = { date: string; rates: Record<string, number> };
 export function parseEcbRates(xml: string): Fx | null {

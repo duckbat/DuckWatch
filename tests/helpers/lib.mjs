@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 const SOURCES = ['lib', 'db'],
   OUT = '.test-build';
+/** Tests fill `env` with their bindings and wait for `background` work themselves. */
+const WORKERS = `export const env = {};\nexport const background = [];\nexport const waitUntil = (p) => background.push(p);\n`;
 const target = (spec) =>
   existsSync(`${spec}.ts`) ? `${spec}.mjs` : existsSync(join(spec, 'index.ts')) ? `${spec}/index.mjs` : null;
 
@@ -33,13 +35,15 @@ function compile(dir) {
     const js = ts.transpileModule(readFileSync(file, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     }).outputText;
-    // './x' → './x.mjs' or './x/index.mjs'; other imports (cloudflare:workers, next/*) stay for modules tests never load.
+    // './x' → './x.mjs' or './x/index.mjs'; 'cloudflare:workers' → the stand-in below; next/* stays.
     writeFileSync(
       out,
-      js.replace(/(from\s+|import\s*\(\s*)'(\.{1,2}\/[^']+)'/g, (m, lead, spec) => {
-        const t = target(join(dirname(file), spec));
-        return t ? `${lead}'${spec}${t.slice(join(dirname(file), spec).length)}'` : m;
-      }),
+      js
+        .replace("'cloudflare:workers'", `'${pathToFileURL(resolve(OUT, 'workers.mjs')).href}'`)
+        .replace(/(from\s+|import\s*\(\s*)'(\.{1,2}\/[^']+)'/g, (m, lead, spec) => {
+          const t = target(join(dirname(file), spec));
+          return t ? `${lead}'${spec}${t.slice(join(dirname(file), spec).length)}'` : m;
+        }),
     );
   }
 }
@@ -48,6 +52,7 @@ let built = false;
 async function load(path) {
   if (!built) {
     SOURCES.forEach(compile);
+    writeFileSync(join(OUT, 'workers.mjs'), WORKERS);
     built = true;
   }
   const t = target(path);
@@ -55,5 +60,10 @@ async function load(path) {
   return import(pathToFileURL(resolve(OUT, t)).href);
 }
 
+/** The stand-in for 'cloudflare:workers'. */
+export const workers = async () => {
+  await load(join('lib', 'market'));
+  return import(pathToFileURL(resolve(OUT, 'workers.mjs')).href);
+};
 export const lib = (path) => load(join('lib', path));
 export const db = (path) => load(join('db', path));

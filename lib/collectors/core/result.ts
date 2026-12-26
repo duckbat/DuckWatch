@@ -8,6 +8,8 @@ export type SourceStatus = {
   count: number;
   message?: string;
   searchUrl?: string;
+  /** The source its listings arrive through while it cannot be read itself. */
+  via?: string;
 };
 
 /** What every collector service returns. Services report failures as sources; they never throw. */
@@ -29,7 +31,7 @@ export function addListings(into: LiveListing[], items: LiveListing[]) {
   return added;
 }
 
-/** Complete-reference matches as plain price candidates (the on-demand collection endpoint saves only these). */
+/** Complete-reference matches as plain price candidates. */
 export const exactCandidates = (listings: LiveListing[]) =>
   listings.filter((l) => l.match === 'exact').map(({ match: _match, image: _image, ...candidate }) => candidate);
 

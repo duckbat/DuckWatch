@@ -1,7 +1,10 @@
 'use client';
-import { useMemo, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Minus, Plus, RotateCcw } from 'lucide-react';
+import { yearChoices, yearColumns, yearRange } from '../lib/chart-years';
 import { money } from '../lib/market';
+import FilterMenu, { filterLegend } from './filter-menu';
+import { Tabs } from './tabs';
 import { cn, ui } from './ui';
 
 const point =
@@ -33,7 +36,7 @@ export const kindStyle: Record<
 };
 
 /** Distinct source colours, assigned by how many prices each source has (most first). */
-export const SOURCE_PALETTE = [
+const SOURCE_PALETTE = [
   '#3f6fb0',
   '#d0772f',
   '#2f7d57',
@@ -47,7 +50,7 @@ export const SOURCE_PALETTE = [
   '#4a5560',
   '#e07b5f',
 ];
-export const sourceColors = (names: string[]) =>
+const sourceColors = (names: string[]) =>
   Object.fromEntries(names.map((n, i) => [n, SOURCE_PALETTE[i % SOURCE_PALETTE.length]]));
 
 function Mark({ kind, color, cx, cy, r }: { kind: ChartKind; color: string; cx: number; cy: number; r: number }) {
@@ -65,7 +68,7 @@ function Mark({ kind, color, cx, cy, r }: { kind: ChartKind; color: string; cx: 
   return <circle cx={cx} cy={cy} r={r} {...paint} />;
 }
 
-/** The same mark at legend size, neutral by default (shapes explain the price type; source buttons explain colours). */
+/** The same mark at legend size, neutral by default (shapes explain the price type; the source list explains colours). */
 export function KindIcon({ kind, color = 'var(--color-ink-2)' }: { kind: ChartKind; color?: string }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
@@ -81,7 +84,10 @@ const W = 900,
   T = 18,
   B = 36;
 const DAY = 86_400_000;
-
+const MIN_SPAN = 7 * DAY;
+// The narrowest column, in chart units, that still fits a year under it.
+const YEAR_LABEL = 36;
+const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);
 function niceTicks(min: number, max: number, count = 5) {
   if (min === max) {
     min = min * 0.9;
@@ -97,52 +103,213 @@ function niceTicks(min: number, max: number, count = 5) {
   return ticks;
 }
 
+/** A stretch of the timeline (in ms) or of the price scale. */
+type Range = { start: number; end: number };
+type Zoom = { dates?: Range; price?: Range; pastYear?: boolean };
+const span = (r: Range) => r.end - r.start;
+const holds = (r: Range, v: number) => v >= r.start && v <= r.end;
+
+/** A range of this width from `start`, kept inside the limits. */
+function place(start: number, width: number, limit: Range, min: number): Range {
+  const w = Math.min(Math.max(width, min), span(limit));
+  const from = Math.min(Math.max(start, limit.start), limit.end - w);
+  return { start: from, end: from + w };
+}
+/** factor < 1 zooms in; `at` is the point that stays put (0 = start, 1 = end). */
+const scale = (r: Range, factor: number, at: number, limit: Range, min: number) =>
+  place(r.start + span(r) * at * (1 - factor), span(r) * factor, limit, min);
+
+const option = 'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-[14px] text-ink-2';
+
+function ZoomControl({
+  label,
+  onZoom,
+  canZoomIn,
+  canZoomOut,
+}: {
+  label: string;
+  onZoom: (factor: number) => void;
+  canZoomIn: boolean;
+  canZoomOut: boolean;
+}) {
+  const button =
+    'grid h-full w-9 place-items-center rounded-full hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink';
+  return (
+    <div
+      role="group"
+      aria-label={`Zoom ${label.toLowerCase()}`}
+      className="flex h-11 flex-row-reverse items-center text-ink"
+    >
+      <button
+        className={button}
+        aria-label={`Zoom in on ${label.toLowerCase()}`}
+        disabled={!canZoomIn}
+        onClick={() => onZoom(0.5)}
+      >
+        <Plus size={18} strokeWidth={2.2} />
+      </button>
+      <span className="text-[14px] font-medium">{label}</span>
+      <button
+        className={button}
+        aria-label={`Zoom out on ${label.toLowerCase()}`}
+        disabled={!canZoomOut}
+        onClick={() => onZoom(2)}
+      >
+        <Minus size={18} strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+}
+
 export default function PriceScatter({
+  title,
+  titleId,
   points,
   currency,
   period,
   marketPrice,
-  colors = {},
 }: {
+  title: string;
+  titleId: string;
   points: ChartPoint[];
   currency: string;
   period: string;
   marketPrice: number | null;
-  colors?: Record<string, string>;
 }) {
-  const colorOf = (p: ChartPoint) => colors[p.source] || 'var(--color-asking)';
+  const [now] = useState(() => Date.now());
   const [hidden, setHidden] = useState<Set<ChartKind>>(new Set());
+  const [hiddenSources, setHiddenSources] = useState<Set<string>>(new Set());
   const [hover, setHover] = useState<ChartPoint | null>(null);
-  const kinds = (Object.keys(kindStyle) as ChartKind[]).filter((k) => points.some((p) => p.kind === k));
-  const rangeStart = period === '36500' ? '' : new Date(Date.now() - Number(period) * DAY).toISOString().slice(0, 10);
-  const shown = points.filter((p) => !hidden.has(p.kind) && (p.undated || p.date >= rangeStart));
+  const [zoom, setZoom] = useState<(Zoom & { period: string }) | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; dates: Range; price: Range; moved: boolean } | null>(null);
 
-  // Live listings have no history yet, so they get their own "For sale now" column beside the timeline.
-  const todayStr = new Date().toISOString().slice(0, 10);
-  // Only listings without a known listing date go in the "For sale now" column.
-  const inBand = (p: ChartPoint) => (p.kind === 'live' || p.kind === 'similar') && (p.undated || p.date > todayStr);
-  const hasLive = points.some(inBand);
-  const BAND = hasLive ? 150 : 0;
+  // Only listings without a known listing date go in the "For sale now" column beside the timeline.
+  const inBand = (p: ChartPoint) => (p.kind === 'live' || p.kind === 'similar') && (p.undated || p.date > isoDay(now));
+
+  const oldest = Math.min(...points.filter((p) => !inBand(p)).map((p) => +new Date(p.date)), now) - 7 * DAY;
+  const chosen: Range = {
+    start: period === '36500' ? Math.min(oldest, now - 30 * DAY) : now - Number(period) * DAY,
+    end: now,
+  };
+  // Choosing another time range starts again from that range.
+  const zoomed = zoom?.period === period && (zoom.dates || zoom.price) ? zoom : null;
+  const change = (next: Zoom) => {
+    setHover(null);
+    setZoom({ ...zoomed, ...next, period });
+  };
+  const dates = zoomed?.dates || chosen;
+  const { start, end } = dates;
+  const allDates: Range = { start: Math.min(oldest, chosen.start), end: now };
+  // What is for sale now says nothing about a past year, and would stretch its price scale.
+  const BAND = points.some(inBand) && !(zoomed?.pastYear && end < now) ? 150 : 0;
   const plotEnd = W - R - (BAND ? BAND + 14 : 0);
 
-  const geo = useMemo(() => {
-    const end = Date.now();
-    const oldest = Math.min(...points.map((p) => +new Date(p.date)), end);
-    const start = period === '36500' ? Math.min(oldest - 7 * DAY, end - 30 * DAY) : end - Number(period) * DAY;
-    const prices = shown.map((p) => p.price).concat(marketPrice !== null ? [marketPrice] : []);
-    const ticks = prices.length ? niceTicks(Math.min(...prices), Math.max(...prices)) : [0, 1];
-    const lo = ticks[0],
-      hi = ticks[ticks.length - 1];
-    const x = (d: string) => L + ((+new Date(d) - start) / (end - start || 1)) * (plotEnd - L);
-    const y = (v: number) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
-    const span = end - start;
-    const fmt = new Intl.DateTimeFormat(
-      'en',
-      span <= 100 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: 'numeric' },
-    );
-    const xticks = Array.from({ length: 5 }, (_, i) => start + (span * i) / 4);
-    return { x, y, ticks, xticks, fmt };
-  }, [points, shown, period, marketPrice, plotEnd]);
+  const years = yearChoices(points.filter((p) => !inBand(p)).map((p) => p.date));
+  const datesOf = (year: string) => {
+    if (year === 'all') return allDates;
+    const r = yearRange(Number(year), allDates);
+    return place(r.start, span(r), allDates, MIN_SPAN);
+  };
+  const yearTabs: [string, string][] = [['all', 'All years'], ...years.map((y): [string, string] => [`${y}`, `${y}`])];
+  const shownYear = yearTabs.find(([y]) => datesOf(y).start === start && datesOf(y).end === end)?.[0] ?? '';
+
+  const count = (key: (p: ChartPoint) => string, list: ChartPoint[]) => {
+    const n = new Map<string, number>();
+    for (const p of list) n.set(key(p), (n.get(key(p)) || 0) + 1);
+    return n;
+  };
+  const sources = [...count((p) => p.source, points)].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  const colors = sourceColors(sources);
+  const colorOf = (p: ChartPoint) => colors[p.source];
+  const visible = (p: ChartPoint) => !hiddenSources.has(p.source) && !hidden.has(p.kind);
+  const dated = points.filter((p) => (inBand(p) ? BAND > 0 : p.date >= isoDay(start) && p.date <= isoDay(end)));
+
+  // The price scale fits the visible dots until it is zoomed.
+  const market = marketPrice !== null ? [marketPrice] : [];
+  const prices = [...dated.filter(visible).map((p) => p.price), ...market];
+  const fitted = prices.length ? niceTicks(Math.min(...prices), Math.max(...prices)) : [0, 1];
+  const price = zoomed?.price || { start: fitted[0], end: fitted[fitted.length - 1] };
+  const allPrices: Range = {
+    start: 0,
+    end: Math.max(price.end, ...points.map((p) => p.price * 1.25)),
+  };
+  const minPrices = allPrices.end * 0.02;
+  const ticks = zoomed?.price ? niceTicks(price.start, price.end).filter((t) => holds(price, t)) : fitted;
+
+  // Zooming keeps today, or else the middle, in place; for prices it keeps the market price in place.
+  const zoomDates = (factor: number, at = end === now ? 1 : 0.5) => scale(dates, factor, at, allDates, MIN_SPAN);
+  const zoomPrice = (
+    factor: number,
+    at = marketPrice !== null && holds(price, marketPrice) ? (marketPrice - price.start) / span(price) : 0.5,
+  ) => scale(price, factor, at, allPrices, minPrices);
+
+  const onPinch = useRef<(factor: number, x: number, y: number, prices: boolean) => void>(() => {});
+  useEffect(() => {
+    onPinch.current = (factor, x, y, prices) => {
+      const across = Math.min(1, Math.max(0, (x - L) / (plotEnd - L)));
+      const up = Math.min(1, Math.max(0, 1 - (y - T) / (H - T - B)));
+      change(prices ? { price: zoomPrice(factor, up) } : { dates: zoomDates(factor, across) });
+    };
+  });
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    // Browsers report a trackpad pinch as a wheel turn with Ctrl held, so only the keyboard tells if Ctrl is really down.
+    let held = false;
+    const onKey = (e: KeyboardEvent) => {
+      held = e.ctrlKey || e.metaKey;
+    };
+    const onBlur = () => {
+      held = false;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const box = svg.getBoundingClientRect();
+      onPinch.current(
+        Math.exp(Math.max(-50, Math.min(50, e.deltaY)) / 100),
+        ((e.clientX - box.left) / box.width) * W,
+        ((e.clientY - box.top) / box.height) * H,
+        held,
+      );
+    };
+    addEventListener('keydown', onKey);
+    addEventListener('keyup', onKey);
+    addEventListener('blur', onBlur);
+    // React listens to wheel events passively, which cannot stop the browser from zooming the whole page.
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      removeEventListener('keydown', onKey);
+      removeEventListener('keyup', onKey);
+      removeEventListener('blur', onBlur);
+      svg.removeEventListener('wheel', onWheel);
+    };
+  }, []);
+
+  const inView = zoomed?.price ? dated.filter((p) => holds(price, p.price)) : dated;
+  const perSource = count((p) => p.source, inView);
+  const perKind = count((p) => p.kind, inView);
+  const shown = inView.filter(visible);
+  /** The set with this item added, or removed when it was in it. */
+  const flip = <T,>(set: Set<T>, item: T) => {
+    const next = new Set(set);
+    if (!next.delete(item)) next.add(item);
+    return next;
+  };
+  const allKinds = (Object.keys(kindStyle) as ChartKind[]).filter((k) => points.some((p) => p.kind === k));
+
+  const yOf = (v: number) => T + (1 - (v - price.start) / (span(price) || 1)) * (H - T - B);
+  const dateFormat = new Intl.DateTimeFormat('en', {
+    ...(span(dates) <= 150 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: 'numeric' }),
+    timeZone: 'UTC',
+  });
+  const xAt = (t: number) => L + ((t - start) / span(dates)) * (plotEnd - L);
+  const perYear = span(dates) > 2 * 365 * DAY;
+  const xticks = perYear ? [] : Array.from({ length: 5 }, (_, i) => start + (span(dates) * i) / 4);
+  const columns = perYear ? yearColumns(dates) : [];
+  // With very many years only every second, third… one is named.
+  const nameEvery = Math.ceil(YEAR_LABEL / ((365 * DAY * (plotEnd - L)) / span(dates)));
 
   // Saved prices sit on the timeline (same-day points nudged apart); live ones are spread across the band.
   const sameDay = new Map<string, number>();
@@ -150,56 +317,181 @@ export default function PriceScatter({
   const placed = shown.map((p) => {
     if (inBand(p)) {
       const frac = (liveIndex++ * 0.61803) % 1;
-      return { p, cx: W - R - BAND + 14 + frac * (BAND - 28), cy: geo.y(p.price) };
+      return { p, cx: W - R - BAND + 14 + frac * (BAND - 28), cy: yOf(p.price) };
     }
     const n = sameDay.get(p.date) || 0;
     sameDay.set(p.date, n + 1);
     const offset = n === 0 ? 0 : (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 5;
-    return { p, cx: Math.min(plotEnd - 4, Math.max(L + 4, geo.x(p.date) + offset)), cy: geo.y(p.price) };
+    return { p, cx: Math.min(plotEnd - 4, Math.max(L + 4, xAt(+new Date(p.date)) + offset)), cy: yOf(p.price) };
   });
   const hovered = hover && placed.find((d) => d.p.id === hover.id);
 
   return (
     <div onMouseLeave={() => setHover(null)}>
-      <div className={ui.legend} role="group" aria-label="Show or hide price types (shapes)">
-        <span className={ui.legendLabel} aria-hidden>
-          Type
-        </span>
-        {kinds.map((k) => (
+      <div className="relative mb-4 flex flex-wrap items-center gap-2">
+        <h2 id={titleId} className="m-0 mr-auto text-[22px]">
+          {title}
+        </h2>
+        <div className="flex gap-2 max-[640px]:order-last max-[640px]:-mr-2.5 max-[640px]:w-full max-[640px]:justify-end">
           <button
-            key={k}
-            className={cn(ui.legendButton, hidden.has(k) && ui.legendOff)}
-            aria-pressed={!hidden.has(k)}
-            onClick={() =>
-              setHidden((s) => {
-                const n = new Set(s);
-                if (n.has(k)) n.delete(k);
-                else n.add(k);
-                return n;
-              })
-            }
+            type="button"
+            className={ui.button}
+            disabled={!zoomed}
+            onClick={() => {
+              setHover(null);
+              setZoom(null);
+            }}
           >
-            <KindIcon kind={k} />
-            {kindStyle[k].label}
-            <small>{points.filter((p) => p.kind === k).length}</small>
+            <RotateCcw size={17} strokeWidth={2.2} aria-hidden />
+            Reset
           </button>
-        ))}
+          <ZoomControl
+            label="Date"
+            onZoom={(factor) => change({ dates: zoomDates(factor) })}
+            canZoomIn={span(dates) > MIN_SPAN}
+            canZoomOut={span(dates) < span(allDates)}
+          />
+          <ZoomControl
+            label="Price"
+            onZoom={(factor) => change({ price: zoomPrice(factor) })}
+            canZoomIn={span(price) > minPrices}
+            canZoomOut={span(price) < span(allPrices)}
+          />
+        </div>
+        <FilterMenu
+          active={Number(hiddenSources.size > 0) + Number(hidden.size > 0)}
+          panelClassName="w-full min-[761px]:w-[400px]"
+        >
+          <button
+            type="button"
+            className={cn(ui.textBtn, 'absolute top-[18px] right-5')}
+            aria-label="Reset filters"
+            disabled={!hiddenSources.size && !hidden.size}
+            onClick={() => {
+              setHiddenSources(new Set());
+              setHidden(new Set());
+            }}
+          >
+            <RotateCcw size={13} aria-hidden />
+            Reset
+          </button>
+          <fieldset className="m-0 border-0 p-0">
+            <legend className={filterLegend}>Source</legend>
+            {sources.map((name) => (
+              <div key={name} className="flex items-center gap-3">
+                <label className={option}>
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-ink"
+                    checked={!hiddenSources.has(name)}
+                    onChange={() => setHiddenSources((h) => flip(h, name))}
+                  />
+                  <span
+                    className="size-2.5 shrink-0 rounded-full bg-(--dot)"
+                    style={{ '--dot': colors[name] } as React.CSSProperties}
+                  />
+                  <span className="min-w-0 truncate">{name}</span>
+                  <small className="text-muted">{perSource.get(name) || 0}</small>
+                </label>
+                {sources.length > 1 && (
+                  <button
+                    type="button"
+                    className={ui.textBtn}
+                    aria-label={`Show only ${name}`}
+                    onClick={() => setHiddenSources(new Set(sources.filter((n) => n !== name)))}
+                  >
+                    Only
+                  </button>
+                )}
+              </div>
+            ))}
+          </fieldset>
+          <fieldset className="m-0 mt-4 border-0 p-0">
+            <legend className={filterLegend}>Type</legend>
+            {allKinds.map((k) => (
+              <label key={k} className={option}>
+                <input
+                  type="checkbox"
+                  className="size-4 accent-ink"
+                  checked={!hidden.has(k)}
+                  onChange={() => setHidden((h) => flip(h, k))}
+                />
+                <KindIcon kind={k} />
+                {kindStyle[k].label}
+                <small className="text-muted">{perKind.get(k) || 0}</small>
+              </label>
+            ))}
+          </fieldset>
+        </FilterMenu>
       </div>
+      {years.length > 0 && (
+        <Tabs
+          label="Year"
+          size="sm"
+          items={yearTabs}
+          value={shownYear}
+          // The price scale fits itself to the chosen year.
+          onChange={(year) => change({ dates: datesOf(year), price: undefined, pastYear: datesOf(year).end < now })}
+          className="mb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        />
+      )}
       <div className="relative [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:overflow-visible">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
+          className="cursor-grab touch-pan-y select-none active:cursor-grabbing"
+          onDragStart={(e) => e.preventDefault()}
+          onPointerDown={(e) => {
+            drag.current = { x: e.clientX, y: e.clientY, dates, price, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d || !e.buttons) return;
+            const dx = e.clientX - d.x,
+              dy = e.clientY - d.y;
+            if (!d.moved && Math.hypot(dx, dy) < 5) return;
+            if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
+            d.moved = true;
+            const unit = W / e.currentTarget.getBoundingClientRect().width;
+            const left = d.dates.start - ((dx * unit) / (plotEnd - L)) * span(d.dates);
+            const bottom = d.price.start + ((dy * unit) / (H - T - B)) * span(d.price);
+            change({
+              dates: place(left, span(d.dates), allDates, MIN_SPAN),
+              // A price scale that still fits itself to the dots only moves sideways.
+              price: zoomed?.price && place(bottom, span(d.price), allPrices, minPrices),
+            });
+          }}
+          onClickCapture={(e) => {
+            // The end of a drag is not a click on the listing under the pointer.
+            if (drag.current?.moved) e.preventDefault();
+            drag.current = null;
+          }}
           aria-label={`Price chart with ${shown.length} listings and observations`}
         >
-          {geo.ticks.map((t) => (
+          {ticks.map((t) => (
             <g key={t}>
-              <line x1={L} x2={W - R} y1={geo.y(t)} y2={geo.y(t)} className="stroke-line-2" />
-              <text x={L - 10} y={geo.y(t) + 4} textAnchor="end" className={ui.axis}>
+              <line x1={L} x2={W - R} y1={yOf(t)} y2={yOf(t)} className="stroke-line-2" />
+              <text x={L - 10} y={yOf(t) + 4} textAnchor="end" className={ui.axis}>
                 {money(t, currency)}
               </text>
             </g>
           ))}
-          {geo.xticks.map((t, i) => (
+          {columns.map((c, i) => {
+            const from = xAt(c.start);
+            const width = xAt(c.end) - from;
+            return (
+              <g key={c.year}>
+                {i > 0 && <line x1={from} x2={from} y1={T} y2={H - B} className="stroke-line" />}
+                {(columns.length - 1 - i) % nameEvery === 0 && (nameEvery > 1 || width >= YEAR_LABEL) && (
+                  <text x={from + width / 2} y={H - 10} textAnchor="middle" className={ui.axis}>
+                    {c.year}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {xticks.map((t, i) => (
             <text
               key={t}
               x={L + ((plotEnd - L) * i) / 4}
@@ -207,7 +499,7 @@ export default function PriceScatter({
               textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}
               className={ui.axis}
             >
-              {i === 4 ? 'Today' : geo.fmt.format(t)}
+              {i === 4 && end === now ? 'Today' : dateFormat.format(t)}
             </text>
           ))}
           {BAND > 0 && (
@@ -232,19 +524,24 @@ export default function PriceScatter({
               </text>
             </g>
           )}
-          {marketPrice !== null && (
+          {marketPrice !== null && holds(price, marketPrice) && (
             <g>
               <line
                 x1={L}
                 x2={W - R}
-                y1={geo.y(marketPrice)}
-                y2={geo.y(marketPrice)}
+                y1={yOf(marketPrice)}
+                y2={yOf(marketPrice)}
                 className="stroke-live opacity-80 [stroke-dasharray:5_5] [stroke-width:1.5]"
               />
-              <text x={L + 6} y={geo.y(marketPrice) - 6} className="fill-live text-xs font-semibold">
+              <text x={L + 6} y={yOf(marketPrice) - 6} className="fill-live text-xs font-semibold">
                 Market price {money(marketPrice, currency)}
               </text>
             </g>
+          )}
+          {shown.length === 0 && (
+            <text x={(L + plotEnd) / 2} y={H / 2} textAnchor="middle" className="fill-muted text-[14px]">
+              {inView.length ? 'No listings match the filter.' : 'No listings in this range. Zoom out to see more.'}
+            </text>
           )}
           {placed.map(({ p, cx, cy }) => {
             const dot = (
@@ -312,7 +609,11 @@ export default function PriceScatter({
         )}
       </div>
       <p className="mt-2 mb-0 text-xs text-muted">
-        Click a dot to open that listing. Only observed prices are plotted — no estimated history.
+        Click a dot to open that listing. Drag to move around
+        <span className="pointer-coarse:hidden">
+          , pinch to zoom the dates, and hold Ctrl while you pinch or scroll to zoom the price
+        </span>
+        .
       </p>
     </div>
   );

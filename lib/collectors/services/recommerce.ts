@@ -164,16 +164,17 @@ export async function collectRecommerce(
   const sources: SourceStatus[] = perSite.map(({ site, found, errors }) => {
     const { name } = RECOMMERCE_SITES[site];
     const searchUrl = recommerceSearchUrl(site, queries[0]);
-    if (errors.length && !found.length)
+    const count = addListings(listings, found);
+    if (errors.length)
       return {
         id: site,
         name,
         status: failureStatus(errors[0]),
-        count: 0,
+        count,
         message: errorMessage(errors[0], `${name} request failed`),
         searchUrl,
       };
-    return { id: site, name, status: 'ok', count: addListings(listings, found), searchUrl };
+    return { id: site, name, status: 'ok', count, searchUrl };
   });
   await addItemDates(listings);
   return { listings, sources };

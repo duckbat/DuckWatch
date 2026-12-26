@@ -1,4 +1,5 @@
 'use client';
+import { photoCopy } from './photo-url';
 
 /**
  * Turns a catalog photo of a watch on a white background into a transparent, tightly cropped PNG, like a product
@@ -25,7 +26,7 @@ const LIGHT = 228,
 async function makeCutout(src: string): Promise<string | null> {
   const img = new Image();
   img.decoding = 'async';
-  img.src = `/api/photo?${new URLSearchParams({ url: src })}`;
+  img.src = photoCopy(src);
   await img.decode();
   const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.round(img.naturalWidth * scale),
