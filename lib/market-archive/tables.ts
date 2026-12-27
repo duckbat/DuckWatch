@@ -1,5 +1,5 @@
 // Reads and writes of the market tables. Takes the database as a parameter, so tests run it on an in-memory D1.
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import { marketDaily, marketListings, marketWatches } from '../../db/schema';
 import type { Fx, Model } from '../market';
@@ -13,7 +13,7 @@ import {
   type RowKind,
   type StoredRow,
 } from './storage';
-import { summarizeMarkets, type MarketSummary, type PricedRow } from './summary';
+import { summarizeMarkets, type CountryPrices, type MarketSummary, type PricedRow } from './summary';
 
 export type Db = DrizzleD1Database<Record<string, unknown>>;
 export type DailyPrice = typeof marketDaily.$inferSelect;
@@ -107,20 +107,35 @@ export async function writeArchive(
   return { ...archive, listings: writes.listings, otherSimilar: writes.meta.otherSimilar };
 }
 
-/** A catalog watch's market price on the day `at` (its collection time), from this reference's listings (any dial). */
-export async function saveDailyPrice(db: Db, modelId: string, listings: ArchivedListing[], fx: Fx | null, at: Date) {
-  const rows: PricedRow[] = listings.map((l) => ({
+const pricedRows = (modelId: string, listings: ArchivedListing[]): PricedRow[] =>
+  listings.map((l) => ({
     modelId,
     price: l.price,
     currency: l.currency,
     status: l.status,
     match: l.match,
     sourceId: l.sourceId,
+    country: l.country,
     observedAt: l.observedAt,
     listedAt: l.listedAt ?? null,
     title: l.title,
+    image: l.image,
   }));
+
+const saveCountryPrices = (db: Db, modelId: string, prices: CountryPrices = {}) =>
+  db
+    .update(marketWatches)
+    .set({ countryPrices: JSON.stringify(prices) })
+    .where(and(eq(marketWatches.owner, MARKET_OWNER), eq(marketWatches.modelId, modelId)));
+
+/**
+ * A catalog watch's market price on the day `at` (its collection time), from this reference's listings (any dial),
+ * and its latest prices per country.
+ */
+export async function saveDailyPrice(db: Db, modelId: string, listings: ArchivedListing[], fx: Fx | null, at: Date) {
+  const rows = pricedRows(modelId, listings);
   const year = summarizeMarkets(rows, fx, +at).get(modelId);
+  await saveCountryPrices(db, modelId, year?.countryPrices);
   if (!year) return;
   const quarter = summarizeMarkets(rows, fx, +at, 90).get(modelId);
   const row = {
@@ -141,13 +156,39 @@ export async function saveDailyPrice(db: Db, modelId: string, listings: Archived
     .onConflictDoUpdate({ target: [marketDaily.modelId, marketDaily.day], set });
 }
 
+/** Works out the prices per country of up to `limit` watches collected before those were stored; recorded days stay. */
+export async function fillCountryPrices(db: Db, limit: number, fx: () => Promise<Fx | null>): Promise<number> {
+  const missing = await db
+    .select({ modelId: marketWatches.modelId, data: marketWatches.data })
+    .from(marketWatches)
+    .where(and(eq(marketWatches.owner, MARKET_OWNER), isNull(marketWatches.countryPrices)))
+    .limit(limit);
+  if (!missing.length) return 0;
+  const rates = await fx();
+  for (const { modelId, data } of missing) {
+    const meta = JSON.parse(data) as ArchiveMeta;
+    const { listings } = assemble(meta, await listingRows(db, MARKET_OWNER, modelId, ['listing']));
+    const year = summarizeMarkets(pricedRows(modelId, listings), rates, +new Date(meta.fetchedAt)).get(modelId);
+    await saveCountryPrices(db, modelId, year?.countryPrices);
+  }
+  return missing.length;
+}
+
+export type LatestPrice = MarketSummary & { countryPrices: CountryPrices };
+
 /** Every catalog watch's latest market price: card prices and search ranking. */
-export async function latestPrices(db: Db): Promise<Map<string, MarketSummary>> {
-  const rows = await db.all<{ modelId: string; priced: number; priceEur: number | null; count: number }>(sql`
-    SELECT d.model_id AS modelId, d.priced, d.price_eur AS priceEur, d.count
+export async function latestPrices(db: Db): Promise<Map<string, LatestPrice>> {
+  const rows = await db.all<MarketSummary & { modelId: string; countryPrices: string | null }>(sql`
+    SELECT d.model_id AS modelId, d.priced, d.price_eur AS priceEur, d.count, w.country_prices AS countryPrices
     FROM market_daily d
+    LEFT JOIN market_watches w ON w.owner = ${MARKET_OWNER} AND w.model_id = d.model_id
     WHERE d.day = (SELECT MAX(day) FROM market_daily WHERE model_id = d.model_id)`);
-  return new Map(rows.map(({ modelId, ...s }) => [modelId, s]));
+  return new Map(
+    rows.map(({ modelId, countryPrices, ...s }) => [
+      modelId,
+      { ...s, countryPrices: JSON.parse(countryPrices ?? '{}') as CountryPrices },
+    ]),
+  );
 }
 
 /** One catalog watch's market price per collected day, oldest first. */

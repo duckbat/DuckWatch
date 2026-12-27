@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Heart, Search } from 'lucide-react';
 import SearchPanel from './search-panel';
 import SiteMenu, { type MenuPane } from './site-menu';
-import type { BrandFacet, Prefs, Route } from './shared';
+import { priceScope, type BrandFacet, type Prefs, type Route } from './shared';
 import { cn } from './ui';
 
 const iconButton = 'relative grid size-11 place-items-center rounded-full hover:text-bronze';
@@ -133,7 +133,7 @@ export default function SiteHeader({
         <SearchPanel
           initial={route.view === 'home' ? route.q : ''}
           brands={brands}
-          currency={prefs.currency}
+          scope={priceScope(prefs)}
           onNavigate={onNavigate}
           onClose={() => onSearching(false)}
         />

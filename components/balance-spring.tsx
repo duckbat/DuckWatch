@@ -82,12 +82,26 @@ let last = { at: -Infinity, piece: 0, time: 0 };
 let next = 0;
 const carriesOn = () => performance.now() - last.at < 100;
 
-function pick() {
-  let ticket = Math.random() * 100;
-  return movements.findIndex(({ share }) => (ticket -= share) < 0);
+/** The pieces of the loaders on the page now. */
+const shown: number[] = [];
+
+/** By chance, each as often as its share, leaving out some; -1 when none is left. */
+function pick(without: number[] = []) {
+  const shares = movements.map(({ share }, piece) => (without.includes(piece) ? 0 : share));
+  let ticket = Math.random() * shares.reduce((sum, share) => sum + share, 0);
+  return shares.findIndex((share) => (ticket -= share) < 0);
 }
 
 const url = (name: string) => `/loaders/${name}.avif`;
+
+function fetchAhead(pieces: typeof movements) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // it uses the small stills
+  for (const { name } of pieces.flatMap(({ layers }) => layers))
+    Object.assign(new Image(), { fetchPriority: 'low', src: url(name) });
+}
+
+/** For when several loaders are about to show at once. */
+export const fetchLoaders = () => fetchAhead(movements);
 
 function Movement({ piece }: { piece: number }) {
   const { width, height, layers } = movements[piece];
@@ -114,22 +128,19 @@ function Movement({ piece }: { piece: number }) {
   );
 }
 
-/** Every loader side by side, always running, to look them over. Not meant for launch. */
-export function LoaderPreview() {
-  return (
-    <div aria-hidden className="flex flex-wrap items-center justify-center gap-x-24 gap-y-10 py-10">
-      {movements.map((_, piece) => (
-        <Movement key={piece} piece={piece} />
-      ))}
-    </div>
-  );
-}
-
 /** Loading screen: a running piece of a watch movement, picked by chance each time. */
 export default function BalanceSpring({ label = 'Loading…', className }: { label?: string; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
-  const [piece] = useState(() => (carriesOn() ? last.piece : next));
+  const [piece, setPiece] = useState(() => (carriesOn() ? last.piece : next));
   useLayoutEffect(() => {
+    // Loaders seen together each show another piece, as long as there are enough.
+    const other = shown.includes(piece) ? pick(shown) : -1;
+    if (other >= 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- only known once the others are on the page
+      setPiece(other);
+      return;
+    }
+    shown.push(piece);
     const box = root.current!;
     const runs = box.firstElementChild!.getAnimations({ subtree: true });
     // One loading step often follows another; fading in again would blink.
@@ -138,12 +149,12 @@ export default function BalanceSpring({ label = 'Loading…', className }: { lab
       for (const run of runs) run.currentTime = last.time;
     }
     return () => {
+      shown.splice(shown.indexOf(piece), 1);
       if (getComputedStyle(box).opacity === '0') return;
       last = { at: performance.now(), piece, time: Number(runs[0]?.currentTime ?? 0) };
       next = pick();
-      if (!runs.length) return; // reduced motion, which uses the small stills
       // Have the next one ready before it is needed.
-      for (const { name } of movements[next].layers) new Image().src = url(name);
+      fetchAhead([movements[next]]);
     };
   }, [piece]);
   return (

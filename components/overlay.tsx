@@ -85,15 +85,12 @@ type ModalProps = {
   label: string;
   className?: string;
   onClose: () => void;
-  /** Only needed to close it from inside, with `closeOverlay(dialog)`. */
-  dialog?: Props['dialog'];
   children: ReactNode;
 };
 
 /** A card in the middle of the page, with its own close button. */
-export function Modal({ label, className, onClose, dialog: given, children }: ModalProps) {
-  const own = useRef<HTMLDialogElement>(null);
-  const dialog = given ?? own;
+export function Modal({ label, className, onClose, children }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const close = () => closeOverlay(dialog);
   return (
     <Overlay dialog={dialog} label={label} onClose={onClose}>

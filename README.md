@@ -11,16 +11,17 @@ Market prices for 40,757 watch references, gathered from classifieds, forums, sh
 
 </div>
 
-![DuckWatch home page: search, recently viewed and most tracked watches](docs/home.webp)
+![DuckWatch home page: search, recently viewed watches on canvas and the most tracked ones in picture frames](docs/home.webp)
 
 ## Features
 
 - **Search**: 40,757 references from 224 brands, found by brand, model, reference or collectors' nickname (Hulk, Wimbledon), with filters for price, dial colour and material.
-- **Market price**: the median of asking and sold prices from more than 20 sources, with outliers and cross-posts removed.
-- **Store price**: what shops ask for a new watch, kept apart from second-hand prices.
-- **Price history**: a price chart and a zoomable graph of every listing. Listings are kept after they disappear, and the market price is recorded for each day it is collected.
+- **Market price**: the median of asking and sold prices from more than 20 sources, or the lowest one for sale now, with outliers and cross-posts removed.
+- **Store price**: what shops ask for a new watch, as a median or the lowest, kept apart from second-hand prices.
+- **Price history**: a price chart that shows the change between any two dates, a zoomable graph of every listing, and a table of them to sort by any column and filter by price and location. Listings are kept after they disappear, and the market price is recorded for each day it is collected.
 - **Variants**: prices for a whole reference or for a single dial.
 - **Regions and currencies**: prices by seller location, from Europe to Japan, converted with ECB exchange rates.
+- **Favourites**: watches hang in picture frames; more than a row of them stack by brand and slide out when pointed at.
 - **No accounts**: favourites, region, currency and recently viewed watches stay in the visitor's browser.
 
 ![DuckWatch watch page: market price, store price and price history of a Rolex Datejust 41](docs/watch.webp)
@@ -48,7 +49,7 @@ Sources, matching rules, storage layout and the full API: **[PRICE-DATA.md](PRIC
 | **App** | React 19, TypeScript, Tailwind CSS 4, [vinext](https://github.com/cloudflare/vinext) (Next.js app router on Vite) |
 | **Backend** | Cloudflare Workers, cron trigger, Zod-validated JSON API |
 | **Data** | Cloudflare D1 (SQLite), Drizzle ORM, daily backup to R2 |
-| **Photos** | Shrunk to WebP by Cloudflare Images; originals are used past the free 5,000 a month |
+| **Photos** | Rolex's own for its current models, otherwise the catalog's, shrunk to WebP by Cloudflare Images; originals are used past the free 5,000 a month |
 | **Quality** | Node tests, ESLint, Prettier, GitHub Actions (CI, deploy, backup) |
 
 ## Quick start
@@ -101,18 +102,21 @@ npx wrangler secret put REFRESH_TOKEN
 - **CI** (`ci.yml`) runs on every push: backend lint, types, tests, audit, migrations, build and deploy dry run.
 - **Deploy** (`deploy.yml`) runs after green CI on `main`. Enable it with the repository variable `DEPLOY_ENABLED=true` and the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - **Backup** (`backup.yml`) exports D1 to R2 every day. Enable it with `BACKUP_ENABLED=true` after `npx wrangler r2 bucket create duckwatch-backups`.
-- Every variable is listed in [`.env.example`](.env.example). The Workers Paid plan is recommended: one price collection makes 40–70 outbound requests, and the free plan allows 50.
+- Every variable is listed in [`.env.example`](.env.example). The Workers Paid plan is recommended: one price collection makes 50–90 outbound requests, and the free plan allows 50.
 
 </details>
 
 ## Project layout
 
 ```
-app/          UI entry, styles and API routes (app/api/**/route.ts)
+app/          UI entry, styles, error pages and API routes (app/api/**/route.ts)
 components/   UI components
 lib/          catalog, collectors (one file per source), market archive, server helpers
+data/         the watch catalog, and which Rolex photos exist
 db/           Drizzle schema and migrations
 worker/       Worker entry: fetch + scheduled
+public/       logo, canvas, picture frames, paint and loader pictures
+scripts/      catalog import and the eBay key check
 tests/        Node tests with fixtures and an in-memory D1
 ```
 

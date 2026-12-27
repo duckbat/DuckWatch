@@ -6,7 +6,7 @@ import type { Model } from '../market';
 import { purgeRateSlots } from '../server/rate-limit';
 import { legacyWatches, moveLegacyArchive } from './legacy';
 import { planRefresh, type ArchiveAge } from './refresh-plan';
-import { collectedWatches, type Db } from './tables';
+import { collectedWatches, fillCountryPrices, type Db } from './tables';
 import { fxRates, MARKET_OWNER, watchMarket } from './watch-market';
 
 export * from './refresh-plan';
@@ -48,6 +48,9 @@ export async function runScheduledRefresh(limit = 1) {
   const db = getDb();
   await purgeRateSlots(db).catch(() => undefined);
   const legacy = await moveLegacyArchives(db, 5);
+  await fillCountryPrices(db, 10, fxRates).catch((e) =>
+    console.error(JSON.stringify({ event: 'country-prices-failed', message: String(e) })),
+  );
   const archives: ArchiveAge[] = await collectedWatches(db, MARKET_OWNER);
   const failures = await db.all<ArchiveAge>(sql`
     SELECT json_extract(payload, '$.modelId') AS modelId, json_extract(payload, '$.at') AS fetchedAt

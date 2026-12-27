@@ -2,7 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Globe2 } from 'lucide-react';
 import FloatingToy from './floating-toy';
-import { regions, routeUrl, type Prefs, type Route } from './shared';
+import { regionNames, routeUrl, type Prefs, type Route } from './shared';
 import type { MenuPane } from './site-menu';
 import { backWave } from './waves';
 
@@ -74,7 +74,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
       </button>
     </li>
   );
-  const region = regions.find(([id]) => id === prefs.region)?.[1] ?? prefs.region;
+  const region = regionNames(prefs.regions);
   return (
     <footer className="relative isolate mt-12 pt-10 text-ink">
       <FloatingToy name="sailboat" className="-z-10" />
@@ -83,7 +83,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
       <FloatingToy name="duck" className="-z-10" />
       <Water />
       {/* On phones the row below dissolves, so the logo can move under everything else. */}
-      <div className="mx-auto max-w-[1280px] px-8 pt-12 pb-7 max-[760px]:flex max-[760px]:flex-col max-[760px]:px-4 max-[760px]:pt-9">
+      <div className="mx-auto max-w-[1280px] px-8 pt-12 pb-7 max-[760px]:flex max-[760px]:flex-col max-[760px]:px-4 max-[760px]:pt-9 max-[760px]:text-right">
         <div className="mb-14 flex items-start justify-between gap-8 max-[760px]:contents">
           <div className="flex gap-x-20 gap-y-9 max-[1000px]:gap-x-10 max-[760px]:mb-10 max-[760px]:flex-col">
             <Column title="Watches">
@@ -119,7 +119,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
         <div className="border-t border-ink/15 pt-6">
           <button
             type="button"
-            className="flex items-center gap-2 text-[13px] hover:text-accent-text"
+            className="flex items-center gap-2 text-[13px] hover:text-accent-text max-[760px]:ml-auto"
             aria-haspopup="dialog"
             aria-label={`Region and currency: ${region}, ${prefs.currency}`}
             onClick={() => onMenu('market')}
@@ -127,7 +127,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
             <Globe2 size={17} aria-hidden />
             {region} · {prefs.currency}
           </button>
-          <p className="mt-9 mb-0 text-center text-[13px] leading-[1.6] max-[760px]:mt-7">
+          <p className="mt-9 mb-0 text-center text-[13px] leading-[1.6] max-[760px]:mt-7 max-[760px]:text-right">
             Watch catalog:{' '}
             <a
               className="underline hover:text-accent-text"

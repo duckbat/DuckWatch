@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import BalanceSpring from './balance-spring';
 import LoadFailed from './load-failed';
 import type { BrandFacet, LoadState, Route } from './shared';
-import { ui } from './ui';
+import { cardShadow, cn, ui } from './ui';
 
 type Props = { brands: BrandFacet[]; state: LoadState; onRetry: () => void; onNavigate: (r: Route) => void };
 
@@ -30,10 +30,10 @@ export default function BrandsView({ brands, state, onRetry, onNavigate }: Props
             {brands.length} brands · {brands.reduce((n, b) => n + b.count, 0).toLocaleString('en')} references
           </p>
         </div>
-        <label className="flex items-center gap-2 rounded-[10px] border border-line bg-white px-3 text-muted">
+        <label className={cn('flex items-center gap-2 border border-line bg-white px-3 text-muted', cardShadow)}>
           <Search size={15} />
           <input
-            className="rounded-none border-0 bg-transparent px-0 py-2.5 text-[14px] outline-none"
+            className="border-0 bg-transparent px-0 py-2.5 text-[14px] outline-none"
             placeholder="Filter brands"
             aria-label="Filter brands"
             value={filter}
@@ -49,7 +49,7 @@ export default function BrandsView({ brands, state, onRetry, onNavigate }: Props
               {list.map((b) => (
                 <button
                   key={b.brand}
-                  className="flex w-full justify-between rounded-md px-1 py-1.5 text-left text-[14px] hover:bg-accent-soft hover:text-accent-text"
+                  className="flex w-full justify-between px-1 py-1.5 text-left text-[14px] hover:text-accent-text"
                   onClick={() => onNavigate({ view: 'home', brand: b.brand })}
                 >
                   {b.brand}

@@ -30,6 +30,8 @@ export type LiveListing = Candidate & {
   matchDetails?: string;
   identity?: ListingIdentity;
   canonicalUrl?: string;
+  /** Found, but no longer for sale as far as the source shows (an old forum thread). */
+  archived?: boolean;
 };
 
 /** First https image from a string, an array of strings or `{ url }` objects (schema.org and eBay shapes). */

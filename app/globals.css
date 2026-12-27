@@ -26,9 +26,9 @@
   --animate-shimmer: shimmer 1.2s linear infinite;
   --animate-blink: blink 1s infinite alternate;
   --animate-soft-pulse: blink-soft 0.9s infinite alternate ease-in-out;
-  --animate-cut-in: fade-in 0.35s ease-out;
   --animate-fade-in: fade-in 0.25s ease-out;
   --animate-slide-right: slide-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-brush: brush 0.6s cubic-bezier(0.45, 0, 0.4, 1) backwards;
   --animate-unroll: unroll 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-out: fade-out 0.3s ease-in forwards;
   --animate-slide-left: slide-left 0.3s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
@@ -146,6 +146,45 @@
       transform: translateX(-100%);
     }
   }
+  /* The paint stays where it is and is uncovered from left to right, with an edge as uneven as the hairs of a brush. */
+  @keyframes brush {
+    from {
+      clip-path: polygon(
+        -20% 0,
+        -20% 100%,
+        -18% 100%,
+        -10% 90%,
+        -13% 80%,
+        -3% 71%,
+        -8% 62%,
+        0% 53%,
+        -6% 44%,
+        -2% 35%,
+        -9% 26%,
+        -5% 16%,
+        -12% 8%,
+        -18% 0%
+      );
+    }
+    to {
+      clip-path: polygon(
+        -20% 0,
+        -20% 100%,
+        102% 100%,
+        110% 90%,
+        107% 80%,
+        117% 71%,
+        112% 62%,
+        120% 53%,
+        114% 44%,
+        118% 35%,
+        111% 26%,
+        115% 16%,
+        108% 8%,
+        102% 0%
+      );
+    }
+  }
   /* Shown from the top down without moving, so nothing slides under the logo. */
   @keyframes unroll {
     from {
@@ -225,10 +264,7 @@
     touch-action: manipulation;
   }
   button {
-    @apply cursor-pointer rounded-lg;
-  }
-  a {
-    @apply rounded-lg;
+    @apply cursor-pointer;
   }
   button:disabled {
     @apply cursor-wait opacity-50;
@@ -241,7 +277,7 @@
   }
   input,
   select {
-    @apply min-w-0 rounded-md border border-line bg-white px-3 py-2.5 text-ink-2;
+    @apply min-w-0 border border-line bg-white px-3 py-2.5 text-ink-2;
   }
   h1 {
     @apply mb-3 text-[30px] leading-[1.2] font-semibold tracking-[-0.6px];
@@ -263,5 +299,27 @@
   }
   td a {
     @apply inline-flex items-center gap-[3px] text-accent-text;
+  }
+}
+
+/* The movement seen at night. The bar above it goes dark too, or it would outshine the lume. */
+:is(body, div:has(> main)):has([data-night]) {
+  background: #090b10;
+  :is(header, [data-night]) {
+    --color-page: #090b10;
+    --color-white: #090b10;
+    --color-ink: #e8e6e1;
+    --color-ink-2: #aeaba3;
+    --color-line: #2c313d;
+    --color-accent-text: #ffc928;
+    --color-bronze: #ffc928;
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
+  [data-night] .paper {
+    --color-page: #191d27;
+    --color-line: #363c4a;
+    background: var(--color-page);
+    box-shadow: 0 5px 14px rgb(0 0 0 / 0.5);
   }
 }

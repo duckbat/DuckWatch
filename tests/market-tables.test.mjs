@@ -91,7 +91,16 @@ assert.deepEqual(
   ],
 );
 assert.deepEqual((await tables.dailyPrices(db, 'sub', '2026-11-09')).length, 1);
-assert.equal((await tables.latestPrices(db)).get('sub').priced, 2);
+const latest = (await tables.latestPrices(db)).get('sub');
+assert.equal(latest.priced, 2);
+assert.deepEqual(latest.countryPrices.FI.toSorted(), [8500, 9002]);
+// Watches collected before prices per country were stored get them once, without a new collection.
+sqlite.exec('UPDATE market_watches SET country_prices = NULL; UPDATE market_daily SET price_eur = 1');
+assert.deepEqual((await tables.latestPrices(db)).get('sub').countryPrices, {});
+assert.equal(await tables.fillCountryPrices(db, 10, async () => null), 1);
+// The recorded price of a day is history and stays as it was.
+assert.deepEqual((await tables.latestPrices(db)).get('sub'), { ...latest, priceEur: 1 });
+assert.equal(await tables.fillCountryPrices(db, 10, async () => null), 0);
 assert.deepEqual(await tables.collectedWatches(db, M), [{ modelId: 'sub', fetchedAt: day2 }]);
 
 // Custom watches (a user's owner id) get no catalog market price.

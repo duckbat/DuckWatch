@@ -40,6 +40,11 @@ function compile(dir) {
       out,
       js
         .replace("'cloudflare:workers'", `'${pathToFileURL(resolve(OUT, 'workers.mjs')).href}'`)
+        // Node wants data files marked as JSON, and they are not copied to .test-build/.
+        .replace(
+          /from '([^']+\.json)'/g,
+          (_, spec) => `from '${pathToFileURL(resolve(dirname(file), spec)).href}' with { type: 'json' }`,
+        )
         .replace(/(from\s+|import\s*\(\s*)'(\.{1,2}\/[^']+)'/g, (m, lead, spec) => {
           const t = target(join(dirname(file), spec));
           return t ? `${lead}'${spec}${t.slice(join(dirname(file), spec).length)}'` : m;

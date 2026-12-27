@@ -11,6 +11,8 @@ import FavoritesView from '../components/favorites-view';
 import { fetchModels } from '../components/price-cache';
 import BalanceSpring from '../components/balance-spring';
 import BrandsView from '../components/brands-view';
+import ErrorView from '../components/error-view';
+import MovementView from '../components/movement-view';
 import {
   defaultPrefs,
   parseRoute,
@@ -22,15 +24,19 @@ import {
   type Prefs,
   type Route,
 } from '../components/shared';
+import { cn } from '../components/ui';
 
 const PREFS_KEY = 'duckwatch:prefs';
 const RECENT_KEY = 'duckwatch:recent-watches';
 
-/** How many pages back the list is that led to this watch; 0 when none did. */
+/** How many pages back the page is that led to this watch or to the movement; 0 when none did. */
 const stepsToList = () => Number((history.state as { stepsToList?: number } | null)?.stepsToList) || 0;
+/** The variants of a watch each have an address, but share one page, so choosing another keeps the page as it is. */
+const pageId = () => (history.state as { page?: string } | null)?.page || 'first';
 
 export default function Home() {
   const [route, setRoute] = useState<Route>({ view: 'home' });
+  const [page, setPage] = useState('first');
   const [ready, setReady] = useState(false);
   const [brands, setBrands] = useState<BrandFacet[]>([]);
   const [brandsState, setBrandsState] = useState<LoadState>('loading');
@@ -41,33 +47,38 @@ export default function Home() {
   const [menu, setMenu] = useState<MenuState>(null);
   const [searching, setSearching] = useState(false);
   const [recentIds, setRecentIds] = useState<string[]>([]);
-  const [fx, setFx] = useState<Fx | null>(null);
+  /** Exchange rates: undefined while they load, null when there are none. */
+  const [fx, setFx] = useState<Fx | null>();
   const favorites = useSavedFavorites();
 
-  // ---- Routing (query-string based so links and the back button work) ----
+  // ---- Routing (by address, so links and the back button work) ----
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the server knows neither, so the first render must not
-    setRoute(parseRoute(location.search));
+    setRoute(parseRoute(location));
+    setPage(pageId());
     setReady(true);
     setPrefsState(readPrefs(PREFS_KEY));
     setRecentIds(readSavedList(RECENT_KEY));
     const onPop = () => {
-      setRoute(parseRoute(location.search));
+      setRoute(parseRoute(location));
+      setPage(pageId());
       setMenu(null);
       setSearching(false);
     };
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  const navigate = useCallback((r: Route) => {
+  const navigate = useCallback((r: Route, stay = false) => {
     const url = routeUrl(r);
     if (url !== location.pathname + location.search) {
-      const fromWatch = parseRoute(location.search).view === 'watch';
-      const steps = r.view !== 'watch' ? 0 : !fromWatch ? 1 : stepsToList() && stepsToList() + 1;
-      history.pushState({ stepsToList: steps }, '', url);
+      const fromWatch = parseRoute(location).view === 'watch';
+      const steps =
+        r.view === 'movement' ? 1 : r.view !== 'watch' ? 0 : !fromWatch ? 1 : stepsToList() && stepsToList() + 1;
+      history.pushState({ stepsToList: steps, page: stay ? pageId() : `${url} ${Date.now()}` }, '', url);
     }
+    setPage(pageId());
     setRoute(r);
-    scrollTo({ top: 0 });
+    if (!stay) scrollTo({ top: 0 });
   }, []);
   /** From a watch to the list it was opened from, past any other watches opened in between. */
   const backToList = (brand?: string) => {
@@ -78,16 +89,19 @@ export default function Home() {
   };
   const setPrefs = (p: Prefs) => {
     setPrefsState(p);
+    // Price limits are amounts in the old currency.
+    if (p.currency !== prefs.currency && (route.min || route.max))
+      navigate({ ...route, min: undefined, max: undefined }, true);
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(p));
     } catch {}
   };
 
   useEffect(() => {
-    fetch('/api/fx')
+    fetch('/api/fx', { signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setFx(d as Fx | null))
-      .catch(() => {});
+      .catch(() => setFx(null));
   }, []);
   const noBrands = !brands.length;
   useEffect(() => {
@@ -140,11 +154,12 @@ export default function Home() {
     });
   }, [route]);
 
+  const movement = ready && route.view === 'movement';
   const cover = ready && route.view === 'home' && !route.q && !route.brand;
 
   return (
     <FavoritesContext.Provider value={favorites}>
-      <div className="relative isolate flex min-h-screen flex-col bg-page text-[14px] text-ink">
+      <div className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-page text-[14px] text-ink transition-[background-color] duration-700 motion-reduce:transition-none">
         {cover && <CoverPainting />}
         <SiteHeader
           overCover={cover}
@@ -159,12 +174,18 @@ export default function Home() {
           onPrefs={setPrefs}
           onNavigate={navigate}
         />
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-8 pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-[18px] max-[760px]:pb-12">
+        <main
+          className={cn(
+            'w-full flex-1',
+            !movement &&
+              'mx-auto max-w-[1280px] px-8 pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-[18px] max-[760px]:pb-12',
+          )}
+        >
           {!ready ? (
             <BalanceSpring />
           ) : route.view === 'watch' && route.id ? (
             <WatchDetail
-              key={route.id}
+              key={page}
               modelId={route.id}
               model={models[route.id]}
               prefs={prefs}
@@ -175,9 +196,22 @@ export default function Home() {
               fx={fx}
             />
           ) : route.view === 'favorites' ? (
-            <FavoritesView models={models} state={detailsState} onRetry={retry} prefs={prefs} onNavigate={navigate} />
+            <FavoritesView
+              models={models}
+              state={detailsState}
+              onRetry={retry}
+              prefs={prefs}
+              onPrefs={setPrefs}
+              onNavigate={navigate}
+            />
           ) : route.view === 'brands' ? (
             <BrandsView brands={brands} state={brandsState} onRetry={retry} onNavigate={navigate} />
+          ) : route.view === 'movement' ? (
+            <MovementView from={route.from} onBack={() => backToList()} onHome={() => navigate({ view: 'home' })} />
+          ) : route.view === 'missing' ? (
+            <ErrorView title="Page not found" onHome={() => navigate({ view: 'home' })}>
+              There is nothing at this address. It may be mistyped, or the page may have moved.
+            </ErrorView>
           ) : (
             <HomeView
               route={route}
@@ -190,7 +224,8 @@ export default function Home() {
             />
           )}
         </main>
-        <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />
+        {/* The movement fills the screen: there is nothing to scroll down to. */}
+        {!movement && <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />}
       </div>
     </FavoritesContext.Provider>
   );

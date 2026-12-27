@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { lib } from './helpers/lib.mjs';
 
 const { parseKellotux, collectKellotux } = await lib('collectors/services/kellotux');
-const { parseLaatukellot } = await lib('collectors/services/shops/laatukellot');
+const { parseLaatukellot, laatukellot } = await lib('collectors/services/shops/laatukellot');
 const { parseKeskisenKello } = await lib('collectors/services/shops/keskisenkello');
 const { collectShops } = await lib('collectors/services/shops');
 const { parseHuutoSale, collectHuuto } = await lib('collectors/services/huuto');
@@ -118,6 +118,17 @@ assert.equal(
   0,
 );
 assert.equal(parseLaatukellot(laatu, { ...tudor, reference: '79030N-0002' }, now).retailOffers[0].match, 'similar');
+const laatuUrls = [];
+for (const reference of ['79030N', '5711/1A'])
+  await laatukellot.run(
+    { ...tudor, reference },
+    async (url) => (laatuUrls.push(String(url)), new Response(JSON.stringify(laatu))),
+    now,
+  );
+assert.deepEqual(laatuUrls, [
+  'https://www.laatukellot.fi/api/search/79030N',
+  'https://www.laatukellot.fi/api/search/5711-1A',
+]);
 
 const keskinen = await fixture('keskisenkello-search');
 assert.equal(
@@ -313,7 +324,7 @@ const kellotuxResult = await collectKellotux(
 );
 assert.equal(kellotuxResult.sources[0].name, 'Kellotux.com');
 assert.equal(new URL(kellotuxResult.sources[0].searchUrl).origin, 'https://kellotux.com');
-assert.deepEqual(parseLaatukellot({ total: 0 }, black, now), { listings: [], retailOffers: [] }, 'no results');
+assert.deepEqual(parseLaatukellot({ products: [] }, black, now), { listings: [], retailOffers: [] }, 'no results');
 assert.throws(() => parseLaatukellot({ error: 'x' }, black, now), /Laatukellot/);
 console.log(
   'Shop and used-market checks passed: exact source identity, variant conflicts, new vs used, current price vs RRP, unavailable products, canonical duplicates, explicit sold evidence and failure isolation.',

@@ -182,7 +182,7 @@ assert.equal(
 console.log('Complete Datejust variant groups and Palm/fluted dial matching passed.');
 
 // Card prices: the all-dials 1-year median in EUR, cross-posts once, outliers out, old prices ignored.
-const { summarizeMarkets } = await lib('market-archive/summary');
+const { regionalPrice, summarizeMarkets } = await lib('market-archive/summary');
 const now = Date.parse('2026-11-08T12:00:00Z');
 const row = (price, extra = {}) => ({
   modelId: 'm',
@@ -213,4 +213,22 @@ const s = summarizeMarkets(
 assert.equal(s.priced, 6); // the archived "similar" (other-dial) listing counts toward the price, not toward ranking
 assert.equal(s.count, 5); // 2024 price too old, 90 000 outlier dropped
 assert.equal(s.priceEur, 9050);
+
+// Card prices of the chosen regions: overlapping regions count a seller once, and outliers are judged per choice.
+const world = summarizeMarkets(
+  [
+    ...[8000, 8100, 8200].map((p) => row(p, { country: 'FI' })),
+    ...[8300, 8400].map((p) => row(p, { country: 'DE' })),
+    ...[9900, 10000, 10100].map((p) => row(p, { country: 'US' })),
+    row(20000, { country: 'DE' }),
+    row(9000),
+  ],
+  fx,
+  now,
+).get('m').countryPrices;
+assert.deepEqual(world.DE.toSorted(), [20000, 8300, 8400]);
+assert.deepEqual(regionalPrice(world, ['EU']), { priceEur: 8200, count: 5 });
+assert.deepEqual(regionalPrice(world, ['EU', 'Nordic']), regionalPrice(world, ['EU']));
+assert.deepEqual(regionalPrice(world, ['Nordic', 'US']), { priceEur: 9050, count: 6 });
+assert.equal(regionalPrice(world, ['JP']), null);
 console.log('Card price summary checks passed.');

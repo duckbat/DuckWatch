@@ -2,28 +2,41 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Globe2, Search } from 'lucide-react';
 import { currencies, type Model } from '../lib/market';
+import { artFrames, framesLoaded } from './art-frames';
 import { AboutPane, paneTitle, SourcesPane } from './info-panes';
 import BalanceSpring from './balance-spring';
+import MuseumLabel from './museum-label';
 import Overlay, { CloseButton, closeOverlay } from './overlay';
+import WatchCanvas from './watch-canvas';
 import WatchPhoto, { photosLoaded } from './watch-photo';
-import { popularBrands, regions, type BrandFacet, type ModelLine, type Prefs, type Route } from './shared';
-import { cn, ui } from './ui';
+import {
+  ALL_WORLD,
+  popularBrands,
+  regionNames,
+  regions,
+  toggleRegion,
+  type BrandFacet,
+  type ModelLine,
+  type Prefs,
+  type Route,
+} from './shared';
+import { cardShadow, cn, ui } from './ui';
 
 export type MenuPane = 'brands' | 'popular' | 'about' | 'sources' | 'market';
 
 const row =
-  'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[15px] font-medium hover:bg-white hover:text-accent-text';
+  'flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-[15px] font-medium hover:text-accent-text';
 const backButton = cn(ui.button, 'mb-2 -ml-3');
 const option =
-  'flex min-h-11 items-center justify-between gap-1.5 rounded-lg px-3 text-left text-[14px] text-ink-2 hover:bg-white aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-accent-text';
+  'flex min-h-11 items-center justify-between gap-1.5 px-3 text-left text-[14px] text-ink-2 hover:bg-white aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-accent-text';
 
 const currencySymbol = (currency: string) =>
   new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
     .formatToParts(0)
     .find((p) => p.type === 'currency')?.value;
 
-/** Loads a catalog list and its photos for a pane: null while loading, 'error' when it failed. */
-function useCatalogList<T>(url: string, field: 'models' | 'items', watchOf: (item: T) => Model) {
+/** Loads a catalog list and, with `pictures`, what it shows: null while loading, 'error' when it failed. */
+function useCatalogList<T>(url: string, field: 'models' | 'items', pictures: (list: T[]) => Promise<unknown>) {
   const [state, setState] = useState<{ url: string; list: T[] | 'error' } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -33,7 +46,7 @@ function useCatalogList<T>(url: string, field: 'models' | 'items', watchOf: (ite
       )
       .then(async (d) => {
         const list = d[field] || [];
-        await photosLoaded(list.map(watchOf));
+        await pictures(list);
         if (!controller.signal.aborted) setState({ url, list });
       })
       .catch(() => {
@@ -49,7 +62,7 @@ function PhotoTile({ model, label, onClick }: { model: Model; label: string; onC
   return (
     <button
       type="button"
-      className="group relative h-[170px] overflow-hidden rounded-lg bg-[#efeeeb] text-ink max-[760px]:h-[150px]"
+      className={cn('group relative h-[170px] overflow-hidden bg-[#efeeeb] text-ink max-[760px]:h-[150px]', cardShadow)}
       onClick={onClick}
     >
       <WatchPhoto
@@ -59,17 +72,23 @@ function PhotoTile({ model, label, onClick }: { model: Model; label: string; onC
         className="absolute inset-x-0 top-3 mx-auto h-[calc(100%-60px)] w-[86%] p-0 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
         placeholderClassName="top-3 bottom-12"
       />
-      <span className="absolute inset-x-1.5 bottom-1.5 rounded-md bg-white/70 px-2 py-1.5 text-center text-[13px] leading-tight font-semibold backdrop-blur-sm group-hover:text-accent-text">
+      <span className="absolute inset-x-1.5 bottom-1.5 bg-white/70 px-2 py-1.5 text-center text-[13px] leading-tight font-semibold backdrop-blur-sm group-hover:text-accent-text">
         {label}
       </span>
     </button>
   );
 }
 
-function PhotoTiles<T>({ list, children }: { list: T[] | 'error' | null; children: (item: T) => ReactNode }) {
+type PhotoTilesProps<T> = {
+  list: T[] | 'error' | null;
+  className?: string;
+  children: (item: T, i: number) => ReactNode;
+};
+
+function PhotoTiles<T>({ list, className, children }: PhotoTilesProps<T>) {
   if (list === 'error') return <p className="text-[13px] text-danger">Could not load this list. Please try again.</p>;
   if (!list) return <BalanceSpring />;
-  return <div className="grid grid-cols-2 gap-2">{list.map(children)}</div>;
+  return <div className={cn('grid grid-cols-2 gap-2', className)}>{list.map(children)}</div>;
 }
 
 function BrandsPane({ brands, onBrand }: { brands: BrandFacet[]; onBrand: (brand: string) => void }) {
@@ -115,7 +134,7 @@ function ModelsPane({ brand, onBack, onOpen }: { brand: string; onBack: () => vo
   const lines = useCatalogList<ModelLine>(
     `/api/catalog?${new URLSearchParams({ facets: 'models', brand })}`,
     'models',
-    (l) => l.model,
+    (list) => photosLoaded(list.map((l) => l.model)),
   );
   return (
     <>
@@ -142,19 +161,34 @@ function ModelsPane({ brand, onBack, onOpen }: { brand: string; onBack: () => vo
   );
 }
 
+/** Framed like the most tracked watches on the front page. */
 function PopularPane({ onOpen }: { onOpen: (r: Route) => void }) {
-  const watches = useCatalogList<Model & { family?: string }>('/api/catalog?popular=1&limit=16', 'items', (m) => m);
+  const watches = useCatalogList<Model>('/api/catalog?popular=1&limit=16', 'items', (list) =>
+    photosLoaded(list, framesLoaded(list.length)),
+  );
   return (
     <>
       <h3 className={paneTitle}>Watches with the most prices</h3>
-      <PhotoTiles list={watches}>
-        {(m) => (
-          <PhotoTile
+      <PhotoTiles list={watches} className="gap-x-9 gap-y-10 px-2 pt-3 max-[760px]:gap-x-6 max-[760px]:gap-y-8">
+        {(m, i) => (
+          <button
             key={m.id}
-            model={m}
-            label={`${m.family || m.brand} ${m.reference}`}
+            type="button"
+            className="group block min-w-0 self-start text-left text-ink focus-visible:outline-offset-[10px]"
             onClick={() => onOpen({ view: 'watch', id: m.id })}
-          />
+          >
+            <WatchCanvas
+              model={m}
+              frame={artFrames[i % artFrames.length]}
+              className="aspect-[300/364] origin-bottom transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.03] motion-reduce:transition-none"
+            />
+            <MuseumLabel model={m} className="mt-6 w-[calc(100%-20px)] max-[760px]:mt-5 max-[760px]:w-full">
+              <span className="block whitespace-normal">
+                Ref. {m.reference}
+                {m.nickname && ` · ${m.nickname}`}
+              </span>
+            </MuseumLabel>
+          </button>
         )}
       </PhotoTiles>
     </>
@@ -168,16 +202,25 @@ function MarketPane({ prefs, onPrefs }: { prefs: Prefs; onPrefs: (p: Prefs) => v
         Seller location
       </h3>
       <div className="mb-8 grid grid-cols-2 gap-1" role="group" aria-labelledby="menu-region">
+        <button
+          type="button"
+          className={option}
+          aria-pressed={!prefs.regions.length}
+          onClick={() => onPrefs({ ...prefs, regions: [] })}
+        >
+          {ALL_WORLD}
+          {!prefs.regions.length && <Check size={15} aria-hidden />}
+        </button>
         {regions.map(([value, label]) => (
           <button
             key={value}
             type="button"
             className={option}
-            aria-pressed={prefs.region === value}
-            onClick={() => onPrefs({ ...prefs, region: value })}
+            aria-pressed={prefs.regions.includes(value)}
+            onClick={() => onPrefs({ ...prefs, regions: toggleRegion(prefs.regions, value) })}
           >
             {label}
-            {prefs.region === value && <Check size={15} aria-hidden />}
+            {prefs.regions.includes(value) && <Check size={15} aria-hidden />}
           </button>
         ))}
       </div>
@@ -238,7 +281,7 @@ export default function SiteMenu({
     onNavigate(r);
   };
   const pane = chosen || 'brands';
-  const region = regions.find(([v]) => v === prefs.region)?.[1] || prefs.region;
+  const region = regionNames(prefs.regions);
   const show = (next: MenuPane) => {
     setChosen(next);
     setBrand('');

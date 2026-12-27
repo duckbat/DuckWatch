@@ -18,9 +18,7 @@ type LaatukellotProduct = {
 };
 
 export function parseLaatukellot(body: unknown, model: Model, now = new Date()) {
-  const { products, total } = (body ?? {}) as { products?: unknown[]; total?: unknown };
-  // A search without results is answered with {"total":0} alone.
-  if (products === undefined && total === 0) return { listings: [], retailOffers: [] };
+  const { products } = (body ?? {}) as { products?: unknown[] };
   if (!Array.isArray(products))
     throw new CollectorError('layout_changed', 'Laatukellot did not return its public shop search.');
   const listings: LiveListing[] = [],
@@ -79,18 +77,18 @@ export function parseLaatukellot(body: unknown, model: Model, now = new Date()) 
   return { listings, retailOffers };
 }
 
+/** The shop ignores everything after a slash, but finds 5711/1A as 5711-1A. */
+const searchTerm = (m: Model) => encodeURIComponent(baseReference(m.reference).replaceAll('/', '-'));
+
 export const laatukellot = {
   id: 'laatukellot',
   name: 'Laatukellot.fi',
-  searchUrl: (m: Model) => `https://www.laatukellot.fi/search/${encodeURIComponent(baseReference(m.reference))}`,
+  searchUrl: (m: Model) => `https://www.laatukellot.fi/search/${searchTerm(m)}`,
   run: async (model: Model, fetcher: typeof fetch, now: Date) =>
     parseLaatukellot(
       JSON.parse(
-        await safeFetch(
-          `https://www.laatukellot.fi/api/search-suggestions?${new URLSearchParams({ q: baseReference(model.reference) })}`,
-          {},
-          fetcher,
-        ),
+        // The full search: suggestions stop at 6 products and hide cheaper copies of the same watch.
+        await safeFetch(`https://www.laatukellot.fi/api/search/${searchTerm(model)}`, {}, fetcher),
       ),
       model,
       now,

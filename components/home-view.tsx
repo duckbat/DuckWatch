@@ -1,35 +1,31 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { catalog, money, type Model } from '../lib/market';
-import { splitName } from '../lib/watch-name';
-import BalanceSpring, { LoaderPreview } from './balance-spring';
+import BalanceSpring from './balance-spring';
 import { FloatingEmblems } from './home-cover';
-import WatchPhoto, { photosLoaded } from './watch-photo';
+import { framesLoaded, type ArtFrame } from './art-frames';
+import { photosLoaded } from './watch-photo';
 import { FavoriteButton } from './favorites';
 import LoadFailed from './load-failed';
+import Movement from './movement';
+import MuseumLabel from './museum-label';
 import { useCardPrices } from './price-cache';
 import ResultFilter from './result-filter';
-import { filterKeys, type Prefs, type ResultFilters, type Route } from './shared';
+import WatchCanvas from './watch-canvas';
+import WatchCarousel from './watch-carousel';
+import { filterKeys, priceScope, type Prefs, type ResultFilters, type Route } from './shared';
 import { cn, ui } from './ui';
 import { useResults } from './use-results';
 
-// See-through like the header, a little whiter to stay readable over a dark watch.
+// See-through like the header, a little whiter to stay readable over a dark watch. At the middle of the canvases.
 const scrollBtn =
-  'absolute top-[75px] z-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/75 text-ink shadow-[0_2px_10px_#25242014] backdrop-blur-xl backdrop-saturate-150 hover:text-accent-text max-[760px]:hidden';
-const photoTile = 'relative block self-stretch overflow-hidden rounded-xl bg-[#f3f2f1]';
-const watchImage =
-  'absolute inset-0 m-auto w-[80%] max-w-none object-contain p-0 transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none';
+  'absolute z-2 grid size-11 -translate-y-1/2 place-items-center bg-white/75 text-ink shadow-[0_1px_0_#d3d0c8,0_5px_9px_-3px_rgb(60_44_20/0.3)] backdrop-blur-xl backdrop-saturate-150 hover:text-accent-text max-[760px]:hidden';
 const focusRing =
   'rounded-xl focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent-strong';
 
-// Most tracked watches always fill two rows: 4, 3 or 2 to a row, the rest hidden on narrower screens.
-const TRACKED = 8;
-const twoRows = cn(
-  ui.tileGrid,
-  'grid-cols-4 max-[1000px]:grid-cols-3 max-[760px]:grid-cols-2',
-  'max-[1000px]:[&>:nth-child(n+7)]:hidden max-[760px]:[&>:nth-child(n+5)]:hidden',
-);
+// Enough to fill the carousel from edge to edge on a wide screen.
+const TRACKED = 12;
 
 type Props = {
   route: Route;
@@ -41,94 +37,106 @@ type Props = {
   onModels: (ms: Model[]) => void;
 };
 
-type WatchCardProps = { model: Model; pricing?: boolean; onOpen: () => void };
+const canvasButton = 'group block w-full min-w-0 self-start p-0 text-left text-inherit';
+const canvasLift =
+  'transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none';
 
-export function WatchCard({ model, pricing, onOpen }: WatchCardProps) {
-  const { title, detail } = splitName(model);
-  return (
-    <article className="relative flex min-w-0 flex-col">
-      <button
-        className={cn('group flex w-full flex-1 flex-col p-0 text-left text-inherit', focusRing)}
-        onClick={onOpen}
-      >
-        <div className={cn(photoTile, 'h-[270px] max-[760px]:h-[200px]')}>
-          <WatchPhoto
-            key={model.imageUrl || model.id}
-            model={model}
-            fit
-            className={cn(watchImage, 'h-[80%]')}
-            creditClassName="bottom-2 left-2.5"
-          />
-          {model.variants && model.variants > 1 ? (
-            <span className="absolute right-2.5 bottom-1.5 text-[11px] text-ink-2">{model.variants} variants</span>
-          ) : null}
-        </div>
-        <div className="flex flex-1 flex-col self-stretch px-1 pt-3">
-          <span className="truncate text-[11px] font-semibold tracking-[1.2px] text-muted uppercase">
-            {model.brand}
-          </span>
-          <h3 className="mt-1 mb-0.5 line-clamp-2 text-[15px] leading-[1.35] font-semibold">{title}</h3>
-          {detail && <p className="m-0 truncate text-[13px] leading-normal text-ink-2">{detail}</p>}
-          <p className="m-0 truncate text-xs leading-normal text-muted">
-            Ref. {model.reference}
-            {model.nickname && ` · ${model.nickname}`}
-          </p>
-          <div className="mt-auto flex items-baseline justify-between gap-2 pt-2.5 [&_small]:text-[11px] [&_small]:whitespace-nowrap [&_small]:text-muted [&_strong]:text-[17px]">
-            {pricing && !model.market ? (
-              <>
-                <span className={ui.skeletonLine} style={{ width: 92, height: 18 }} aria-label="Loading price" />
-                <span className={cn(ui.skeletonLine, 'self-center')} style={{ width: 60, height: 10 }} />
-              </>
-            ) : model.market ? (
-              <>
-                <strong>{money(model.market.price, model.market.currency)}</strong>
-                <small>
-                  {model.market.count} <span className="max-[760px]:hidden">market </span>
-                  {model.market.count === 1 ? 'price' : 'prices'}
-                </small>
-              </>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[13px] font-medium text-ink">
-                See market price <ArrowRight size={13} />
-              </span>
-            )}
-          </div>
-        </div>
-      </button>
-      <FavoriteButton modelId={model.id} />
-    </article>
-  );
-}
+type CardProps = { model: Model; pricing?: boolean; onOpen: () => void };
 
-/** A small card for watches the visitor already knows: photo, name and price. */
-function RecentCard({ model, pricing, onOpen }: WatchCardProps) {
+/** A small canvas for watches the visitor already knows, with a label like a museum's under it. */
+function RecentCard({ model, pricing, onOpen }: CardProps) {
   return (
-    <button className={cn('group block w-full min-w-0 p-0 text-left text-inherit', focusRing)} onClick={onOpen}>
-      <div className={cn(photoTile, 'h-[150px] max-[760px]:h-[130px]')}>
-        <WatchPhoto
-          key={model.imageUrl || model.id}
-          model={model}
-          fit
-          className={cn(watchImage, 'h-[74%]')}
-          creditClassName="bottom-1.5"
-        />
-      </div>
-      <h3 className="mt-2 mb-0 truncate px-0.5 text-[13px] leading-normal font-semibold">{splitName(model).title}</h3>
-      <p className="m-0 truncate px-0.5 text-[13px] leading-normal text-ink-2">
+    <button className={cn(canvasButton, focusRing)} onClick={onOpen}>
+      <WatchCanvas model={model} className={cn(canvasLift, 'h-[168px] max-[760px]:h-[140px]')} />
+      <MuseumLabel model={model} small className="mt-4 w-[calc(100%-14px)]">
         {pricing && !model.market ? (
           <span className={ui.skeletonLine} style={{ width: 64, height: 12 }} aria-label="Loading price" />
         ) : model.market ? (
           money(model.market.price, model.market.currency)
         ) : (
-          model.brand
+          `Ref. ${model.reference}`
         )}
-      </p>
+      </MuseumLabel>
     </button>
   );
 }
 
-/** A horizontal row of small cards. It scrolls by touch and trackpad; a button shows only when that side has more. */
-function ScrollRow({ label, children }: { label: string; children: React.ReactNode }) {
+/**
+ * A canvas whose label says enough to tell similar watches apart, such as the material.
+ * small: for a row, where a watch without a price has a shorter label.
+ * frame: hangs it in a picture frame, with the heart next to the label instead of on the frame.
+ */
+export function WatchCard({ model, pricing, small, frame, onOpen }: CardProps & { small?: boolean; frame?: ArtFrame }) {
+  const { market, variants } = model;
+  return (
+    <article className={cn('relative min-w-0', frame && '@container')}>
+      <button className={cn(canvasButton, focusRing)} onClick={onOpen}>
+        <WatchCanvas
+          model={model}
+          frame={frame}
+          className={cn(
+            canvasLift,
+            frame ? 'aspect-[300/364]' : small ? 'h-[224px] max-[760px]:h-[180px]' : 'h-[270px] max-[760px]:h-[200px]',
+          )}
+        />
+        <MuseumLabel
+          model={model}
+          className={
+            frame
+              ? 'mt-7 w-[calc(100%-40px)] transition-opacity duration-300 in-data-behind:opacity-0 max-[760px]:mt-5 max-[760px]:w-full max-[760px]:[&>strong]:pr-7'
+              : 'mt-4 w-[calc(100%-14px)]'
+          }
+        >
+          <span className="block whitespace-normal *:whitespace-nowrap">
+            <span>Ref. {model.reference}</span>
+            {model.nickname && (
+              <>
+                {' '}
+                <span>“{model.nickname}”</span>
+              </>
+            )}
+            {variants && variants > 1 ? (
+              <>
+                {'\u00a0· '}
+                <span>{variants} variants</span>
+              </>
+            ) : null}
+          </span>
+          {market ? (
+            <span className="mt-1 block truncate">
+              <strong className="text-[14px] text-ink">{money(market.price, market.currency)}</strong>
+              {` · ${market.count} ${market.count === 1 ? 'price' : 'prices'}`}
+            </span>
+          ) : pricing ? (
+            <span
+              className={cn(ui.skeletonLine, 'mt-2 block')}
+              style={{ width: 92, height: 14 }}
+              aria-label="Loading price"
+            />
+          ) : (
+            !small && <span className="mt-1 block font-medium text-ink">See market price</span>
+          )}
+        </MuseumLabel>
+      </button>
+      <FavoriteButton
+        modelId={model.id}
+        // The height of the framed canvas, then the gap above the label.
+        className={cn(
+          frame &&
+            'top-[calc(100cqw*364/300+30px)] -right-2 transition-opacity duration-300 in-data-behind:opacity-0 max-[760px]:top-[calc(100cqw*364/300+15px)] max-[760px]:-right-1',
+        )}
+      />
+    </article>
+  );
+}
+
+type ScrollRowProps = { label: string; large?: boolean; children: React.ReactNode };
+
+/**
+ * A horizontal row of canvases. It scrolls by touch and trackpad; a button shows only when that side has more.
+ * large: for WatchCard.
+ */
+export function ScrollRow({ label, large, children }: ScrollRowProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
   const update = useCallback(() => {
@@ -144,18 +152,19 @@ function ScrollRow({ label, children }: { label: string; children: React.ReactNo
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, [update, children]);
+  const button = cn(scrollBtn, large ? 'top-[118px]' : 'top-[90px]');
   const by = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: 'smooth' });
   return (
     <div className="relative">
       {more.left && (
-        <button className={cn(scrollBtn, 'left-2.5')} aria-label={`Scroll ${label} left`} onClick={() => by(-1)}>
+        <button className={cn(button, 'left-2.5')} aria-label={`Scroll ${label} left`} onClick={() => by(-1)}>
           <ChevronLeft size={20} />
         </button>
       )}
       <div
         className={cn(
-          ui.tileRow,
-          'snap-x snap-mandatory auto-cols-[150px] gap-3 scroll-smooth pt-1 [scrollbar-width:none] *:snap-start max-[760px]:auto-cols-[124px] max-[760px]:gap-2.5 [&::-webkit-scrollbar]:hidden',
+          'grid snap-x snap-mandatory grid-flow-col gap-5 overflow-x-auto scroll-smooth pt-1.5 pb-4 [scrollbar-width:none] *:snap-start max-[760px]:gap-3.5 [&::-webkit-scrollbar]:hidden',
+          large ? 'auto-cols-[200px] max-[760px]:auto-cols-[160px]' : 'auto-cols-[150px] max-[760px]:auto-cols-[124px]',
         )}
         ref={ref}
         onScroll={update}
@@ -165,7 +174,7 @@ function ScrollRow({ label, children }: { label: string; children: React.ReactNo
         {children}
       </div>
       {more.right && (
-        <button className={cn(scrollBtn, 'right-2.5')} aria-label={`Scroll ${label} right`} onClick={() => by(1)}>
+        <button className={cn(button, 'right-2.5')} aria-label={`Scroll ${label} right`} onClick={() => by(1)}>
           <ChevronRight size={20} />
         </button>
       )}
@@ -202,21 +211,23 @@ export default function HomeView({ route, prefs, onNavigate, onSearch, onBrands,
   const { dial, material, min, max } = route;
   const filters: ResultFilters = { dial, material, min, max };
   const filtered = filterKeys.some((k) => filters[k]);
-  const query = new URLSearchParams({ q, brand, family, currency: prefs.currency });
+  const scope = priceScope(prefs);
+  const query = new URLSearchParams(scope);
+  for (const [k, v] of Object.entries({ q, brand, family })) query.set(k, v);
   for (const k of filterKeys) if (filters[k]) query.set(k, filters[k]);
   const { results, loading, failed, retry, more, loadMore } = useResults(searching ? query.toString() : null, onModels);
-  const { withMarket, pending } = useCardPrices(searching ? [] : recent.map((m) => m.id), prefs.currency);
+  const { withMarket, pending } = useCardPrices(searching ? [] : recent.map((m) => m.id), scope);
   // The watches with the most market prices found so far; the starter list shows until data exists.
   useEffect(() => {
     if (searching) return;
     const controller = new AbortController();
-    fetch(`/api/catalog?${new URLSearchParams({ popular: '1', limit: String(TRACKED), currency: prefs.currency })}`, {
+    fetch(`/api/catalog?popular=1&limit=${TRACKED}&${scope}`, {
       signal: controller.signal,
     })
       .then((r) => (r.ok ? (r.json() as Promise<{ items?: Model[] }>) : null))
       .then(async (d) => {
         if (!d?.items?.length) return;
-        await photosLoaded(d.items);
+        await photosLoaded(d.items, framesLoaded(TRACKED));
         if (controller.signal.aborted) return;
         lastTracked = d.items;
         setTracked(d.items);
@@ -228,7 +239,7 @@ export default function HomeView({ route, prefs, onNavigate, onSearch, onBrands,
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searching, prefs.currency]);
+  }, [searching, scope]);
   const open = (m: Model) => onNavigate({ view: 'watch', id: m.id });
 
   if (!searching && trackedLoading && !tracked.length) return <BalanceSpring label="Loading watches…" />;
@@ -287,7 +298,7 @@ export default function HomeView({ route, prefs, onNavigate, onSearch, onBrands,
             {/* Looks like the search field, and opens the search panel the header icon opens. */}
             <button
               type="button"
-              className="relative flex h-12 w-full max-w-[520px] items-center gap-3 rounded-xl border border-white/70 bg-white/45 px-5 text-left text-[16px] font-light text-ink-2 shadow-[0_14px_28px_-10px_rgb(31_30_27/0.28)] backdrop-blur-xl backdrop-saturate-150 transition-colors hover:bg-white/65 max-[1000px]:max-w-[360px] max-[760px]:max-w-none"
+              className="relative flex h-12 w-full max-w-[520px] items-center gap-3 rounded-full border border-white/70 bg-white/45 px-5 text-left text-[16px] font-light text-ink-2 shadow-[0_14px_28px_-10px_rgb(31_30_27/0.28)] backdrop-blur-xl backdrop-saturate-150 transition-colors hover:bg-white/65 max-[1000px]:max-w-[360px] max-[760px]:max-w-none"
               aria-haspopup="dialog"
               onClick={onSearch}
             >
@@ -320,13 +331,13 @@ export default function HomeView({ route, prefs, onNavigate, onSearch, onBrands,
                 View all brands
               </button>
             </div>
-            <div className={twoRows}>
-              {(tracked.length ? tracked : catalog.slice(0, TRACKED)).map((m) => (
-                <WatchCard key={m.id} model={m} onOpen={() => open(m)} />
-              ))}
-            </div>
+            <WatchCarousel
+              label={tracked.length ? 'Most tracked watches' : 'Popular references'}
+              models={tracked.length ? tracked : catalog.slice(0, TRACKED)}
+              onOpen={open}
+            />
           </section>
-          <LoaderPreview />
+          <Movement onOpen={(from) => onNavigate({ view: 'movement', from })} />
         </>
       )}
     </div>

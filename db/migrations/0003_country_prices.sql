@@ -1,0 +1,1 @@
+ALTER TABLE `market_watches` ADD `country_prices` text;

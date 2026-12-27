@@ -13,7 +13,7 @@ import {
   matchForumItems,
   type SourceStatus,
 } from '../collectors';
-import type { Model } from '../market';
+import { defaultSources, type Model } from '../market';
 import { forumArchive } from './forum-feeds';
 import { moveLegacyArchive } from './legacy';
 import { mergeListings, mergeOffers, reclassifyListings, uncheckedBy, type ArchivedListing } from './listings';
@@ -145,7 +145,7 @@ export async function watchMarket(
       collectAuctionSources(model),
       collectShops(model),
       ebaySkip ? Promise.resolve({ listings: [], sources: [] }) : collectEbayNewOffers(model, secrets),
-      ...FORUM_FEEDS.map(forumArchive),
+      ...FORUM_FEEDS.map((feed) => forumArchive(feed, model)),
     ]);
     const listings = live.status === 'fulfilled' ? live.value.listings : [];
     const sources: SourceStatus[] =
@@ -198,7 +198,7 @@ export async function watchMarket(
     const threads: MarketArchive['threads'] = [];
     forums.forEach((forum, i) => {
       const feed = FORUM_FEEDS[i],
-        searchUrl = feed.url.replace('/index.rss', '/');
+        searchUrl = defaultSources.find((s) => s.id === feed.id)?.url;
       if (forum.status !== 'fulfilled')
         return sources.push({
           id: feed.id,
@@ -209,15 +209,10 @@ export async function watchMarket(
           searchUrl,
         });
       const { items, error } = forum.value;
-      const matches = matchForumItems(
-        items,
-        model,
-        feed.id,
-        'country' in feed ? { country: feed.country, currency: feed.currency } : {},
-      );
+      const matches = matchForumItems(items, model, feed.id, feed);
       listings.push(...matches);
       threads.push(
-        ...forumItemsNeedingPost(items, model).map((it) => ({
+        ...forumItemsNeedingPost(items, model, feed.currency).map((it) => ({
           title: it.title,
           url: it.url,
           date: it.date,
@@ -229,7 +224,7 @@ export async function watchMarket(
         name: feed.name,
         count: matches.length,
         status: error?.status || 'ok',
-        message: error?.message || `Matched ${items.length} archived sale threads.`,
+        message: error?.message || `Checked ${items.length} archived sale threads that mention ${model.brand}.`,
         searchUrl,
       });
     });

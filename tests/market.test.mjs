@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { inRegion, countries, currencies } from '../lib/market.ts';
+import { inRegion, inRegions, countries, currencies } from '../lib/market.ts';
 assert.equal(inRegion('FI', 'EU'), true);
 assert.equal(inRegion('GB', 'EU'), false);
 assert.equal(inRegion('US', 'EU'), false);
@@ -19,6 +19,14 @@ assert(currencies.includes('SGD'));
 assert.deepEqual(
   ['GB', 'JP', 'HK'].map((region) => ['GB', 'JP', 'HK', 'US', 'UNKNOWN'].filter((c) => inRegion(c, region))),
   [['GB'], ['JP'], ['HK']],
+);
+// Several regions count together; none chosen is the whole world.
+assert.deepEqual(
+  [['GB', 'Nordic'], []].map((chosen) => ['GB', 'FI', 'JP', 'UNKNOWN'].filter((c) => inRegions(c, chosen))),
+  [
+    ['GB', 'FI'],
+    ['GB', 'FI', 'JP', 'UNKNOWN'],
+  ],
 );
 import { parseEcbRates, convertPrice } from '../lib/market.ts';
 const fx = parseEcbRates(

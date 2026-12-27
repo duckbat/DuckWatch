@@ -1,11 +1,12 @@
 'use client';
 import { photoCopy } from './photo-url';
+import { isClear } from './watch-cutout';
 
 /**
  * Where the watch sits inside its photo, in photo pixels, so cards can crop to it and show all watches equally big.
- * `photo` is the loaded picture itself, ready for the card to show.
+ * `photo` is the loaded picture itself, ready for the card to show. `clear`: it has no background.
  */
-export type Fit = { photo: HTMLImageElement; box: [x: number, y: number, w: number, h: number] };
+export type Fit = { photo: HTMLImageElement; box: [x: number, y: number, w: number, h: number]; clear: boolean };
 
 const fits = new Map<string, Fit | null>();
 const measuring = new Map<string, Promise<Fit | null>>();
@@ -69,7 +70,8 @@ async function measure(src: string): Promise<Fit | null> {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.drawImage(img, 0, 0, w, h);
-  const px = ctx.getImageData(0, 0, w, h).data;
+  const image = ctx.getImageData(0, 0, w, h);
+  const px = image.data;
   const columns = new Uint16Array(w);
   const rows = new Uint16Array(h);
   for (let y = 0; y < h; y++)
@@ -89,5 +91,6 @@ async function measure(src: string): Promise<Fit | null> {
   return {
     photo: img,
     box: [left / scale, top / scale, (right - left + 1) / scale, (bottom - top + 1) / scale],
+    clear: isClear(image),
   };
 }

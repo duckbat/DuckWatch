@@ -1,6 +1,6 @@
 'use client';
-import { ArrowUpRight } from 'lucide-react';
 import Questions from './questions';
+import SourceList from './source-list';
 import { catalog, countries, defaultSources, watchPhotos } from '../lib/market';
 
 const contactEmail = 'khai.chan@outlook.com';
@@ -25,9 +25,9 @@ const questions = [
     question: 'Why is asking different from sold?',
     answer: (
       <p>
-        “Confirmed sale” means the sale price was published, for example by an auction house. “Sold · last ask” means
-        the watch sold but only its asking price is known. Neither a removed listing nor a sold badge proves the final
-        price.
+        “Sold” or “Reported sale” means the sale price was published, for example by an auction house. “Sold · last
+        asked” means the watch sold but only its asking price is known. Neither a removed listing nor a sold badge
+        proves the final price.
       </p>
     ),
   },
@@ -87,31 +87,10 @@ export function AboutPane() {
   );
 }
 
-function SourceList() {
-  return (
-    <ul className="m-0 mb-8 list-none divide-y divide-line p-0">
-      {defaultSources.map((s) => (
-        <li key={s.id}>
-          <a
-            className="group flex items-center justify-between gap-3 rounded-none py-2.5"
-            href={s.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="min-w-0">
-              <span className="block text-[15px] font-medium group-hover:text-accent-text">{s.name}</span>
-              <span className="block text-[13px] text-ink-2">
-                {s.mode}
-                {s.country && ` · ${countries[s.country]}`}
-              </span>
-            </span>
-            <ArrowUpRight size={15} className="shrink-0 text-muted group-hover:text-accent-text" aria-hidden />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const sources = defaultSources.map((s) => ({
+  ...s,
+  detail: s.country ? `${s.mode} · ${countries[s.country]}` : s.mode,
+}));
 
 /** The menu's "Marketplace sources". */
 export function SourcesPane() {
@@ -132,7 +111,7 @@ export function SourcesPane() {
         </a>{' '}
         and I’ll look into adding it.
       </p>
-      <SourceList />
+      <SourceList sources={sources} />
     </>
   );
 }

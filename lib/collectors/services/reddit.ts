@@ -2,7 +2,7 @@ import type { Model } from '../../market';
 import { CollectorError, failureStatus } from '../core/errors';
 import { safeFetch } from '../core/http';
 import { collectedPrice, firstImage, type LiveListing } from '../core/listing';
-import { extractPrice } from '../core/price';
+import { postPrice } from '../core/price';
 import { addListings, type CollectorResult, errorMessage } from '../core/result';
 import { classifyMatch } from '../matching/classify';
 
@@ -26,8 +26,7 @@ export function parseRedditListings(body: RedditSearchResponse, model: Model & {
     if (!/\[\s*wts|\[\s*wtt/i.test(p.title)) continue;
     const match = classifyMatch(p.title, model, typeof p.selftext === 'string' ? p.selftext.slice(0, 3000) : '');
     if (!match) continue;
-    const priced =
-      extractPrice(p.title) || extractPrice(typeof p.selftext === 'string' ? p.selftext.slice(0, 3000) : '');
+    const priced = postPrice(p.title, typeof p.selftext === 'string' ? p.selftext.slice(0, 3000) : '');
     if (!priced) continue;
     if (typeof p.permalink !== 'string' || !/^\/r\/watchexchange\/comments\/[a-z0-9]+\//i.test(p.permalink)) continue;
     const created = new Date(Number(p.created_utc) * 1000);

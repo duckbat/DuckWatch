@@ -3,13 +3,14 @@ import { expectedDial } from './collectors/matching/dial';
 import { baseReference } from './collectors/matching/reference';
 import { catalog as starter, type Model } from './market';
 import { nicknameWords } from './nicknames';
+import { withRolexPhoto } from './rolex-photos';
 
 export type CatalogModel = Model & { family?: string; sourceUrl?: string };
 
 // Some imported families end in scraped page text: "Datejust 36 watches709".
-const rows = (catalogRows as CatalogModel[]).map((m) =>
-  m.family ? { ...m, family: m.family.replace(/ watches\d+$/, '') } : m,
-);
+const rows = (catalogRows as CatalogModel[])
+  .map((m) => (m.family ? { ...m, family: m.family.replace(/ watches\d+$/, '') } : m))
+  .map(withRolexPhoto);
 const seen = new Set(rows.map((r) => r.id));
 // Preserve IDs already referenced by collection and observation records.
 export const allModels: CatalogModel[] = [...rows, ...starter.filter((m) => !seen.has(m.id))].map((m) => {

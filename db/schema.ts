@@ -21,6 +21,8 @@ export const marketWatches = sqliteTable(
     modelId: text('model_id').notNull(),
     fetchedAt: text('fetched_at').notNull(),
     data: text('data').notNull(),
+    /** Catalog watches: last year's prices in EUR per seller country, so cards can show the price of any regions. */
+    countryPrices: text('country_prices'),
   },
   (t) => [primaryKey({ columns: [t.owner, t.modelId] })],
 );

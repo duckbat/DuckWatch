@@ -32,11 +32,26 @@ export function withoutOutliers<T>(items: T[], price: (x: T) => number, k = 4): 
   return { kept, dropped };
 }
 
-/** The same watch cross-posted (Reddit + forum + classifieds) or re-posted is one observation, not several. */
-export function dedupeCrossPosts<T extends { title?: string; price: number; date: string; status?: string }>(
-  items: T[],
-  windowDays = 21,
-): T[] {
+/** The lowest price among those for sale now, or among all of them when none is. */
+export function cheapest<T extends { price: number; status: string; archived?: boolean }>(listings: T[]) {
+  const now = listings.filter((l) => l.status === 'asking' && !l.archived);
+  const lowest = [...(now.length ? now : listings)].sort((a, b) => a.price - b.price)[0] as T | undefined;
+  return { lowest: lowest ?? null, forSale: now.length > 0 };
+}
+
+type Post = { title?: string; price: number; date: string; status?: string; image?: string | null };
+
+/**
+ * eBay names every uploaded photo, so listings with the same name show the same watch. Sellers list one watch on
+ * several eBay sites, each with its own price and a translated title.
+ */
+const ebayPhoto = (image?: string | null) => image?.match(/\bebayimg\.com\/.*\bg\/([^/]+)\//)?.[1];
+
+/**
+ * The same watch cross-posted (Reddit + forum + classifieds) or re-posted is one observation, not several. The newest
+ * post counts, or the cheapest of posts from the same day.
+ */
+export function dedupeCrossPosts<T extends Post>(items: T[], windowDays = 21): T[] {
   const key = (t = '') =>
     t
       .toLowerCase()
@@ -47,19 +62,19 @@ export function dedupeCrossPosts<T extends { title?: string; price: number; date
   const out: T[] = [];
   // Only listings with the same title can be the same watch; comparing every pair froze pages with many listings.
   const kept = new Map<string, T[]>();
-  for (const x of [...items].sort((a, b) => b.date.localeCompare(a.date))) {
+  /** Also of posts left out by their title: their copies are left out too. */
+  const photos = new Map<string, T[]>();
+  const near = (x: T, y: T) => Math.abs(+new Date(y.date) - +new Date(x.date)) <= windowDays * DAY;
+  for (const x of [...items].sort((a, b) => b.date.localeCompare(a.date) || a.price - b.price)) {
+    const photo = x.status !== 'confirmed-sale' && ebayPhoto(x.image);
+    const samePhoto = photo ? photos.get(photo) : undefined;
+    if (samePhoto?.some((y) => near(x, y))) continue;
+    if (photo) photos.set(photo, [...(samePhoto || []), x]);
     const k = key(x.title);
     // Separate auction lots can have the same model, amount and date; their URLs were already deduplicated upstream.
     const comparable = x.status !== 'confirmed-sale' && k.length >= 12;
     const same = comparable ? kept.get(k) : undefined;
-    if (
-      same?.some(
-        (y) =>
-          Math.abs(y.price - x.price) <= x.price * 0.02 &&
-          Math.abs(+new Date(y.date) - +new Date(x.date)) <= windowDays * DAY,
-      )
-    )
-      continue;
+    if (same?.some((y) => Math.abs(y.price - x.price) <= x.price * 0.02 && near(x, y))) continue;
     if (same) same.push(x);
     else if (comparable) kept.set(k, [x]);
     out.push(x);

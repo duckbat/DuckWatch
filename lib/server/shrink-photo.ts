@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 
 /** Enough for the largest place a photo is shown, on a sharp screen. */
-const MAX_SIDE = 900;
+const MAX_SIDE = 1200;
 
 /**
  * The photo as WebP, about a fifth of the size of the original PNG. Null when Cloudflare Images is missing, fails or

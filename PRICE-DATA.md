@@ -11,7 +11,7 @@ How DuckWatch finds watch prices, when it refreshes them, how they are stored an
                  │ refresh-plan.ts). Each popular watch ≈ once a day.          │
                  └──────────────────────────────┬──────────────────────────────┘
                                                 ▼
-user opens a watch ─► GET /api/market/live ─► watchMarket() ─► collectors (40–70 requests, in parallel)
+user opens a watch ─► GET /api/market/live ─► watchMarket() ─► collectors (50–90 requests, in parallel)
                                                 │                     │
                                                 ▼                     ▼
                          D1 market_watches / market_listings / market_daily ◄── merge with stored archive
@@ -36,9 +36,9 @@ Schema: `db/schema.ts`, migrations: `db/migrations/`. Market data has its own ta
 
 | Table | Key | One row per | Contents |
 | --- | --- | --- | --- |
-| `market_watches` | `(owner, model_id)` | collected watch | `fetched_at`, plus JSON `data`: source statuses, forum threads, which listings were live in the last collection. |
+| `market_watches` | `(owner, model_id)` | collected watch | `fetched_at`, JSON `data` (source statuses, forum threads, which listings were live in the last collection) and `country_prices`: last year's prices in EUR per seller country, cross-posts once. Cards take the median of the visitor's regions from it. The cron fills it in for watches collected before it existed (10 per run). |
 | `market_listings` | `id` = `ml:` / `mo:` `<owner>:<modelId>:<url>` | listing or shop offer ever seen | Columns for SQL (`kind`, `source_id`, `price`, `currency`, `price_eur`, `status`, `match`, `country`, `listed_at`, `first_seen_at`, `last_seen_at`, `observed_at`, `archived`) plus the full listing in `data`. `kind`: `listing` (this reference, any dial), `similar` (another model), `offer` (new-watch shop price with daily history). |
-| `market_daily` | `(model_id, day)` | catalog watch per collected day | `price_eur` (1-year median, all dials, outliers excluded: the card price), `price_90d_eur`, `low_eur`, `high_eur`, `count`, `sold`, `priced`. The latest collection of a day wins. |
+| `market_daily` | `(model_id, day)` | catalog watch per collected day | `price_eur` (1-year median, all dials, outliers excluded: the card price when no region is chosen), `price_90d_eur`, `low_eur`, `high_eur`, `count`, `sold`, `priced`. The latest collection of a day wins. |
 | `records` | `id` | record | `owner` + `kind` + JSON `payload`, indexed on `(owner, kind)`. |
 
 | `records` owner | Kinds | Contents |
@@ -77,16 +77,19 @@ One file per source under `lib/collectors/services/`; each returns listings plus
 | eBay sold prices | `ebay.ts` | Marketplace Insights API | Only once eBay approves the app. Until then the source list links to eBay's own sold-items search. |
 | WatchRecon | `watchrecon.ts` | Public search | Index of ~15 forums' sale sections (mostly r/Watchexchange). |
 | r/Watchexchange | `reddit.ts` | Reddit API (optional keys) | Public RSS is closed; without keys posts arrive via WatchRecon. |
-| WatchUSeek, Kellofoorumi, Klocksnack, Tidssonen | `forums.ts`, `lib/market-archive/forum-feeds.ts` | Public RSS | Read at most every 30 minutes, archived. Local currencies and sold/wanted markers recognised. |
+| WatchUSeek, Omega Forums, Relojes Especiales, ForumAMontres, Uhrforum, KMZiZ, Kellofoorumi, Klocksnack, Tidssonen | `forums.ts`, `lib/market-archive/forum-feeds.ts` | Public RSS | Read at most every 30 minutes, archived. Only an amount the seller states as the asking price counts: shipping, service, retail and trade amounts, and threads with several prices, give none. Feeds often cut a post off before its price. Kellofoorumi lets anyone open its threads, so up to 5 matching ones are read per collection and only the price, date and country are stored; the other forums' threads are shown as links without a price. Threads without activity for 60 days are kept as past prices, not as watches for sale. |
 | Kellotux | `kellotux.ts` | Public API | Used listings; seller-reported sold prices labelled as such. |
 | Huuto.net | `huuto.ts` | Official public API | Closed items with a public purchase marker only. |
-| Laatukellot, Keskisen Kello | `shops/` | Public search endpoints | New-watch shop offers (kept apart from used prices). |
+| Laatukellot | `shops/laatukellot.ts` | Public shop search (JSON, one request) | First 24 results: new watches are shop offers, pre-owned ones used listings. Kelloklassikot sells the same stock (same company), so it is not read separately. |
+| Keskisen Kello | `shops/keskisenkello.ts` | Public search endpoint | New-watch shop offers (kept apart from used prices). |
 | Commit Ginza (Japan) | `shops/commitginza.ts` | Public shop search (JSON, one request) | Watches in stock, in yen including Japanese sales tax. Unworn watches are shop offers, the rest used listings. |
 | 28 Watches (Hong Kong) | `shops/watches28.ts` | Public search page (embedded JSON, one request) | First 12 results, only watches in stock at a branch: its "-New" entries are a price list and are left out. The shop calls its online prices indicative. |
 | Auctionet, Antiquorum, Christie's, Phillips | `auctions/` | Public result pages / APIs | Only realised sale prices. Phillips answers 403 since Nov 2026 and is shown as blocked. |
 | Chrono24 | `chrono24.ts` | none | Bot wall: linked only. |
 
 Marketplaces that cannot be collected (Bukowskis, Kaplans, Cheffins, Bonhams, Chrono24) are kept with the reason in `unconnectedSources` in `lib/market.ts`. The website does not list them.
+
+Forums that cannot be read (Dec 2026): Rolex Forums, TimeZone, TZ-UK, R-L-X, WatchProSite and WatchPatrol answer with a bot check or 403; Horlogeforum.nl disallows its feeds in robots.txt. The Watch Site and WatchFreeks have open feeds, but none of their threads matched a catalog watch.
 
 All fetches go to fixed provider URLs (`core/http.ts`): no redirects, 15 s timeout, 3 MB response cap, 30-minute per-isolate backoff after 403/429. User-supplied URLs are never fetched by the server.
 
@@ -106,7 +109,8 @@ eBay's free tier allows ~5,000 Browse calls a day. Calls are counted per UTC day
 - **Same reference**: names the base reference (`126200`) and no conflicting dial colour/style. Labelled "dial not stated". Most Rolex/Tudor listings are this kind.
 - **Similar**: same model line only. Shown on request, never priced.
 - Wanted ads, parts and bracelet sales are dropped; titles that only describe the bracelet are kept.
-- Market price = median of asking and sold prices in the chosen currency, region and period. Cross-posts (same title and price within 21 days) count once; far-off prices are removed by median absolute deviation (≥5 prices).
+- Market price = median of asking and sold prices in the chosen currency, region and period. Cross-posts within 21 days count once: the same title and price, or the same eBay photo (sellers list one watch on several eBay sites at different prices; the cheapest counts); far-off prices are removed by median absolute deviation (≥5 prices).
+- Lowest price = the cheapest of those same prices that is still for sale, or the cheapest of all when none is.
 - Other currencies are converted with ECB reference rates (`lib/fx.ts`, Frankfurter as fallback).
 
 Matching lives in `lib/collectors/matching/`, statistics in `lib/metrics.ts`.
@@ -117,7 +121,7 @@ There are no accounts: every endpoint the site uses is public and read-only.
 
 | Endpoint | Access | Purpose |
 | --- | --- | --- |
-| `GET /api/catalog?q=&brand=&family=&dial=&material=&min=&max=&page=&limit=&group=&currency=` | public | Catalog search (24 per page), ranked by market data. `q` also finds collectors' nicknames such as Hulk (`lib/nicknames.ts`). `min`/`max` are in `currency` and leave out watches without a price; `filters` in the answer lists the dial colours and materials to choose from. |
+| `GET /api/catalog?q=&brand=&family=&dial=&material=&min=&max=&page=&limit=&group=&currency=&regions=` | public | Catalog search (24 per page), ranked by market data. `regions` (such as `EU,US`, also country codes) prices the watches by those sellers only; every catalog request with prices takes it. `q` also finds collectors' nicknames such as Hulk (`lib/nicknames.ts`). `min`/`max` are in `currency` and leave out watches without a price; `filters` in the answer lists the dial colours and materials to choose from. |
 | `GET /api/catalog?ids=a,b` · `?variants=<id>` · `?popular=1&limit=&offset=` · `?facets=brands` · `?facets=models&brand=` | public | Cards by id, dial variants, most tracked, brand list, a brand's model lines. |
 | `GET /api/fx` | public | ECB rates. |
 | `GET /api/photo?url=` | public | Same-origin copy of a catalog photo (only the catalog's own photo addresses). |
@@ -137,11 +141,11 @@ Request bodies are read with a byte counter (`lib/server/request.ts`), so a wron
 - Watch pages used to recollect after 20 minutes (and on every view after that, in the background). Stored data is now considered fresh for 24 h.
 - The per-minute limit documented for `/api/market/live` was not implemented; it now applies to requests that start a collection.
 - `scripts/seed-popular.mjs` was removed: its references are part of the daily popular list.
-- Market data moved from JSON rows in `records` to `market_watches`, `market_listings` (SQL columns) and `market_daily` (a price snapshot per watch per day). Card prices are read from `market_daily`. Shop price history grew from 400 days to ten years.
+- Market data moved from JSON rows in `records` to `market_watches`, `market_listings` (SQL columns) and `market_daily` (a price snapshot per watch per day). Card prices are read from `market_daily`, or from `market_watches.country_prices` when the visitor chose regions. Shop price history grew from 400 days to ten years.
 
 ## Possible next improvements (not done)
 
-- **First open of a niche watch waits for 40–70 source requests.** It could return immediately and let the page poll, as background refreshes already do.
+- **First open of a niche watch waits for 50–90 source requests.** It could return immediately and let the page poll, as background refreshes already do.
 - **Blocked sources are retried on every collection.** Their blocked state is only remembered per isolate for 30 minutes; storing it in D1 for a day would save requests and time.
 - **The popular list is curated by hand.** It could be derived from the most opened or most tracked watches.
-- **Subrequest limits.** One collection makes 40–70 outbound requests (66 without the forum feeds for a Rolex 126334, Dec 2026). Workers Free allows 50 per invocation, so popular watches need the paid plan, and more sources would need splitting across invocations (for example with Queues).
+- **Subrequest limits.** One collection makes 50–90 outbound requests (66 without the forums for a Rolex 126334, Dec 2026; the forums add 12 feeds, at most every 30 minutes, and up to 5 threads). Workers Free allows 50 per invocation, so popular watches need the paid plan, and more sources would need splitting across invocations (for example with Queues).

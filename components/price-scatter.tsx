@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Minus, Plus, RotateCcw } from 'lucide-react';
 import { yearChoices, yearColumns, yearRange } from '../lib/chart-years';
 import { money } from '../lib/market';
-import FilterMenu, { filterLegend } from './filter-menu';
+import FilterMenu, { CheckOption, filterLegend } from './filter-menu';
+import InfoTip from './info-tip';
+import { DAB_RADIUS, dabs, type Dab } from './paint-dabs';
 import { Tabs } from './tabs';
 import { cn, ui } from './ui';
 
 const point =
-  'cursor-pointer outline-none [&_circle]:transition-[r] [&_circle]:duration-[120ms] [&:focus-visible_circle:last-child]:stroke-ink [&:focus-visible_circle:last-child]:[stroke-width:2.5]';
+  'cursor-pointer outline-none [&:focus-visible_path]:stroke-ink [&:focus-visible_path]:[stroke-width:14] [&:focus-visible_path]:[paint-order:stroke]';
 
 export type ChartKind = 'live' | 'similar' | 'asking' | 'confirmed-sale' | 'sold-asking';
 export type ChartPoint = {
@@ -31,7 +33,7 @@ export const kindStyle: Record<
   live: { label: 'Asking', shape: 'circle' },
   asking: { label: 'Asking (last observed)', shape: 'circle', faded: true },
   'confirmed-sale': { label: 'Reported sale', shape: 'diamond' },
-  'sold-asking': { label: 'Sold (last ask)', shape: 'diamond', hollow: true },
+  'sold-asking': { label: 'Sold · last asked', shape: 'diamond', hollow: true },
   similar: { label: 'Similar / unverified', shape: 'circle', hollow: true },
 };
 
@@ -53,26 +55,45 @@ const SOURCE_PALETTE = [
 const sourceColors = (names: string[]) =>
   Object.fromEntries(names.map((n, i) => [n, SOURCE_PALETTE[i % SOURCE_PALETTE.length]]));
 
-function Mark({ kind, color, cx, cy, r }: { kind: ChartKind; color: string; cx: number; cy: number; r: number }) {
-  const s = kindStyle[kind];
-  const paint = {
-    fill: s.hollow ? '#fff' : color,
-    stroke: s.hollow ? color : '#fff',
-    strokeWidth: s.hollow ? 2 : 1.5,
-    opacity: s.faded ? 0.5 : 1,
-  };
-  if (s.shape === 'diamond') {
-    const d = r * 1.25;
-    return <polygon points={`${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`} {...paint} />;
-  }
-  return <circle cx={cx} cy={cy} r={r} {...paint} />;
+type MarkProps = {
+  kind: ChartKind;
+  color: string;
+  cx: number;
+  cy: number;
+  r: number;
+  raised?: boolean;
+  /** Any text; the same one always gets the same dab. */
+  seed?: string;
+};
+
+/** A dab of paint. */
+export function Mark({ kind, color, cx, cy, r, raised, seed = '' }: MarkProps) {
+  const { shape, hollow, faded } = kindStyle[kind];
+  const choice: Dab[] =
+    shape === 'diamond' ? (hollow ? dabs.diamondRing : dabs.diamond) : hollow ? dabs.ring : dabs.round;
+  let sum = 0;
+  for (let i = 0; i < seed.length; i++) sum += seed.charCodeAt(i);
+  const { outline, light } = choice[sum % choice.length];
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${r / DAB_RADIUS})`} opacity={faded ? 0.5 : undefined}>
+      <g className={cn('transition-transform duration-[120ms]', raised && 'scale-[1.35]')}>
+        <path d={outline} fill={color} fillRule="evenodd" />
+        <image href={light} x={-50} y={-50} width={100} height={100} />
+      </g>
+    </g>
+  );
 }
 
 /** The same mark at legend size, neutral by default (shapes explain the price type; the source list explains colours). */
-export function KindIcon({ kind, color = 'var(--color-ink-2)' }: { kind: ChartKind; color?: string }) {
+export function KindIcon({
+  kind,
+  color = 'var(--color-ink-2)',
+  seed,
+  className,
+}: Pick<MarkProps, 'kind' | 'seed'> & { color?: string; className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-      <Mark kind={kind} color={color} cx={7} cy={7} r={5} />
+    <svg viewBox="0 0 16 16" className={cn('size-4 shrink-0', className)} aria-hidden>
+      <Mark kind={kind} color={color} cx={8} cy={8} r={6} seed={seed} />
     </svg>
   );
 }
@@ -118,8 +139,6 @@ function place(start: number, width: number, limit: Range, min: number): Range {
 /** factor < 1 zooms in; `at` is the point that stays put (0 = start, 1 = end). */
 const scale = (r: Range, factor: number, at: number, limit: Range, min: number) =>
   place(r.start + span(r) * at * (1 - factor), span(r) * factor, limit, min);
-
-const option = 'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-[14px] text-ink-2';
 
 function ZoomControl({
   label,
@@ -244,12 +263,28 @@ export default function PriceScatter({
     at = marketPrice !== null && holds(price, marketPrice) ? (marketPrice - price.start) / span(price) : 0.5,
   ) => scale(price, factor, at, allPrices, minPrices);
 
-  const onPinch = useRef<(factor: number, x: number, y: number, prices: boolean) => void>(() => {});
+  const wheel = useRef({
+    pinch: (_factor: number, _x: number, _y: number, _prices: boolean) => {},
+    /** Moves the dates by this many chart units; false when they all fit already. */
+    pan: (_by: number): boolean => false,
+  });
   useEffect(() => {
-    onPinch.current = (factor, x, y, prices) => {
+    wheel.current.pinch = (factor, x, y, prices) => {
       const across = Math.min(1, Math.max(0, (x - L) / (plotEnd - L)));
       const up = Math.min(1, Math.max(0, 1 - (y - T) / (H - T - B)));
       change(prices ? { price: zoomPrice(factor, up) } : { dates: zoomDates(factor, across) });
+    };
+    wheel.current.pan = (by) => {
+      if (span(dates) >= span(allDates)) return false;
+      setHover(null);
+      // From the newest state: several of these can come between two renders.
+      setZoom((z) => {
+        const last = z?.period === period ? z : null;
+        const from = last?.dates || chosen;
+        const start = from.start + (by / (plotEnd - L)) * span(from);
+        return { ...last, dates: place(start, span(from), allDates, MIN_SPAN), period };
+      });
+      return true;
     };
   });
   useEffect(() => {
@@ -264,10 +299,15 @@ export default function PriceScatter({
       held = false;
     };
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
       const box = svg.getBoundingClientRect();
-      onPinch.current(
+      if (!e.ctrlKey && !e.metaKey) {
+        // Sideways only, and not while the page is being scrolled. Otherwise the browser would go back a page.
+        const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY) && e.cancelable;
+        if (sideways && wheel.current.pan((e.deltaX / box.width) * W)) e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      wheel.current.pinch(
         Math.exp(Math.max(-50, Math.min(50, e.deltaY)) / 100),
         ((e.clientX - box.left) / box.width) * W,
         ((e.clientY - box.top) / box.height) * H,
@@ -379,20 +419,11 @@ export default function PriceScatter({
             <legend className={filterLegend}>Source</legend>
             {sources.map((name) => (
               <div key={name} className="flex items-center gap-3">
-                <label className={option}>
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-ink"
-                    checked={!hiddenSources.has(name)}
-                    onChange={() => setHiddenSources((h) => flip(h, name))}
-                  />
-                  <span
-                    className="size-2.5 shrink-0 rounded-full bg-(--dot)"
-                    style={{ '--dot': colors[name] } as React.CSSProperties}
-                  />
+                <CheckOption checked={!hiddenSources.has(name)} onChange={() => setHiddenSources((h) => flip(h, name))}>
+                  <KindIcon kind="live" color={colors[name]} />
                   <span className="min-w-0 truncate">{name}</span>
                   <small className="text-muted">{perSource.get(name) || 0}</small>
-                </label>
+                </CheckOption>
                 {sources.length > 1 && (
                   <button
                     type="button"
@@ -409,20 +440,22 @@ export default function PriceScatter({
           <fieldset className="m-0 mt-4 border-0 p-0">
             <legend className={filterLegend}>Type</legend>
             {allKinds.map((k) => (
-              <label key={k} className={option}>
-                <input
-                  type="checkbox"
-                  className="size-4 accent-ink"
-                  checked={!hidden.has(k)}
-                  onChange={() => setHidden((h) => flip(h, k))}
-                />
+              <CheckOption key={k} checked={!hidden.has(k)} onChange={() => setHidden((h) => flip(h, k))}>
                 <KindIcon kind={k} />
                 {kindStyle[k].label}
                 <small className="text-muted">{perKind.get(k) || 0}</small>
-              </label>
+              </CheckOption>
             ))}
           </fieldset>
         </FilterMenu>
+        <InfoTip label="How to use the graph" className="-mr-2">
+          Click a dot to open that listing. Drag to move around
+          <span className="pointer-coarse:hidden">
+            , scroll left or right for older or newer dates, pinch to zoom the dates, and hold Ctrl while you pinch or
+            scroll to zoom the price
+          </span>
+          .
+        </InfoTip>
       </div>
       {years.length > 0 && (
         <Tabs
@@ -525,18 +558,13 @@ export default function PriceScatter({
             </g>
           )}
           {marketPrice !== null && holds(price, marketPrice) && (
-            <g>
-              <line
-                x1={L}
-                x2={W - R}
-                y1={yOf(marketPrice)}
-                y2={yOf(marketPrice)}
-                className="stroke-live opacity-80 [stroke-dasharray:5_5] [stroke-width:1.5]"
-              />
-              <text x={L + 6} y={yOf(marketPrice) - 6} className="fill-live text-xs font-semibold">
-                Market price {money(marketPrice, currency)}
-              </text>
-            </g>
+            <line
+              x1={L}
+              x2={W - R}
+              y1={yOf(marketPrice)}
+              y2={yOf(marketPrice)}
+              className="stroke-live opacity-80 [stroke-dasharray:5_5] [stroke-width:1.5]"
+            />
           )}
           {shown.length === 0 && (
             <text x={(L + plotEnd) / 2} y={H / 2} textAnchor="middle" className="fill-muted text-[14px]">
@@ -550,7 +578,9 @@ export default function PriceScatter({
                 color={colorOf(p)}
                 cx={cx}
                 cy={cy}
-                r={hover?.id === p.id ? 8 : p.kind === 'similar' ? 5 : 6}
+                r={p.kind === 'similar' ? 6.5 : 7.5}
+                raised={hover?.id === p.id}
+                seed={p.id}
               />
             );
             const label = `${p.title}: ${money(p.price, currency)} · ${p.source} · ${p.date}`;
@@ -560,6 +590,8 @@ export default function PriceScatter({
                 href={p.url}
                 target="_blank"
                 rel="noreferrer"
+                // Hundreds of dots would trap the Tab key; the table below has the same listings.
+                tabIndex={-1}
                 aria-label={`${label}. Open listing`}
                 onMouseEnter={() => setHover(p)}
                 onFocus={() => setHover(p)}
@@ -571,7 +603,7 @@ export default function PriceScatter({
             ) : (
               <g
                 key={p.id}
-                tabIndex={0}
+                tabIndex={-1}
                 aria-label={label}
                 onMouseEnter={() => setHover(p)}
                 onFocus={() => setHover(p)}
@@ -582,6 +614,16 @@ export default function PriceScatter({
               </g>
             );
           })}
+          {marketPrice !== null && holds(price, marketPrice) && (
+            // Over the dots, with a white edge to keep it readable.
+            <text
+              x={L + 6}
+              y={yOf(marketPrice) - 6}
+              className="pointer-events-none fill-live stroke-white text-xs font-semibold [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4]"
+            >
+              Market price {money(marketPrice, currency)}
+            </text>
+          )}
         </svg>
         {hovered && (
           <div
@@ -608,13 +650,6 @@ export default function PriceScatter({
           </div>
         )}
       </div>
-      <p className="mt-2 mb-0 text-xs text-muted">
-        Click a dot to open that listing. Drag to move around
-        <span className="pointer-coarse:hidden">
-          , pinch to zoom the dates, and hold Ctrl while you pinch or scroll to zoom the price
-        </span>
-        .
-      </p>
     </div>
   );
 }

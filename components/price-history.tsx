@@ -2,12 +2,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { money } from '../lib/market';
 import { median } from '../lib/metrics';
+import { Mark } from './price-scatter';
 import { cn, ui } from './ui';
 
 export type HistoryPrice = { date: string; price: number };
 type Bucket = { start: string; value: number; n: number; low: number; high: number };
 
-const W = 600,
+const W = 520,
   H = 224,
   L = 62,
   R = 8,
@@ -36,7 +37,10 @@ function ticksFor(min: number, max: number) {
   return out;
 }
 
-/** Weekly (or monthly) median of observed exact-reference prices. Weeks without prices are skipped, not invented. */
+/**
+ * Weekly (or monthly) median of observed exact-reference prices. Weeks without prices are skipped, not invented.
+ * Dragging from one point to another shows how much the price changed between them, until the drag ends.
+ */
 export default function PriceHistory({
   prices,
   currency,
@@ -48,6 +52,9 @@ export default function PriceHistory({
 }) {
   const [now] = useState(() => Date.now());
   const [hover, setHover] = useState<number | null>(null);
+  /** The points a drag went from and to, by the start of their week or month. */
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const pressed = useRef<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const monthly = period === '36500';
 
@@ -82,7 +89,9 @@ export default function PriceHistory({
     const span = end - start;
     const fmt = new Intl.DateTimeFormat(
       'en',
-      span <= 100 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' },
+      span <= 100 * DAY
+        ? { day: 'numeric', month: 'short', timeZone: 'UTC' }
+        : { month: 'short', year: '2-digit', timeZone: 'UTC' },
     );
     return { x, y, ticks, lo, xticks: Array.from({ length: 5 }, (_, i) => start + (span * i) / 4), fmt };
   }, [buckets, period, now]);
@@ -97,38 +106,88 @@ export default function PriceHistory({
 
   const pts = buckets.map((b, i) => ({ b, cx: i ? geo.x(b.start) : L, cy: geo.y(b.value) }));
   const last = pts[pts.length - 1];
+  // A year of weeks still fits side by side.
+  const dabSize = pts.length > 30 ? 3.5 : 6;
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' ');
   // The latest price holds until today; dashed when no newer week or month has a price.
   const held = `M${last.cx.toFixed(1)},${last.cy.toFixed(1)} H${W - R}`;
   const stale = last.b.start !== bucketStart(new Date(now).toISOString().slice(0, 10), monthly);
   const area = `${line} H${W - R} V${H - B} H${L} Z`;
-  const h = hover !== null ? pts[hover] : null;
-  const label = (b: Bucket) =>
-    monthly
-      ? new Date(b.start + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-      : `Week of ${new Date(b.start + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  /** The points of the drag, the earlier one first whichever way it went, and the change between them. */
+  const compare = () => {
+    const points = pts.filter((p) => p.b.start === range?.from || p.b.start === range?.to);
+    if (points.length < 2) return null;
+    // Rounded as they are shown, or the change would sometimes be one off.
+    const [before, after] = points.map((p) => Math.round(p.b.value));
+    const by = after - before;
+    const sign = by < 0 ? '−' : '+';
+    return {
+      points,
+      text: `${sign}${money(Math.abs(by), currency)} (${sign}${Math.abs((by / before) * 100).toFixed(1)}%)`,
+      color: by < 0 ? 'text-danger' : 'text-live',
+    };
+  };
+  const compared = compare();
+  const h = hover !== null && !compared ? pts[hover] : null;
+  const when = (b: Bucket, month: 'long' | 'short') =>
+    new Date(b.start + 'T00:00:00Z').toLocaleDateString('en-GB', {
+      day: monthly ? undefined : 'numeric',
+      month,
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
 
-  function onMove(e: React.MouseEvent<SVGSVGElement>) {
+  function nearest(e: React.MouseEvent<SVGSVGElement>) {
     const rect = svgRef.current!.getBoundingClientRect();
     const vx = ((e.clientX - rect.left) / rect.width) * W;
     let best = 0;
     pts.forEach((p, i) => {
       if (Math.abs(p.cx - vx) < Math.abs(pts[best].cx - vx)) best = i;
     });
-    setHover(best);
+    return best;
   }
 
   return (
-    <div className="mt-3">
-      <p className="mt-0 mb-1.5 text-xs text-muted">Median price per {monthly ? 'month' : 'week'}</p>
+    <div className="@container mt-1">
+      {/* As tall with a comparison as without, also where that takes two lines. */}
+      <div className="mb-1.5 flex min-h-[44px] flex-wrap content-end items-baseline gap-x-2.5 text-xs text-muted @[420px]:min-h-[26px]">
+        {compared ? (
+          <>
+            <strong className={cn('text-[18px] leading-[26px] font-semibold', compared.color)}>{compared.text}</strong>
+            <span className="leading-[18px] text-ink-2">
+              {compared.points.map((p) => `${when(p.b, 'short')} ${money(p.b.value, currency)}`).join(' → ')}
+            </span>
+          </>
+        ) : (
+          <span className="leading-[18px]">Median price per {monthly ? 'month' : 'week'}</span>
+        )}
+      </div>
       <div className="relative [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:cursor-crosshair [&>svg]:overflow-visible">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
           aria-label={`Price history: ${buckets.map((b) => `${b.start} ${money(b.value, currency)}`).join(', ')}`}
-          onMouseMove={onMove}
+          className="touch-pan-y select-none"
+          onMouseMove={(e) => setHover(nearest(e))}
           onMouseLeave={() => setHover(null)}
+          onPointerDown={(e) => {
+            if (e.button) return;
+            // Follows the pointer outside the chart too.
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pressed.current = pts[nearest(e)].b.start;
+            setRange(null);
+          }}
+          onPointerMove={(e) => {
+            if (pressed.current === null) return;
+            const to = pts[nearest(e)].b.start;
+            setRange(to === pressed.current ? null : { from: pressed.current, to });
+          }}
+          // Let go, or the finger scrolls the page instead.
+          onLostPointerCapture={() => {
+            pressed.current = null;
+            setRange(null);
+          }}
         >
           <defs>
             <linearGradient id="history-fill" x1="0" y1="0" x2="0" y2="1">
@@ -161,28 +220,45 @@ export default function PriceHistory({
             <path d={held} strokeDasharray={stale ? '2 6' : undefined} />
           </g>
           {pts.map((p, i) => (
-            <circle
+            <Mark
               key={p.b.start}
+              kind="live"
+              color="var(--color-live)"
               cx={p.cx}
               cy={p.cy}
-              r={hover === i ? 5 : pts.length > 30 ? 0 : 3}
-              fill="var(--color-live)"
-              stroke="#fff"
-              strokeWidth="1.5"
+              r={dabSize}
+              raised={hover === i && !compared}
+              seed={p.b.start}
             />
           ))}
           {h && (
-            <g pointerEvents="none">
-              <line
-                x1={h.cx}
-                x2={h.cx}
-                y1={T}
-                y2={H - B}
-                stroke="var(--color-ink-2)"
-                strokeDasharray="3 4"
-                opacity="0.5"
+            <line
+              x1={h.cx}
+              x2={h.cx}
+              y1={T}
+              y2={H - B}
+              stroke="var(--color-ink-2)"
+              strokeDasharray="3 4"
+              opacity="0.5"
+              pointerEvents="none"
+            />
+          )}
+          {compared && (
+            <g pointerEvents="none" className={compared.color}>
+              <rect
+                x={compared.points[0].cx}
+                y={T}
+                width={compared.points[1].cx - compared.points[0].cx}
+                height={H - T - B}
+                fill="currentColor"
+                opacity="0.1"
               />
-              <circle cx={h.cx} cy={h.cy} r={5} fill="var(--color-live)" stroke="#fff" strokeWidth="2" />
+              {compared.points.map((p) => (
+                <g key={p.b.start}>
+                  <line x1={p.cx} x2={p.cx} y1={T} y2={H - B} stroke="currentColor" strokeDasharray="3 4" />
+                  <Mark kind="live" color="currentColor" cx={p.cx} cy={p.cy} r={7.5} seed={p.b.start} />
+                </g>
+              ))}
             </g>
           )}
           <rect x={L} y={T} width={W - L - R} height={H - T - B} fill="transparent" />
@@ -192,7 +268,10 @@ export default function PriceHistory({
             className={cn(ui.chartTip, 'pointer-events-none w-[210px]', h.cx > W * 0.62 && ui.chartTipLeft)}
             style={{ left: `${(h.cx / W) * 100}%`, top: `${(h.cy / H) * 100}%` }}
           >
-            <span className={cn(ui.tipKind, 'font-semibold text-ink-2')}>{label(h.b)}</span>
+            <span className={cn(ui.tipKind, 'font-semibold text-ink-2')}>
+              {monthly ? '' : 'Week of '}
+              {when(h.b, monthly ? 'long' : 'short')}
+            </span>
             <strong>{money(h.b.value, currency)}</strong>
             <small>
               {h.b.n} price{h.b.n === 1 ? '' : 's'}

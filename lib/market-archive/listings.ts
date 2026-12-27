@@ -13,7 +13,6 @@ import { defaultSources, type Model } from '../market';
  * The current price stays in `price`; nothing observed is overwritten.
  */
 export type ArchivedListing = LiveListing & {
-  archived?: boolean;
   firstSeenAt?: string;
   lastSeenAt?: string;
   history?: { date: string; price: number }[];
@@ -151,6 +150,9 @@ export function mergeListings(
       old = listings.get(key);
     // A recorded sale is kept when the same item still shows as an asking listing (multi-quantity eBay listings).
     if (old && old.status !== 'asking' && l.status === 'asking') listings.set(key, { ...old, lastSeenAt: now });
+    // An old forum thread stays as it was last seen for sale.
+    else if (old && l.archived && old.price === l.price && old.status === l.status)
+      listings.set(key, { ...old, match: l.match, archived: true });
     else {
       // A new price is added to the listing; the previous one is kept with the last day it was seen.
       const repriced = old && old.currency === l.currency && old.price !== l.price;
@@ -162,9 +164,9 @@ export function mergeListings(
         : old?.priceChanges;
       listings.set(key, {
         ...l,
-        archived: false,
+        archived: Boolean(l.archived),
         firstSeenAt: old?.firstSeenAt || now,
-        lastSeenAt: now,
+        lastSeenAt: l.archived ? l.observedAt : now,
         ...(priceChanges ? { priceChanges } : {}),
       });
     }

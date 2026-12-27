@@ -145,6 +145,41 @@ export const defaultSources = [
     mode: 'Automatic forum asking prices',
   },
   {
+    id: 'omegaforums',
+    name: 'Omega Forums',
+    url: 'https://omegaforums.net/forums/private-watch-sales/',
+    country: '',
+    mode: 'Automatic forum asking prices',
+  },
+  {
+    id: 'relojesespeciales',
+    name: 'Relojes Especiales',
+    url: 'https://relojes-especiales.com/categories/%C3%81rea-de-compra-venta.39/',
+    country: 'ES',
+    mode: 'Automatic forum asking prices',
+  },
+  {
+    id: 'forumamontres',
+    name: 'ForumAMontres',
+    url: 'https://forumamontres.forumactif.com/f34-petites-annonces-de-fam-ventes-et-echanges',
+    country: 'FR',
+    mode: 'Automatic forum asking prices',
+  },
+  {
+    id: 'uhrforum',
+    name: 'Uhrforum',
+    url: 'https://uhrforum.de/forums/angebote.11/',
+    country: 'DE',
+    mode: 'Automatic forum asking prices',
+  },
+  {
+    id: 'zegarkiclub',
+    name: 'KMZiZ',
+    url: 'https://zegarkiclub.pl/forum/forum/116-sprzedam/',
+    country: 'PL',
+    mode: 'Automatic forum asking prices',
+  },
+  {
     id: 'kellofoorumi',
     name: 'Kellofoorumi',
     url: 'https://kellofoorumi.fi/forums/yksityisten-ilmoitukset.8/',
@@ -280,6 +315,7 @@ export const currencies = [
   'NOK',
   'SEK',
   'DKK',
+  'PLN',
   'CAD',
   'AUD',
   'JPY',
@@ -487,9 +523,23 @@ export function inRegion(country: string, region: string) {
   const group = { EU: europe, Nordic: nordic, Asia: asia, Latin: latinAmerica }[region];
   return group ? group.has(country) : country === region;
 }
+/** In any of these regions; none of them chosen means the whole world. */
+export const inRegions = (country: string, regions: string[]) =>
+  !regions.length || regions.some((region) => inRegion(country, region));
 export const money = (n: number | null, currency = 'EUR') =>
   n === null ? '—' : new Intl.NumberFormat('en', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
 export const watchPhotos: Record<string, { url: string; source: string; page: string }> = {
+  // Rolex 116610LN and 116610LV: discontinued, and the catalog's own photos are small.
+  'ref-f1e7566953daa3d95100': {
+    url: 'https://res.cloudinary.com/wc-photo/image/upload/e_trim/q_auto:good/f_webp/c_limit,h_960/v1698409911/cms/BUY/Inventory/Rolex/W01278_RLX_116610LN/01_Product_Photo/W01278_RLX_001_1fe0ac8a90.png',
+    source: 'Wristcheck',
+    page: 'https://wristcheck.com/us/buy/rolex/submariner-date-stainless-steel-black-dial-116610ln-0001',
+  },
+  'ref-dc96c23883ebcbbcdb98': {
+    url: 'https://res.cloudinary.com/wc-photo/image/upload/e_trim/q_auto:good/f_webp/c_limit,h_960/v1698409912/cms/BUY/Inventory/Rolex/W01269_RLX_116610LV/01_Product_Photo/W01269_RLX_001_d0320ca7eb.png',
+    source: 'Wristcheck',
+    page: 'https://wristcheck.com/us/buy/rolex/submariner-date-stainless-steel-green-dial-116610lv-0002',
+  },
   'rolex-124060': {
     url: 'https://www.watchclub.com/upload/watches/originali/watch-club-15408-1689010202141-15408-wb.png',
     source: 'Watch Club',
@@ -501,7 +551,7 @@ export const watchPhotos: Record<string, { url: string; source: string; page: st
     page: 'https://www.altherr.de/omega-speedmaster-moonwatch-hesalit-chronograph-310-30-42-50-01-001',
   },
   'tudor-79030n': {
-    url: 'https://i.ebayimg.com/images/g/H8EAAOSwOFJoSJm~/s-l500.jpg',
+    url: 'https://i.ebayimg.com/images/g/H8EAAOSwOFJoSJm~/s-l1600.jpg',
     source: 'eBay listing',
     page: 'https://www.ebay.com/itm/286640799210',
   },

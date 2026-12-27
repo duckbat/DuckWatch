@@ -5,17 +5,19 @@ import { twMerge } from 'tailwind-merge';
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
+/** Of a thick card lying on the page: the museum labels and the panels next to them. */
+export const cardShadow = 'shadow-[inset_0_1px_0_#fff,0_1px_0_#d3d0c8,0_5px_9px_-3px_rgb(60_44_20/0.3)]';
+
 export const ui = {
   /** Every button looks like the header's Menu button: `button` stands alone, `textBtn` sits next to text. */
   button:
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-[14px] font-medium whitespace-nowrap text-ink hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink',
+    'inline-flex min-h-11 items-center justify-center gap-2 px-3 text-[14px] font-medium whitespace-nowrap text-ink hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink',
   textBtn:
     'inline-flex items-center gap-1.5 py-[3px] text-[13px] font-medium text-ink hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink',
   eyebrow: 'mb-2 text-[11px] font-[650] tracking-[1.6px] text-muted',
   countPill: 'ml-1.5 rounded border border-line bg-line-2 px-[7px] py-[2px] align-[2px] text-xs font-normal text-muted',
   fine: 'text-xs leading-[1.6] text-muted',
   mutedLine: 'm-0 px-[22px] pt-1 pb-[22px] text-[13px] text-muted',
-  panel: 'mb-5 overflow-hidden rounded-xl border border-line bg-white',
   sectionHead: 'mb-4 flex items-baseline gap-3 [&_h2]:text-[19px] [&_p]:m-0 [&_p]:text-[13px] [&_p]:text-muted',
   accountHead: 'mt-3 mb-[18px] flex items-end justify-between gap-5 max-[760px]:flex-col max-[760px]:items-stretch',
   headSubtitle: 'm-0 text-[14px] text-ink-2 max-[600px]:leading-[1.8]',
@@ -41,10 +43,9 @@ export const ui = {
   axis: 'fill-muted text-xs',
   /** A thin moving bar along the top edge while newer data loads. */
   refreshing:
-    "relative before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-[3px] before:animate-loading-bar before:rounded-t-xl before:bg-[linear-gradient(90deg,transparent,var(--color-accent-strong),transparent)] before:bg-[length:40%_100%] before:bg-no-repeat before:content-[''] motion-reduce:before:animate-none",
+    "relative before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-[3px] before:animate-loading-bar before:bg-[linear-gradient(90deg,transparent,var(--color-accent-strong),transparent)] before:bg-[length:40%_100%] before:bg-no-repeat before:content-[''] motion-reduce:before:animate-none",
   tileGrid:
     'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] items-stretch gap-x-4 gap-y-10 transition-opacity duration-200 max-[760px]:grid-cols-2 max-[760px]:gap-x-2.5 max-[760px]:gap-y-7',
-  tileRow: 'grid auto-cols-[minmax(210px,1fr)] grid-flow-col items-stretch gap-4 overflow-x-auto pb-1.5',
   /** Placeholder for one loading value: a light shimmer moving across the line. */
   skeletonLine:
     'inline-block h-3.5 w-full max-w-full animate-shimmer rounded-md bg-[linear-gradient(90deg,#ebebea,#f8f7f6,#ebebea)] bg-[length:200%_100%] align-middle motion-reduce:animate-none',

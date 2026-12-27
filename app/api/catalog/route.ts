@@ -13,7 +13,7 @@ import {
 import { getFx } from '../../../lib/fx';
 import { convertPrice, currencies, type Model } from '../../../lib/market';
 import { marketPopularity, marketSummaries } from '../../../lib/market-archive/popularity';
-import type { MarketSummary } from '../../../lib/market-archive/summary';
+import { regionalPrice } from '../../../lib/market-archive/summary';
 
 const query = z.object({
   q: z.string().max(200).default(''),
@@ -38,6 +38,12 @@ const currencyQuery = z
   .optional()
   .catch(undefined)
   .transform((c) => currencies.find((x) => x === c) || 'EUR');
+/** Regions and country codes, comma-separated; none means the whole world. */
+const regionsQuery = z
+  .string()
+  .max(100)
+  .catch('')
+  .transform((r) => r.split(',').filter((x) => /^[A-Za-z]{2,6}$/.test(x)));
 const idsQuery = z
   .string()
   .max(40_000)
@@ -45,31 +51,36 @@ const idsQuery = z
 const variantsQuery = z.string().transform((id) => id.slice(0, 160));
 const popularQuery = z.object({ limit: clamp(12, 1, 24), offset: clamp(0, 0, 5000) });
 
+/** Which prices the cards show: the visitor's currency and seller regions. */
+type Scope = { currency: string; regions: string[] };
+
 /**
  * The market price shown on a card: this variant's, or, when it has none yet, the best-covered variant of the same
  * reference (variants share most listings, which name only the base reference).
  */
-async function cardMarket(currency: string) {
+async function cardMarket({ currency, regions }: Scope) {
   const [summaries, rates] = await Promise.all([marketSummaries(), getFx()]);
-  const priceOf = (s: MarketSummary | undefined) => (s && s.priceEur !== null ? s : undefined);
+  const prices = new Map<string, { priceEur: number; count: number }>();
+  for (const [id, { priceEur, count, countryPrices }] of summaries) {
+    const price = regions.length ? regionalPrice(countryPrices, regions) : priceEur !== null && { priceEur, count };
+    if (price) prices.set(id, price);
+  }
   return (m: Model): Model['market'] => {
-    const own = priceOf(summaries.get(m.id));
     const summary =
-      own ||
+      prices.get(m.id) ||
       variantsOf(m)
-        .map((v) => priceOf(summaries.get(v.id)))
-        .filter(Boolean)
-        .sort((a, b) => b!.count - a!.count)[0];
+        .flatMap((v) => prices.get(v.id) || [])
+        .sort((a, b) => b.count - a.count)[0];
     if (!summary) return undefined;
-    const converted = convertPrice(summary.priceEur!, 'EUR', currency, rates?.fx ?? null);
+    const converted = convertPrice(summary.priceEur, 'EUR', currency, rates?.fx ?? null);
     const market =
-      converted === null ? { price: summary.priceEur!, currency: 'EUR' } : { price: Math.round(converted), currency };
+      converted === null ? { price: summary.priceEur, currency: 'EUR' } : { price: Math.round(converted), currency };
     return { ...market, count: summary.count };
   };
 }
 
-async function withMarket<T extends Model>(items: T[], currency: string) {
-  const marketOf = await cardMarket(currency);
+async function withMarket<T extends Model>(items: T[], scope: Scope) {
+  const marketOf = await cardMarket(scope);
   return items.map((m) => {
     const market = marketOf(m);
     return market ? { ...m, market } : m;
@@ -78,7 +89,10 @@ async function withMarket<T extends Model>(items: T[], currency: string) {
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  const currency = currencyQuery.parse(params.get('currency') ?? undefined);
+  const scope: Scope = {
+    currency: currencyQuery.parse(params.get('currency') ?? undefined),
+    regions: regionsQuery.parse(params.get('regions') ?? ''),
+  };
   if (params.get('facets') === 'brands')
     return Response.json({ brands: brandCounts }, { headers: { 'Cache-Control': 'public, max-age=3600' } });
 
@@ -95,7 +109,7 @@ export async function GET(req: Request) {
     if (ids.length > 200) return Response.json({ error: 'Request at most 200 model IDs.' }, { status: 400 });
     const items = ids.map(findCatalogModel).filter((m): m is NonNullable<typeof m> => Boolean(m));
     // With a currency, cards (recently viewed) also get their market price.
-    return Response.json({ items: params.has('currency') ? await withMarket(items, currency) : items });
+    return Response.json({ items: params.has('currency') ? await withMarket(items, scope) : items });
   }
 
   // All dial/bracelet variants of a reference, labelled by what differs between them.
@@ -105,7 +119,7 @@ export async function GET(req: Request) {
     const variants = variantsOf(model);
     const items = variants.map((v) => ({ ...v, label: variantLabel(v, variants), dial: dialOf(v) }));
     return Response.json(
-      { items: await withMarket(items, currency) },
+      { items: await withMarket(items, scope) },
       { headers: { 'Cache-Control': 'public, max-age=300' } },
     );
   }
@@ -114,7 +128,7 @@ export async function GET(req: Request) {
   if (params.get('popular') === '1') {
     const { limit, offset } = popularQuery.parse({ limit: params.get('limit'), offset: params.get('offset') });
     const all = mostTracked(await marketPopularity(), Infinity);
-    const items = await withMarket(all.slice(offset, offset + limit), currency);
+    const items = await withMarket(all.slice(offset, offset + limit), scope);
     return Response.json(
       { items, hasMore: all.length > offset + limit },
       { headers: { 'Cache-Control': 'public, max-age=300' } },
@@ -124,7 +138,7 @@ export async function GET(req: Request) {
   const input = query.safeParse(Object.fromEntries(params));
   if (!input.success) return Response.json({ error: 'Invalid catalog query.' }, { status: 400 });
   const { group, limit, ...search } = input.data;
-  const marketOf = await cardMarket(currency);
+  const marketOf = await cardMarket(scope);
   const result = searchCatalog({
     ...search,
     priceOf: (m) => marketOf(m)?.price,
@@ -133,7 +147,7 @@ export async function GET(req: Request) {
     group: group === '1',
   });
   return Response.json(
-    { ...result, items: await withMarket<SearchItem>(result.items, currency) },
+    { ...result, items: await withMarket<SearchItem>(result.items, scope) },
     { headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } },
   );
 }

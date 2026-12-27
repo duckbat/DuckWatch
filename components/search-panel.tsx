@@ -13,7 +13,8 @@ type Option = { type: 'query'; label: string } | { type: 'brand'; label: string 
 type Props = {
   initial?: string;
   brands: BrandFacet[];
-  currency: string;
+  /** Which prices to show: see priceScope. */
+  scope: string;
   onNavigate: (r: Route) => void;
   onClose: () => void;
 };
@@ -62,7 +63,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 
 /** The search that opens from the header: one field over the page, with shortcuts until something is typed. */
-export default function SearchPanel({ initial = '', brands, currency, onNavigate, onClose }: Props) {
+export default function SearchPanel({ initial = '', brands, scope, onNavigate, onClose }: Props) {
   const [value, setValue] = useState(initial);
   const [active, setActive] = useState(-1);
   const [found, setFound] = useState<{ search: string; models: Model[]; failed?: boolean }>({ search: '', models: [] });
@@ -76,15 +77,15 @@ export default function SearchPanel({ initial = '', brands, currency, onNavigate
   // Shown before typing: the watches with the most market data.
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/catalog?${new URLSearchParams({ popular: '1', limit: '4', currency })}`, { signal: controller.signal })
+    fetch(`/api/catalog?popular=1&limit=4&${scope}`, { signal: controller.signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ items?: Model[] }>) : null))
       .then((d) => setTracked(d?.items || []))
       .catch(() => {});
     return () => controller.abort();
-  }, [currency]);
+  }, [scope]);
 
   const q = value.trim();
-  const search = new URLSearchParams({ q, limit: '6', currency }).toString();
+  const search = `${new URLSearchParams({ q, limit: '6' })}&${scope}`;
   const enough = q.length >= 2;
   // Until the new results arrive, the earlier ones stay.
   const models = enough ? found.models : [];
@@ -176,7 +177,7 @@ export default function SearchPanel({ initial = '', brands, currency, onNavigate
           <div className="mx-auto mt-[72px] max-w-[520px] px-4 max-[760px]:mt-6">
             <form
               role="search"
-              className="flex items-center gap-3 rounded-xl bg-[#f5f4f2] pr-2 pl-5 text-muted focus-within:outline-1 focus-within:outline-[#d9d6cf]"
+              className="flex items-center gap-3 rounded-full bg-[#f5f4f2] pr-2 pl-5 text-muted focus-within:outline-1 focus-within:outline-[#d9d6cf]"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (active >= 0) choose(options[active]);

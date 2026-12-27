@@ -1,26 +1,8 @@
 'use client';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from './ui';
 
-type TabButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  active?: boolean;
-  size?: 'md' | 'sm';
-};
-
-/** One tab-styled button; also used for links that only look like tabs, such as the main nav. */
-export function TabButton({ active, size = 'md', className, ...rest }: TabButtonProps) {
-  const cls = cn(
-    'rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-ink-2 transition-[background-color,color,transform] duration-150',
-    'hover:bg-line-2 hover:text-ink focus-visible:outline-offset-2 active:scale-[0.97] active:bg-line',
-    size === 'sm' && 'rounded-[7px] px-3 py-1.5 text-[13px]',
-    active &&
-      'bg-accent-soft font-semibold text-accent-text hover:bg-[#ffefb8] hover:text-accent-text active:bg-[#ffe68f]',
-    className,
-  );
-  return <button type="button" className={cls} {...rest} />;
-}
-
-type TabsProps<T extends string> = {
+type Props<T extends string> = {
   label: string;
   items: readonly (readonly [T, ReactNode])[];
   value: T;
@@ -31,22 +13,31 @@ type TabsProps<T extends string> = {
   className?: string;
 };
 
-/** A row of tabs that selects one value. */
-export function Tabs<T extends string>({ label, items, value, onChange, size, divider, className }: TabsProps<T>) {
-  const cls = cn('flex gap-1', divider && 'overflow-x-auto border-b border-line py-1.5', className);
+/** A row of tabs that selects one value, which has a line under it. */
+export function Tabs<T extends string>({ label, items, value, onChange, size = 'md', divider, className }: Props<T>) {
   return (
-    <div className={cls} role="tablist" aria-label={label}>
+    // The first word starts where the row does; its button has room around it, for fingers.
+    <div
+      className={cn('-ml-2 flex', divider && 'ml-0 overflow-x-auto border-b border-line', className)}
+      role="tablist"
+      aria-label={label}
+    >
       {items.map(([v, l]) => (
-        <TabButton
+        <button
           key={v}
+          type="button"
           role="tab"
           aria-selected={value === v}
-          active={value === v}
-          size={size}
+          className={cn(
+            'relative px-2 font-medium whitespace-nowrap text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:-outline-offset-2',
+            "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:content-['']",
+            size === 'sm' ? 'py-1.5 text-[13px]' : 'py-2 text-sm',
+            value === v && 'font-semibold text-ink after:bg-accent-strong',
+          )}
           onClick={() => onChange(v)}
         >
           {l}
-        </TabButton>
+        </button>
       ))}
     </div>
   );

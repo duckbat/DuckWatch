@@ -10,7 +10,7 @@ import { convertPrice, type Fx, type Model } from '../market';
 import { namesBaseReference, reclassifyListings, type ArchivedListing } from './listings';
 
 /** Bumped when matching rules change: older archives are reclassified when read and rewritten by the next collection. */
-export const MATCHING_VERSION = 8;
+export const MATCHING_VERSION = 9;
 
 export type MarketArchive = {
   modelId: string;
