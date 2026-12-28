@@ -1,5 +1,5 @@
 'use client';
-import ErrorView from '../components/error-view';
+import ErrorView from '../components/ui/error-view';
 
 /** Shown when the app itself breaks. */
 export default function ErrorPage() {

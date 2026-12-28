@@ -1,0 +1,23 @@
+@theme static {
+  --animate-unroll: unroll 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-roll-up: roll-up 0.3s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+
+  /* Shown from the top down without moving, so nothing slides under the logo. */
+  @keyframes unroll {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes roll-up {
+    from {
+      clip-path: inset(0);
+    }
+    to {
+      clip-path: inset(0 0 100%);
+    }
+  }
+}

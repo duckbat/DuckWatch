@@ -1,30 +1,25 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { catalog, type Fx, type Model } from '../lib/market';
-import SiteHeader, { type MenuState } from '../components/site-header';
-import SiteFooter from '../components/site-footer';
-import { CoverPainting } from '../components/home-cover';
-import HomeView from '../components/home-view';
-import WatchDetail from '../components/watch-detail';
-import { FavoritesContext, useSavedFavorites } from '../components/favorites';
-import FavoritesView from '../components/favorites-view';
-import { fetchModels } from '../components/price-cache';
-import BalanceSpring from '../components/balance-spring';
-import BrandsView from '../components/brands-view';
-import ErrorView from '../components/error-view';
-import MovementView from '../components/movement-view';
-import {
-  defaultPrefs,
-  parseRoute,
-  readPrefs,
-  readSavedList,
-  routeUrl,
-  type BrandFacet,
-  type LoadState,
-  type Prefs,
-  type Route,
-} from '../components/shared';
-import { cn } from '../components/ui';
+import BrandsView from '../components/brands/brands-view';
+import { FavoritesContext, useSavedFavorites } from '../components/favorites/favorites';
+import FavoritesView from '../components/favorites/favorites-view';
+import SiteFooter from '../components/footer/site-footer';
+import SiteHeader, { type MenuState } from '../components/header/site-header';
+import { CoverPainting } from '../components/home/home-cover';
+import HomeView from '../components/home/home-view';
+import SearchResults from '../components/home/search-results';
+import BalanceSpring from '../components/loader/balance-spring';
+import MovementView from '../components/movement/movement-view';
+import { defaultPrefs, readPrefs, type Prefs } from '../components/state/prefs';
+import { pageTitle } from '../components/state/page-title';
+import { fetchModels } from '../components/state/price-cache';
+import { parseRoute, routeUrl, type Route } from '../components/state/route';
+import { readSavedList, save } from '../components/state/storage';
+import type { BrandFacet, LoadState } from '../components/state/types';
+import ErrorView from '../components/ui/error-view';
+import { cn } from '../components/ui/styles';
+import WatchDetail from '../components/watch-page/watch-detail';
 
 const PREFS_KEY = 'duckwatch:prefs';
 const RECENT_KEY = 'duckwatch:recent-watches';
@@ -92,9 +87,7 @@ export default function Home() {
     // Price limits are amounts in the old currency.
     if (p.currency !== prefs.currency && (route.min || route.max))
       navigate({ ...route, min: undefined, max: undefined }, true);
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
-    } catch {}
+    save(PREFS_KEY, p);
   };
 
   useEffect(() => {
@@ -147,12 +140,16 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a watch opens by link, click or Back: all end up here
     setRecentIds((prev) => {
       const next = [route.id!, ...prev.filter((x) => x !== route.id)].slice(0, 12);
-      try {
-        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-      } catch {}
+      save(RECENT_KEY, next);
       return next;
     });
   }, [route]);
+
+  // The server names the first page; the pages after it open without the server.
+  const opened = route.view === 'watch' ? models[route.id!] : undefined;
+  useEffect(() => {
+    if (ready && (route.view !== 'watch' || opened)) document.title = pageTitle(route, opened);
+  }, [ready, route, opened]);
 
   const movement = ready && route.view === 'movement';
   const cover = ready && route.view === 'home' && !route.q && !route.brand;
@@ -212,9 +209,10 @@ export default function Home() {
             <ErrorView title="Page not found" onHome={() => navigate({ view: 'home' })}>
               There is nothing at this address. It may be mistyped, or the page may have moved.
             </ErrorView>
+          ) : route.q || route.brand ? (
+            <SearchResults route={route} prefs={prefs} onNavigate={navigate} onModels={addModels} />
           ) : (
             <HomeView
-              route={route}
               prefs={prefs}
               onNavigate={navigate}
               onSearch={() => setSearching(true)}

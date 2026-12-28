@@ -1,0 +1,12 @@
+@theme static {
+  --animate-float: float 5s ease-in-out infinite alternate;
+
+  @keyframes float {
+    from {
+      transform: translateY(5px) rotate(-3deg);
+    }
+    to {
+      transform: translateY(-6px) rotate(4deg);
+    }
+  }
+}

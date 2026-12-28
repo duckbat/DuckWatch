@@ -1,0 +1,43 @@
+@theme static {
+  --animate-brush: brush 0.6s cubic-bezier(0.45, 0, 0.4, 1) backwards;
+
+  /* The paint stays where it is and is uncovered from left to right, with an edge as uneven as the hairs of a brush. */
+  @keyframes brush {
+    from {
+      clip-path: polygon(
+        -20% 0,
+        -20% 100%,
+        -18% 100%,
+        -10% 90%,
+        -13% 80%,
+        -3% 71%,
+        -8% 62%,
+        0% 53%,
+        -6% 44%,
+        -2% 35%,
+        -9% 26%,
+        -5% 16%,
+        -12% 8%,
+        -18% 0%
+      );
+    }
+    to {
+      clip-path: polygon(
+        -20% 0,
+        -20% 100%,
+        102% 100%,
+        110% 90%,
+        107% 80%,
+        117% 71%,
+        112% 62%,
+        120% 53%,
+        114% 44%,
+        118% 35%,
+        111% 26%,
+        115% 16%,
+        108% 8%,
+        102% 0%
+      );
+    }
+  }
+}

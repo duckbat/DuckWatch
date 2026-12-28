@@ -1,0 +1,33 @@
+@theme static {
+  --animate-fade-out: fade-out 0.3s ease-in forwards;
+  /* The two lines of the Menu button crossing into an X, and parting again. */
+  --animate-lines-cross: lines-cross 0.35s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-lines-part: lines-part 0.25s ease-out forwards;
+  --animate-shimmer: shimmer 1.2s linear infinite;
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes lines-cross {
+    from {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+  }
+
+  @keyframes lines-part {
+    to {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+  }
+
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+}

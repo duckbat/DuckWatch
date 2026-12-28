@@ -1,0 +1,98 @@
+@theme static {
+  /* The picture holds 24 frames of one swing, stacked; playing it back and forth makes the full beat. */
+  --animate-balance: balance 0.6s steps(24, jump-none) infinite alternate;
+  /* The gear moves one tooth each time the balance lets the wheel go, twice per swing, so the three must keep these times. */
+  --animate-omega-balance: film 1.8s steps(64) infinite;
+  --animate-omega-fork: film 3.6s steps(128) infinite;
+  --animate-omega-gear: gear 57.6s steps(64) infinite;
+  /* The balance holds 33 frames of one swing, played back and forth. Its delay has it pass the lever while that moves. */
+  --animate-dynapulse-balance: swing 0.8s steps(33, jump-none) -1.2625s infinite alternate;
+  --animate-dynapulse-lever: lever 1.6s infinite;
+  --animate-dynapulse-gear: tooth 0.8s infinite, teeth 6.4s steps(8) infinite;
+  /* The weight drags the rotor: quick through the bottom, slow over the top. */
+  --animate-rotor: rotor 2.4s infinite;
+
+  @keyframes balance {
+    to {
+      transform: translateY(calc(-100% * 23 / 24));
+    }
+  }
+
+  @keyframes film {
+    to {
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes gear {
+    to {
+      transform: rotate(-1turn);
+    }
+  }
+
+  @keyframes swing {
+    to {
+      transform: translateY(calc(-100% * 32 / 33));
+    }
+  }
+
+  /* 12 frames: locked, five of moving over, locked on the other side, five of moving back.
+     `from` names its position too: without one a browser may ignore its timing and slide through the frames. */
+  @keyframes lever {
+    from {
+      transform: translateY(0);
+      animation-timing-function: step-end;
+    }
+    42.1875% {
+      transform: translateY(calc(-100% / 12));
+      animation-timing-function: steps(5);
+    }
+    50% {
+      transform: translateY(-50%);
+      animation-timing-function: step-end;
+    }
+    92.1875% {
+      transform: translateY(calc(-700% / 12));
+      animation-timing-function: steps(5);
+    }
+    to {
+      transform: translateY(-100%);
+    }
+  }
+
+  /* The gear moves one tooth each time the lever does. Its 48 frames are 8 teeth, each one locked and five of moving:
+     `tooth` plays those six, `teeth` goes on to the next. */
+  @keyframes tooth {
+    from {
+      transform: translateY(0);
+      animation-timing-function: step-end;
+    }
+    84.375% {
+      transform: translateY(calc(-100% / 48));
+      animation-timing-function: steps(5);
+    }
+    to {
+      transform: translateY(calc(-100% / 8));
+    }
+  }
+
+  @keyframes teeth {
+    to {
+      translate: 0 -100%;
+    }
+  }
+
+  @keyframes rotor {
+    from {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.25, 0.48, 0.6, 0.85);
+    }
+    50% {
+      transform: rotate(180deg);
+      animation-timing-function: cubic-bezier(0.4, 0.15, 0.75, 0.52);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

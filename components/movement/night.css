@@ -1,0 +1,21 @@
+/* The movement seen at night. The bar above it goes dark too, or it would outshine the lume. */
+:is(body, div:has(> main)):has([data-night]) {
+  background: #090b10;
+  :is(header, [data-night]) {
+    --color-page: #090b10;
+    --color-white: #090b10;
+    --color-ink: #e8e6e1;
+    --color-ink-2: #aeaba3;
+    --color-line: #2c313d;
+    --color-accent-text: #ffc928;
+    --color-bronze: #ffc928;
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
+  [data-night] .paper {
+    --color-page: #191d27;
+    --color-line: #363c4a;
+    background: var(--color-page);
+    box-shadow: 0 5px 14px rgb(0 0 0 / 0.5);
+  }
+}

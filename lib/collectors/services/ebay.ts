@@ -253,8 +253,7 @@ export async function collectEbayNewOffers(
           name,
           status: 'credentials_required',
           count: 0,
-          message:
-            'New-watch prices from eBay dealers in the US, EU and Asia start once the production eBay keyset is enabled.',
+          message: 'eBay is not connected yet.',
         },
       ],
     };
@@ -328,7 +327,7 @@ export async function collectEbay(
           name: 'eBay',
           status: 'credentials_required',
           count: 0,
-          message: 'Add EBAY_CLIENT_ID and EBAY_CLIENT_SECRET on the server to include eBay.',
+          message: 'eBay is not connected yet.',
         },
       ],
     };
@@ -407,7 +406,7 @@ export async function collectEbaySold(
           name,
           status: 'credentials_required',
           count: 0,
-          message: `eBay sold prices need the production eBay keys. ${manual}`,
+          message: `eBay is not connected yet. ${manual}`,
         },
       ],
     };
@@ -429,7 +428,7 @@ export async function collectEbaySold(
           name,
           status: 'credentials_required',
           count: 0,
-          message: `eBay shares sold prices only through its Marketplace Insights API, which needs eBay's approval for this application. ${manual}`,
+          message: `eBay shares sold prices only with approved apps, and DuckWatch is not one yet. ${manual}`,
         },
       ],
     };

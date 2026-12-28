@@ -1,0 +1,26 @@
+@theme static {
+  --animate-blink: blink 1s infinite alternate;
+  --animate-soft-pulse: blink-soft 0.9s infinite alternate ease-in-out;
+  --animate-loading-bar: loading-bar 1.2s infinite ease-in-out;
+
+  @keyframes blink {
+    to {
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes blink-soft {
+    to {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes loading-bar {
+    from {
+      background-position: -40% 0;
+    }
+    to {
+      background-position: 140% 0;
+    }
+  }
+}

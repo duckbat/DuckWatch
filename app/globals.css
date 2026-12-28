@@ -1,4 +1,12 @@
 @import 'tailwindcss';
+@import '../components/home/animations.css';
+@import '../components/loader/animations.css';
+@import '../components/menu/animations.css';
+@import '../components/movement/night.css';
+@import '../components/paint/animations.css';
+@import '../components/search/animations.css';
+@import '../components/ui/animations.css';
+@import '../components/watch-page/animations.css';
 
 @theme static {
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -23,226 +31,11 @@
   /* Listing kinds in charts, legends and tags. */
   --color-live: #2f7d57;
 
-  --animate-shimmer: shimmer 1.2s linear infinite;
-  --animate-blink: blink 1s infinite alternate;
-  --animate-soft-pulse: blink-soft 0.9s infinite alternate ease-in-out;
   --animate-fade-in: fade-in 0.25s ease-out;
-  --animate-slide-right: slide-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-brush: brush 0.6s cubic-bezier(0.45, 0, 0.4, 1) backwards;
-  --animate-unroll: unroll 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-fade-out: fade-out 0.3s ease-in forwards;
-  --animate-slide-left: slide-left 0.3s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
-  --animate-roll-up: roll-up 0.3s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
-  /* The two lines of the Menu button crossing into an X, and parting again. */
-  --animate-lines-cross: lines-cross 0.35s 0.05s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  --animate-lines-part: lines-part 0.25s ease-out forwards;
-  --animate-float: float 5s ease-in-out infinite alternate;
-  --animate-loading-bar: loading-bar 1.2s infinite ease-in-out;
-  /* The picture holds 24 frames of one swing, stacked; playing it back and forth makes the full beat. */
-  --animate-balance: balance 0.6s steps(24, jump-none) infinite alternate;
-  /* The gear moves one tooth each time the balance lets the wheel go, twice per swing, so the three must keep these times. */
-  --animate-omega-balance: film 1.8s steps(64) infinite;
-  --animate-omega-fork: film 3.6s steps(128) infinite;
-  --animate-omega-gear: gear 57.6s steps(64) infinite;
-  /* The balance holds 33 frames of one swing, played back and forth. Its delay has it pass the lever while that moves. */
-  --animate-dynapulse-balance: swing 0.8s steps(33, jump-none) -1.2625s infinite alternate;
-  --animate-dynapulse-lever: lever 1.6s infinite;
-  --animate-dynapulse-gear: tooth 0.8s infinite, teeth 6.4s steps(8) infinite;
-  @keyframes swing {
-    to {
-      transform: translateY(calc(-100% * 32 / 33));
-    }
-  }
-  /* 12 frames: locked, five of moving over, locked on the other side, five of moving back.
-     `from` names its position too: without one a browser may ignore its timing and slide through the frames. */
-  @keyframes lever {
-    from {
-      transform: translateY(0);
-      animation-timing-function: step-end;
-    }
-    42.1875% {
-      transform: translateY(calc(-100% / 12));
-      animation-timing-function: steps(5);
-    }
-    50% {
-      transform: translateY(-50%);
-      animation-timing-function: step-end;
-    }
-    92.1875% {
-      transform: translateY(calc(-700% / 12));
-      animation-timing-function: steps(5);
-    }
-    to {
-      transform: translateY(-100%);
-    }
-  }
-  /* The gear moves one tooth each time the lever does. Its 48 frames are 8 teeth, each one locked and five of moving:
-     `tooth` plays those six, `teeth` goes on to the next. */
-  @keyframes tooth {
-    from {
-      transform: translateY(0);
-      animation-timing-function: step-end;
-    }
-    84.375% {
-      transform: translateY(calc(-100% / 48));
-      animation-timing-function: steps(5);
-    }
-    to {
-      transform: translateY(calc(-100% / 8));
-    }
-  }
-  @keyframes teeth {
-    to {
-      translate: 0 -100%;
-    }
-  }
-  @keyframes film {
-    to {
-      transform: translateY(-100%);
-    }
-  }
-  @keyframes gear {
-    to {
-      transform: rotate(-1turn);
-    }
-  }
-  /* The weight drags the rotor: quick through the bottom, slow over the top. */
-  --animate-rotor: rotor 2.4s infinite;
-  @keyframes rotor {
-    from {
-      transform: rotate(0deg);
-      animation-timing-function: cubic-bezier(0.25, 0.48, 0.6, 0.85);
-    }
-    50% {
-      transform: rotate(180deg);
-      animation-timing-function: cubic-bezier(0.4, 0.15, 0.75, 0.52);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes shimmer {
-    to {
-      background-position: -200% 0;
-    }
-  }
-  @keyframes blink {
-    to {
-      opacity: 0.3;
-    }
-  }
-  @keyframes blink-soft {
-    to {
-      opacity: 0.5;
-    }
-  }
+
   @keyframes fade-in {
     from {
       opacity: 0;
-    }
-  }
-  @keyframes slide-right {
-    from {
-      transform: translateX(-100%);
-    }
-  }
-  /* The paint stays where it is and is uncovered from left to right, with an edge as uneven as the hairs of a brush. */
-  @keyframes brush {
-    from {
-      clip-path: polygon(
-        -20% 0,
-        -20% 100%,
-        -18% 100%,
-        -10% 90%,
-        -13% 80%,
-        -3% 71%,
-        -8% 62%,
-        0% 53%,
-        -6% 44%,
-        -2% 35%,
-        -9% 26%,
-        -5% 16%,
-        -12% 8%,
-        -18% 0%
-      );
-    }
-    to {
-      clip-path: polygon(
-        -20% 0,
-        -20% 100%,
-        102% 100%,
-        110% 90%,
-        107% 80%,
-        117% 71%,
-        112% 62%,
-        120% 53%,
-        114% 44%,
-        118% 35%,
-        111% 26%,
-        115% 16%,
-        108% 8%,
-        102% 0%
-      );
-    }
-  }
-  /* Shown from the top down without moving, so nothing slides under the logo. */
-  @keyframes unroll {
-    from {
-      clip-path: inset(0 0 100%);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-  @keyframes fade-out {
-    to {
-      opacity: 0;
-    }
-  }
-  @keyframes slide-left {
-    to {
-      transform: translateX(-100%);
-    }
-  }
-  @keyframes roll-up {
-    from {
-      clip-path: inset(0);
-    }
-    to {
-      clip-path: inset(0 0 100%);
-    }
-  }
-  @keyframes lines-cross {
-    from {
-      translate: 0 0;
-      rotate: 0deg;
-    }
-  }
-  @keyframes lines-part {
-    to {
-      translate: 0 0;
-      rotate: 0deg;
-    }
-  }
-  @keyframes balance {
-    to {
-      transform: translateY(calc(-100% * 23 / 24));
-    }
-  }
-  @keyframes float {
-    from {
-      transform: translateY(5px) rotate(-3deg);
-    }
-    to {
-      transform: translateY(-6px) rotate(4deg);
-    }
-  }
-  @keyframes loading-bar {
-    from {
-      background-position: -40% 0;
-    }
-    to {
-      background-position: 140% 0;
     }
   }
 }
@@ -299,27 +92,5 @@
   }
   td a {
     @apply inline-flex items-center gap-[3px] text-accent-text;
-  }
-}
-
-/* The movement seen at night. The bar above it goes dark too, or it would outshine the lume. */
-:is(body, div:has(> main)):has([data-night]) {
-  background: #090b10;
-  :is(header, [data-night]) {
-    --color-page: #090b10;
-    --color-white: #090b10;
-    --color-ink: #e8e6e1;
-    --color-ink-2: #aeaba3;
-    --color-line: #2c313d;
-    --color-accent-text: #ffc928;
-    --color-bronze: #ffc928;
-    color: var(--color-ink);
-    color-scheme: dark;
-  }
-  [data-night] .paper {
-    --color-page: #191d27;
-    --color-line: #363c4a;
-    background: var(--color-page);
-    box-shadow: 0 5px 14px rgb(0 0 0 / 0.5);
   }
 }
