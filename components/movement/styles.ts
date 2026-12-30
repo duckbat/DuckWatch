@@ -1,4 +1,4 @@
-import { cn, ui } from '../ui/styles';
+import { cardShadow, cn, ui } from '../ui/styles';
 
 export const movementCaption = {
   caption:
@@ -7,7 +7,15 @@ export const movementCaption = {
   about:
     'col-start-1 mt-1.5 mb-0 max-w-[340px] animate-fade-in text-[14px] leading-[1.6] text-ink-2 max-[760px]:col-span-2 max-[760px]:mt-0.5 max-[760px]:max-w-none',
   actions:
-    'pointer-events-auto col-start-2 row-span-2 row-start-1 flex items-center gap-2 self-end justify-self-end max-[760px]:row-end-2 max-[760px]:gap-0',
+    'pointer-events-auto col-start-2 row-span-3 row-start-1 flex items-center gap-2 self-end justify-self-end max-[760px]:row-end-2 max-[760px]:gap-0',
+};
+
+export const movementWatches = {
+  watches:
+    'col-start-1 mt-2 max-w-[340px] animate-fade-in text-[13px] leading-[1.6] max-[760px]:col-span-2 max-[760px]:mt-1 max-[760px]:max-w-none',
+  title: 'm-0 text-[13px] font-semibold',
+  list: 'm-0 flex list-none flex-wrap gap-x-3 p-0 text-ink-2',
+  link: 'pointer-events-auto underline decoration-line underline-offset-3 hover:text-accent-text',
 };
 
 export const movementSettings = {
@@ -66,4 +74,8 @@ export const movement = {
   canvas:
     'size-full focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-strong transition-opacity duration-700 select-none',
   open: 'rounded-full border border-line bg-page px-4 max-[760px]:size-11 max-[760px]:px-0',
+  up: cn(
+    'absolute right-[max(32px,calc(50vw-608px))] bottom-[92px] size-11 rounded-full bg-page px-0 max-[760px]:top-3 max-[760px]:right-4 max-[760px]:bottom-auto',
+    cardShadow,
+  ),
 };

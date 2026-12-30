@@ -30,7 +30,7 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
-import type { Model, Part } from './movement-model';
+import type { Drawing, Drawn, Part } from './movement-model';
 import {
   blurFragment,
   copyFragment,
@@ -57,8 +57,8 @@ import {
  * fade: 1 is fully there. through: like glass over the others, as strong as its fade. held: drawn over all others, which
  * are fading around it.
  */
-export type Piece = {
-  part: Part;
+export type Piece<P extends Drawn = Part> = {
+  part: P;
   body: Group;
   coil: Vector4;
   fade: { value: number };
@@ -94,7 +94,7 @@ const HELD = 1;
 const THROUGH = 2;
 
 /** Draws the movement over the page. The page itself is the table the parts lie on, at z = 0. */
-export function createScene(canvas: HTMLCanvasElement, model: Model) {
+export function createScene<P extends Drawn>(canvas: HTMLCanvasElement, model: Drawing<P>) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0, 0);
   renderer.autoClear = false;
@@ -138,10 +138,10 @@ export function createScene(canvas: HTMLCanvasElement, model: Model) {
   const lens = { value: new Vector4() };
   const middle = { value: DISTANCE - 14 };
 
-  const pieces = new Map<string, Piece>();
+  const pieces = new Map<string, Piece<P>>();
   type Look = 'metal' | 'depth' | 'shade' | 'name' | 'glow';
-  const meshes: ({ mesh: Mesh; piece: Piece } & Record<Look, ShaderMaterial>)[] = [];
-  const still = new Vector4();
+  const meshes: ({ mesh: Mesh; piece: Piece<P> } & Record<Look, ShaderMaterial>)[] = [];
+  const still = new Vector4(0, 0, 0, 0);
   const depthPlain = new ShaderMaterial({
     vertexShader: depthVertex,
     fragmentShader: depthFragment,
@@ -161,9 +161,14 @@ export function createScene(canvas: HTMLCanvasElement, model: Model) {
   };
   model.parts.forEach((part, i) => {
     const body = new Group();
-    const winds = part.shape === 'hairspring';
-    // Where its coils begin and end, in millimetres from the balance staff.
-    const coil = winds ? new Vector4(0.55, 2.67) : new Vector4();
+    const { helix } = part;
+    const winds = part.shape === 'hairspring' || !!helix;
+    // Where its coils begin and end, in millimetres from the balance staff, or in height if they stand up.
+    const coil = helix
+      ? new Vector4(helix[0], helix[1], 0, helix[2])
+      : winds
+        ? new Vector4(...(part.coil ?? [0.55, 2.67]), 0, 0)
+        : new Vector4(0, 0, 0, 0);
     const fade = { value: 1 };
     const metal = new ShaderMaterial({
       vertexShader: metalVertex,
@@ -550,4 +555,4 @@ export function createScene(canvas: HTMLCanvasElement, model: Model) {
     },
   };
 }
-export type MovementScene = ReturnType<typeof createScene>;
+export type MovementScene = ReturnType<typeof createScene<Part>>;

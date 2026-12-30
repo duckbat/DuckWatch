@@ -1,11 +1,12 @@
-// Compiles lib/**/*.ts and db/**/*.ts into .test-build/ (same folders), so tests can load modules that use
-// extensionless imports: `await lib('collectors')`. The Vite-only catalog shard loader is replaced by a JSON loader.
+// Compiles lib/**/*.ts, db/**/*.ts, the museum's and the movement's into .test-build/ (same folders), so tests can load
+// modules that use extensionless imports: `await lib('collectors')`. The Vite-only catalog shard loader is replaced by a
+// JSON loader.
 import ts from 'typescript';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const SOURCES = ['lib', 'db'],
+const SOURCES = ['lib', 'db', 'components/museum', 'components/movement'],
   OUT = '.test-build';
 /** Tests fill `env` with their bindings and wait for `background` work themselves. */
 const WORKERS = `export const env = {};\nexport const background = [];\nexport const waitUntil = (p) => background.push(p);\n`;
@@ -72,3 +73,4 @@ export const workers = async () => {
 };
 export const lib = (path) => load(join('lib', path));
 export const db = (path) => load(join('db', path));
+export const museum = (path) => load(join('components/museum', path));

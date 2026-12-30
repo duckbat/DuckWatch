@@ -73,6 +73,9 @@ export default function SiteMenu({
             <button type="button" className={section()} onClick={() => go({ view: 'favorites' })}>
               <span>Favourites{favorites > 0 && <span className={s.sectionNote}>{favorites}</span>}</span>
             </button>
+            <button type="button" className={section()} onClick={() => go({ view: 'museum' })}>
+              Museum
+            </button>
             {paneButton('sources', 'Marketplace sources')}
             {paneButton('about', 'How prices work')}
             {paneButton('privacy', 'Privacy')}

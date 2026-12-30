@@ -18,6 +18,8 @@ type Stretch = readonly [from: number, to: number];
 /** The scroll goes from 0 (whole) to 1 (every part on the page). The movement stops before its parts lie down. */
 const STOPS: Stretch = [0.5, 0.57];
 const APART: Stretch = [0.03, 0.55];
+/** Until then the cages that turn about several axes have come into one line. */
+const LINES_UP: Stretch = [0, 0.16];
 export const LAID: Stretch = [0.58, 0.97];
 /** How much of such a stretch a single part needs for its own way. */
 const LIFTS = 0.22;
@@ -67,8 +69,11 @@ export const turnable = (scroll: number) => 1 - smoothstep(scroll, ...TURNS);
 /** How freely the movement runs, from 1 to 0. */
 export const liveliness = (scroll: number) => 1 - smoothstep(scroll, ...STOPS);
 
-/** Puts every part where it belongs at any point of the scroll. */
-export function createStory(scene: MovementScene, model: Model) {
+/**
+ * Puts every part where it belongs at any point of the scroll.
+ * seen: how it is first held, in radians: from how high up over its edge, and how far it is turned about its axis.
+ */
+export function createStory(scene: MovementScene, model: Model, seen?: { high: number; turned: number }) {
   const wholeTurn = new Quaternion();
   const place = new Vector3();
   const turn = new Quaternion();
@@ -103,10 +108,12 @@ export function createStory(scene: MovementScene, model: Model) {
     const { position } = model.geometries.get(shape)!.attributes;
     let [low, high, radius] = [Infinity, -Infinity, 0];
     for (let i = 0; i < position.count; i++) {
-      const z = position.getZ(i) - pivot[2] + at[2];
+      place.fromBufferAttribute(position, i).sub(middleOf.set(...pivot));
+      if (part.axis) place.set(-place.z, place.y, place.x);
+      const z = place.z + at[2];
       low = Math.min(low, z);
       high = Math.max(high, z);
-      radius = Math.max(radius, Math.hypot(position.getX(i) - pivot[0], position.getY(i) - pivot[1]));
+      radius = Math.max(radius, Math.hypot(place.x, place.y));
     }
     return { part, low, high, radius, lifted: 0 };
   });
@@ -144,6 +151,14 @@ export function createStory(scene: MovementScene, model: Model) {
   function tilt(scroll: number) {
     const tall = isTall();
     const apart = smoothstep(scroll, ...APART);
+    if (seen) {
+      euler.set(
+        lerp(seen.high - Math.PI / 2, rad(tall ? -64 : -14), apart),
+        lerp(0, rad(tall ? 8 : 62), apart),
+        lerp(seen.turned, rad(tall ? 4 : -6), apart),
+      );
+      return;
+    }
     euler.set(
       rad(lerp(-3, tall ? -64 : -14, apart)),
       rad(lerp(tall ? 2 : -9, tall ? 8 : 62, apart)),
@@ -199,7 +214,7 @@ export function createStory(scene: MovementScene, model: Model) {
       .multiply(spin.setFromAxisAngle(AXIS, spun));
     sideways.copy(CROWN).applyAxisAngle(AXIS, spun).applyQuaternion(own);
     // On a phone the winding crown needs room beside the movement, a little more once it is pulled out.
-    const crown = tall ? 5.5 + 4.5 * apart : 0;
+    const crown = tall && pulled ? 5.5 + 4.5 * apart : 0;
     const text = textShare();
     const raise = height * text * 0.5 * apart;
     const most = Math.min((width * 0.84) / (model.whole + crown), (Math.min(height * 0.97, width) * 0.8) / model.whole);
@@ -211,7 +226,7 @@ export function createStory(scene: MovementScene, model: Model) {
       const way = laidPlace.set(x, y, limit / DISTANCE).applyQuaternion(spin.copy(wholeTurn).invert());
       const across = Math.hypot(way.x, way.y);
       // The crown is no round part, and is drawn out.
-      let longest = tall ? 0 : way.x * (model.whole / 2 + STEM + DRAWN * apart) - way.z * middle;
+      let longest = tall || !pulled ? 0 : way.x * (model.whole / 2 + STEM + DRAWN * apart) - way.z * middle;
       for (const { part, low, high, radius, lifted } of rooms) {
         if (part.slide) continue;
         const depth = (way.z > 0 ? high : low) + lifted - middle;
@@ -237,12 +252,13 @@ export function createStory(scene: MovementScene, model: Model) {
     const power = works.flow * (1 - smoothstep(scroll, ...POWERS));
     scene.shadow.value = (1 - 0.85 * apart * (1 - laid)) * (1 - hands.open) * (1 - 0.7 * power);
 
-    const swing = works.swing() * liveliness(scroll) * (1 - hands.open);
+    works.arrange(works.swing() * liveliness(scroll) * (1 - hands.open), smoothstep(scroll, ...LINES_UP));
 
     for (const piece of scene.pieces.values()) {
       const { part, body, coil } = piece;
       const lift = progress(part.order, scroll, APART, LIFTS);
-      place.set(part.at[0], part.at[1], part.at[2] + part.lift * open * lift - middle);
+      works.place(part, place, turn);
+      place.z += part.lift * open * lift - middle;
       if (part.slide) {
         // The stem is pulled out as far as there is room for the crown at its end.
         const end = middleOf
@@ -266,10 +282,8 @@ export function createStory(scene: MovementScene, model: Model) {
       place.x += shift;
       place.y += raise;
       place.z += RAISED;
-      turn.copy(wholeTurn);
-      const angle = works.angle(part, swing);
-      if (angle) turn.multiply(spin.setFromAxisAngle(AXIS, rad(angle)));
-      coil.z = rad(part.wind ?? 0) * swing;
+      turn.premultiply(wholeTurn);
+      coil.z = works.winds(part);
 
       const fly = progress(part.layOrder, scroll, LAID, FLIES);
       if (fly) {

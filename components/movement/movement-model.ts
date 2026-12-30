@@ -2,18 +2,31 @@ import { BufferAttribute, BufferGeometry } from 'three';
 
 type Vec3 = [number, number, number];
 
-/** One thing that moves on its own. Places are in millimetres, seen from the back: x right, y to the balance, z up. */
-export type Part = {
+export type Carrier = 'base' | 'gallery' | 'cage3' | 'cage2' | 'cage1' | 'escape' | 'fork' | 'balance';
+/** What it takes to draw a part. */
+export type Drawn = {
   name: string;
+  shape: string;
+  /** The point of the shape that goes to `at`. */
+  pivot: Vec3;
+  at: Vec3;
+  /** A coil that stands up: from and to which height, and how many times it goes round. */
+  helix?: Vec3;
+  /** Inner and outer radius of a flat hairspring, if not those of the 3235. */
+  coil?: [number, number];
+  /** What carries it in a tourbillon, and where its own z axis points there, if not up. */
+  on?: Carrier;
+  axis?: '-x';
+  /** On the escape wheel: how often it turns for each turn of that wheel, if it only runs along with it. */
+  turns?: number;
+};
+/** One thing that moves on its own. Places are in millimetres, seen from the back: x right, y to the balance, z up. */
+export type Part = Drawn & {
   /** What a visitor reads when pointing at it. */
   label: string;
   /** The system it belongs to, and what it does there. */
   group: string;
   about: string;
-  shape: string;
-  /** The point of the shape that goes to `at`. */
-  pivot: Vec3;
-  at: Vec3;
   /** When it comes off, from 0 (first) to 1 (last), and how far along the axis. */
   order: number;
   lift: number;
@@ -38,6 +51,8 @@ export type Part = {
   fork?: number;
   /** Degrees a wheel moves with every beat. */
   step?: number;
+  /** Degrees it turns in a second of the chronograph, which starts from zero when the movement is first shown. */
+  chrono?: number;
   /** Degrees it turns for a degree of the rotor: with it both ways, or always the same way round. */
   rotor?: number;
   wound?: number;
@@ -48,8 +63,15 @@ export type Part = {
 };
 export type Chapter = { from: number; title: string; text: string };
 type Layout = { width: number; height: number };
-export type Model = {
-  parts: Part[];
+/** What a model file holds for the scene. */
+export type Drawing<P extends Drawn = Drawn> = {
+  parts: P[];
+  finishes: number[][];
+  /** Brightness of the studio in every direction, in hundredths: see studioFragment. */
+  light: { size: number; values: number[] };
+  geometries: Map<string, BufferGeometry>;
+};
+export type Model = Drawing<Part> & {
   groups: string[];
   chapters: Chapter[];
   /** What the hands and the date window were built to show: seconds since midnight, and the day of the month. */
@@ -57,18 +79,16 @@ export type Model = {
   /** Width of the whole movement. */
   whole: number;
   layouts: { wide: Layout; tall: Layout };
+  /** For one unlike the usual pallet fork at 8 beats a second: two wheels that push in turn, or a co-axial wheel. */
+  escapement?: 'twin' | 'coaxial';
   /** The way of the power, as points on one part after the other, measured from where the part sits. */
   flow: { part: string; points: Vec3[] }[];
-  finishes: number[][];
-  /** Brightness of the studio in every direction, in hundredths: see studioFragment. */
-  light: { size: number; values: number[] };
-  geometries: Map<string, BufferGeometry>;
 };
 
 const STEP = 1 / 2000; // mm
 
 /** Reads the file ../movement-maker/pack.mjs writes: columns of differences, low and high bytes apart. */
-export async function loadModel(url: string, signal?: AbortSignal): Promise<Model> {
+export async function loadModel<M extends Drawing = Model>(url: string, signal?: AbortSignal): Promise<M> {
   const response = await fetch(url, { signal });
   if (!response.ok || !response.body) throw new Error(`Movement model: ${response.status}`);
   const plain = response.body.pipeThrough(new DecompressionStream('gzip'));

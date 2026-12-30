@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as Key } from 'react';
 import { ArrowLeft, ChevronDown, FlipVertical2, List, Moon, RotateCcw, SlidersHorizontal, Sun } from 'lucide-react';
 import BalanceSpring from '../loader/balance-spring';
+import type { Exhibit } from '../museum/exhibits';
 import ErrorView from '../ui/error-view';
 import { CloseButton } from '../ui/overlay';
 import { cn, paper, ui } from '../ui/styles';
@@ -10,6 +11,8 @@ import type { Arrival, Controls, Stage } from './movement-run';
 import MovementSettings, { Choice } from './movement-settings';
 import { movementView as s } from './styles';
 import { useMovement } from './use-movement';
+import type { Route } from '../state/route';
+import MovementWatches from './movement-watches';
 
 /** Pixels the buttons take at the top of the picture, and the text at the bottom. */
 const TOP = 60;
@@ -48,10 +51,12 @@ const kinds = ({ parts, groups }: Controls) => {
 };
 
 type Props = {
+  exhibit: Exhibit;
   /** The part pressed on the main page to come here, if any. */
   from?: Arrival;
   onBack: () => void;
   onHome: () => void;
+  onNavigate: (r: Route) => void;
 };
 
 /** Bridges the moment until the movement is drawn here: how it looked on the page before, in the same place. */
@@ -68,8 +73,8 @@ function LastPicture({ from: { picture, box } }: { from: Arrival }) {
   );
 }
 
-/** The movement on a page of its own: turned, taken apart, run at any speed, and every part brought close. */
-export default function MovementView({ from, onBack, onHome }: Props) {
+/** A movement or another exhibit on a page of its own: turned, taken apart, and every part brought close. */
+export default function MovementView({ exhibit, from, onBack, onHome, onNavigate }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLSelectElement>(null);
@@ -77,10 +82,13 @@ export default function MovementView({ from, onBack, onHome }: Props) {
   const gear = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const panel = useId();
-  const movement = useMovement({ canvas, slider, from });
+  const movement = useMovement({ exhibit, canvas, slider, from });
   const { failed, controls, settings, change, viewed, chapter, pointed, stage, dial, zoomed } = movement;
 
-  const otherSide = viewed ? 'Turn over' : dial ? 'Show movement' : 'Show dial';
+  const { kind, name } = exhibit;
+  /** Only the movement has a dial, which glows at night. */
+  const hasDial = kind === 'movement';
+  const otherSide = viewed || !hasDial ? 'Turn over' : dial ? 'Show movement' : 'Show dial';
 
   const { night } = settings;
   const toggleNight = () => {
@@ -144,25 +152,27 @@ export default function MovementView({ from, onBack, onHome }: Props) {
 
   if (failed)
     return (
-      <ErrorView title="The movement does not show" onHome={onHome}>
+      <ErrorView title={`The ${kind} does not show`} onHome={onHome}>
         It did not load, or this browser cannot draw it. Loading the page again may help.
       </ErrorView>
     );
   return (
-    <section aria-label="Rolex calibre 3235" data-night={night || undefined} className={s.view}>
-      <h1 className="sr-only">Rolex calibre 3235</h1>
+    <section aria-label={name} data-night={night || undefined} className={s.view}>
+      <h1 tabIndex={-1} className="sr-only">
+        {name}
+      </h1>
       <canvas
         ref={canvas}
         role="img"
         tabIndex={0}
         onKeyDown={press}
-        aria-label={`${viewed?.label ?? 'The movement'}. Turn it with the arrow keys, zoom with plus and minus, stop the movement with the space bar.`}
+        aria-label={`${viewed?.label ?? `The ${kind}`}. Turn it with the arrow keys, zoom with plus and minus, stop it with the space bar.`}
         className={cn(s.canvas, !from && s.canvasFade, !controls && 'opacity-0')}
       />
       {!controls && from && <LastPicture from={from} />}
       {!controls && !from && (
         <div className={s.loader}>
-          <BalanceSpring label="Loading the movement…" />
+          <BalanceSpring label={`Loading the ${kind}…`} />
         </div>
       )}
       <div aria-hidden className={cn(s.fade, !zoomed && 'opacity-0')} />
@@ -191,7 +201,7 @@ export default function MovementView({ from, onBack, onHome }: Props) {
             ))}
           </div>
         )}
-        {controls && (
+        {controls && hasDial && (
           <button
             type="button"
             aria-label={night ? 'Day light' : 'Night, to see the dial glow'}
@@ -207,6 +217,7 @@ export default function MovementView({ from, onBack, onHome }: Props) {
         <MovementCaption
           short={open}
           title={viewed?.label ?? chapter.title}
+          more={!viewed && !open && stage === 'whole' && <MovementWatches exhibit={exhibit} onNavigate={onNavigate} />}
           text={
             viewed?.about ?? (
               <>
@@ -263,6 +274,7 @@ export default function MovementView({ from, onBack, onHome }: Props) {
         <div className={cn(s.inset, s.settings)}>
           <MovementSettings
             id={panel}
+            kind={kind}
             slider={slider}
             controls={controls}
             settings={settings}

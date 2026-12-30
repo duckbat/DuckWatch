@@ -1,10 +1,39 @@
+import { Quaternion, Vector3 } from 'three';
 import type { Model, Part } from './movement-model';
 import { createRotor, type Pull } from './movement-rotor';
+import { anglesAt, MOTIONS } from '../museum/exhibit-motion';
 
 /** What the visitor has set. speed: 1 is as quick as the real one. */
 export type Settings = { playing: boolean; speed: number; flow: boolean; wrist: boolean; night: boolean };
 
-/** Beats of the real movement in a second. */
+/** What moves the parts of whatever is shown. */
+export type Works = {
+  /** How far the energy has come into view, 0 to 1, and how far it has travelled. */
+  readonly flow: number;
+  readonly travelled: number;
+  /**
+   * The rotor moves on by itself. pull: gravity in the plane of the movement, spun: how much quicker the movement turns
+   * about its axis than before. Returns whether it moved.
+   */
+  swingRotor: (seconds: number, settings: Settings, pull: Pull, spun: number, calm: boolean) => boolean;
+  stopRotor: () => void;
+  hangRotor: (pull: Pull) => void;
+  rollRotor: () => void;
+  /** life: 1 while it is together or in a row, 0 once it lies on the page. Returns whether anything moved. */
+  step: (seconds: number, settings: Settings, life: number, calm: boolean) => boolean;
+  /** How far the balance is out, -1 to 1. */
+  swing: () => number;
+  /** Before parts are placed: how far the balance is shown out, and how far all axes have come into one line, 0 to 1. */
+  arrange: (swing: number, lined: number) => void;
+  /** Where a part sits now, in millimetres, and how it is turned. */
+  place: (part: Part, place: Vector3, turn: Quaternion) => void;
+  /** How far the balance has wound a hairspring, in radians. */
+  winds: (part: Part) => number;
+};
+
+const AXIS = new Vector3(0, 0, 1);
+const RAD = Math.PI / 180;
+/** Beats of the real movement in a second, with a pallet fork. */
 const BEATS = 8;
 /** Degrees a second a wheel turns at most: quicker, a screen shows teeth running backwards. */
 const FASTEST = 360;
@@ -16,8 +45,8 @@ const DATES = 12;
 const DAY = 86400;
 /** Seconds the date needs to jump. */
 const JUMPS = 240;
-/** Beats after which the escape wheel stands as it did before. */
-const ROUND = 40;
+/** Beats after which every kind of escapement stands as it did before. */
+const ROUND = 120;
 /** Beats in which the balance tips the fork over, in the middle of its swing. */
 const TIPS = 0.1;
 const MONTH = 31;
@@ -33,7 +62,9 @@ const smooth = (x: number) => {
 const wrap = (degrees: number) => degrees - 360 * Math.round(degrees / 360);
 
 /** The movement as it runs: how far every wheel has turned by now. The hands show the time of day. */
-export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
+export function createWorks({ parts, shown, escapement }: Pick<Model, 'parts' | 'shown' | 'escapement'>): Works {
+  const motion = escapement && MOTIONS[escapement];
+  const perSecond = motion?.beats ?? BEATS;
   const midnightOf = (day: Date) => new Date(day).setHours(0, 0, 0, 0);
   const loaded = new Date();
   /** Days from the date the model was built at to the one it shows, at the start. */
@@ -47,10 +78,10 @@ export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
     return days * DAY + seconds - shown.time;
   };
   let time = now();
-  let beats = (((time * BEATS) % ROUND) + ROUND) % ROUND;
+  let beats = (((time * perSecond) % ROUND) + ROUND) % ROUND;
   const escapes = (part: Part) => part.name === 'escape-wheel';
   const turned = new Map(
-    parts.filter((p) => p.step).map((p) => [p.name, p.step! * (escapes(p) ? ticksAt(beats) : time * BEATS)]),
+    parts.filter((p) => p.step).map((p) => [p.name, p.step! * (escapes(p) ? ticksAt(beats) : time * perSecond)]),
   );
   /** Days the date disc has to jump. */
   const dateAt = () => {
@@ -58,25 +89,38 @@ export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
     return dates + Math.floor(days) - 1 + smooth(((days - Math.floor(days)) * DAY) / JUMPS);
   };
   let date = dateAt();
+  /** Seconds the chronograph has run. */
+  let timed = 0;
   const rotor = createRotor(parts.find((p) => p.heavy !== undefined)?.heavy ?? 0);
   let flow = 0;
   let travelled = 0;
   let walked = 0;
   let wound = 0;
+  let out = 0;
+  /** Degrees a part has turned about its own axis. */
+  const angle = (part: Part) => {
+    if (motion && (part.on === 'escape' || part.on === 'fork'))
+      return anglesAt(motion, beats)[part.on] * (part.turns ?? 1);
+    const tips = Math.floor(beats + TIPS / 2) + smooth(((beats + TIPS / 2) % 1) / TIPS);
+    return (
+      (part.swing ?? 0) * out +
+      (part.fork ?? 0) * (Math.abs((tips % 2) - 1) * 2 - 1) +
+      (turned.get(part.name) ?? 0) +
+      (((part.chrono ?? 0) * timed) % 360) +
+      (part.rotor ?? 0) * rotor.angle +
+      (part.wound ?? 0) * wound +
+      (part.jump ?? 0) * date
+    );
+  };
 
   return {
-    /** How far the energy has come into view, 0 to 1, and how far it has travelled. */
     get flow() {
       return flow;
     },
     get travelled() {
       return travelled;
     },
-    /**
-     * The rotor moves on by itself. pull: gravity in the plane of the movement, spun: how much quicker the movement turns
-     * about its axis than before. Returns whether it moved.
-     */
-    swingRotor(seconds: number, { playing, wrist }: Settings, pull: Pull, spun: number, calm: boolean) {
+    swingRotor(seconds, { playing, wrist }, pull, spun, calm) {
       const before = rotor.angle;
       const walks = wrist && playing;
       if (walks) {
@@ -96,8 +140,7 @@ export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
     stopRotor: rotor.stop,
     hangRotor: rotor.hang,
     rollRotor: rotor.roll,
-    /** life: 1 while the movement is together or in a row, 0 once it lies on the page. Returns whether anything moved. */
-    step(seconds: number, { playing, speed, flow: flows }: Settings, life: number, calm: boolean) {
+    step(seconds, { playing, speed, flow: flows }, life, calm) {
       const shows = toward(flow, flows ? 1 : 0, calm ? 1 : seconds / SHOWS);
       const moved = shows !== flow;
       flow = shows;
@@ -105,9 +148,10 @@ export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
       if (flow) travelled += seconds;
       const before = ticksAt(beats);
       // Quicker than the real one, the escapement stays at its own speed and the wheels run ahead of it.
-      beats += seconds * Math.min(speed, 1) * BEATS * life;
+      beats += seconds * Math.min(speed, 1) * perSecond * life;
       const ticks = ticksAt(beats) - before;
       time += seconds * speed * life;
+      timed += seconds * speed * life;
       // At its real speed the movement also keeps the real time.
       const sets = speed === 1 && life === 1 ? 1 - Math.exp(-seconds * SETS) : 0;
       if (sets) {
@@ -125,27 +169,21 @@ export function createWorks({ parts, shown }: Pick<Model, 'parts' | 'shown'>) {
           continue;
         }
         // The balance beats, but the wheels and the hands glide: a beat is too small to be seen as one.
-        const by = part.step * BEATS * speed * seconds * life;
+        const by = part.step * perSecond * speed * seconds * life;
         const most = FASTEST * seconds;
         const next = at + Math.max(-most, Math.min(most, by));
-        turned.set(part.name, next + wrap(part.step * BEATS * time - next) * sets);
+        turned.set(part.name, next + wrap(part.step * perSecond * time - next) * sets);
       }
       return true;
     },
-    /** How far the balance is out, -1 to 1. */
     swing: () => Math.sin(beats * Math.PI),
-    /** Degrees a part has turned about its own axis. */
-    angle(part: Part, swing: number) {
-      const tips = Math.floor(beats + TIPS / 2) + smooth(((beats + TIPS / 2) % 1) / TIPS);
-      return (
-        (part.swing ?? 0) * swing +
-        (part.fork ?? 0) * (Math.abs((tips % 2) - 1) * 2 - 1) +
-        (turned.get(part.name) ?? 0) +
-        (part.rotor ?? 0) * rotor.angle +
-        (part.wound ?? 0) * wound +
-        (part.jump ?? 0) * date
-      );
+    arrange(swing) {
+      out = swing;
     },
+    place(part, place, turn) {
+      place.set(...part.at);
+      turn.setFromAxisAngle(AXIS, angle(part) * RAD);
+    },
+    winds: (part) => (part.wind ?? 0) * RAD * out,
   };
 }
-export type Works = ReturnType<typeof createWorks>;

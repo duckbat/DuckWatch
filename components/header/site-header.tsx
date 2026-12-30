@@ -1,10 +1,10 @@
 'use client';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Heart, Search } from 'lucide-react';
+import { Heart, Landmark, Search } from 'lucide-react';
 import SiteMenu, { type MenuPane } from '../menu/site-menu';
 import SearchPanel from '../search/search-panel';
 import { priceScope, type Prefs } from '../state/prefs';
-import { forBrowser, type Route } from '../state/route';
+import { forBrowser, routeUrl, type Route } from '../state/route';
 import type { BrandFacet } from '../state/types';
 import { cn, ui } from '../ui/styles';
 import { siteHeader as s } from './styles';
@@ -95,6 +95,20 @@ export default function SiteHeader({
             >
               <Search size={20} strokeWidth={2.4} aria-hidden />
             </button>
+            <a
+              href={routeUrl({ view: 'museum' })}
+              aria-label="Museum"
+              title="Museum"
+              aria-current={route.view === 'museum' && !route.id ? 'page' : undefined}
+              className={s.iconButton}
+              onClick={(e) => {
+                if (forBrowser(e)) return;
+                e.preventDefault();
+                onNavigate({ view: 'museum' });
+              }}
+            >
+              <Landmark size={20} strokeWidth={2.2} aria-hidden />
+            </a>
             <button
               type="button"
               className={s.iconButton}

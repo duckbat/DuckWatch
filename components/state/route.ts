@@ -4,10 +4,11 @@ import type { Arrival } from '../movement/movement-run';
 export type ResultFilters = { dial?: string; material?: string; min?: string; max?: string };
 
 export const filterKeys = ['dial', 'material', 'min', 'max'] as const;
-export type View = 'home' | 'watch' | 'favorites' | 'brands' | 'movement' | 'missing';
+export type View = 'home' | 'watch' | 'favorites' | 'brands' | 'museum' | 'movement' | 'missing';
 /** family: a model line of the brand, such as Submariner. */
 export type Route = {
   view: View;
+  /** Of a watch, or of an exhibit of the museum. */
   id?: string;
   q?: string;
   brand?: string;
@@ -21,6 +22,8 @@ export function parseRoute({ pathname, search }: Pick<Location, 'pathname' | 'se
   // /?watch= was the address before watches had pages of their own; shared links still use it.
   const watch = pathname.startsWith('/watch/') ? decodeURIComponent(pathname.split('/')[2]) : p.get('watch');
   if (watch) return { view: 'watch', id: watch };
+  if (pathname === '/museum') return { view: 'museum' };
+  if (pathname.startsWith('/museum/')) return { view: 'museum', id: decodeURIComponent(pathname.split('/')[2]) };
   if (pathname === '/movement') return { view: 'movement' };
   if (pathname !== '/') return { view: 'missing' };
   const view = p.get('view') as View | null;
@@ -31,6 +34,7 @@ export function parseRoute({ pathname, search }: Pick<Location, 'pathname' | 'se
 
 export function routeUrl(r: Route) {
   if (r.view === 'watch' && r.id) return `/watch/${encodeURIComponent(r.id)}`;
+  if (r.view === 'museum') return r.id ? `/museum/${encodeURIComponent(r.id)}` : '/museum';
   if (r.view === 'movement') return '/movement';
   const p = new URLSearchParams();
   if (r.view !== 'home') p.set('view', r.view);

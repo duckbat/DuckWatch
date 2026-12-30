@@ -1,6 +1,7 @@
 'use client';
 import { useRef, type KeyboardEvent as Key } from 'react';
-import { Maximize2 } from 'lucide-react';
+import { ArrowUp, Maximize2 } from 'lucide-react';
+import { MOVEMENT } from '../museum/exhibits';
 import { forBrowser, routeUrl } from '../state/route';
 import { cn, ui } from '../ui/styles';
 import MovementCaption from './movement-caption';
@@ -20,7 +21,7 @@ const KEY_TURN = 0.2;
 export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void }) {
   const track = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { failed, controls, chapter } = useMovement({ canvas, track, onPick: onOpen });
+  const { failed, controls, chapter } = useMovement({ exhibit: MOVEMENT, canvas, track, onPick: onOpen });
 
   const press = (e: Key) => {
     if (e.metaKey || e.ctrlKey || e.altKey || !e.key.match(/^Arrow(Left|Right)$/)) return;
@@ -31,7 +32,7 @@ export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void 
   // Decoration: without it the page is whole, so a browser that cannot draw it shows no gap.
   if (failed) return null;
   return (
-    <section ref={track} aria-label="Inside a Rolex calibre 3235" className={s.story}>
+    <section ref={track} aria-label="Inside the calibre 3235" className={s.story}>
       <div className={s.stage}>
         <canvas
           ref={canvas}
@@ -58,6 +59,16 @@ export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void 
             </a>
           </MovementCaption>
         )}
+        <button
+          type="button"
+          aria-label="Back to the top"
+          onClick={() =>
+            scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+          }
+          className={cn(ui.button, s.up)}
+        >
+          <ArrowUp size={20} aria-hidden />
+        </button>
       </div>
     </section>
   );

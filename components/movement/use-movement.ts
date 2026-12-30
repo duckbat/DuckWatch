@@ -1,9 +1,12 @@
 import { useEffect, useEffectEvent, useState, type RefObject } from 'react';
+import type { Exhibit } from '../museum/exhibits';
 import type { Chapter, Part } from './movement-model';
 import type { Arrival, Controls, Stage } from './movement-run';
 import type { Settings } from './movement-works';
+import { RUNS } from './movement-pace';
 
 type Options = {
+  exhibit: Exhibit;
   canvas: RefObject<HTMLCanvasElement | null>;
   /** What the page scrolls past to take it apart; without it, the movement has the page to itself. */
   track?: RefObject<HTMLElement | null>;
@@ -15,10 +18,8 @@ type Options = {
   from?: Arrival;
 };
 
-const RUNS: Settings = { playing: true, speed: 1, flow: false, wrist: false, night: false };
-
 /** Loads the movement once the visitor comes near, runs it on the canvas, and tells what it shows. */
-export function useMovement({ canvas, track, slider, onPick, from }: Options) {
+export function useMovement({ exhibit, canvas, track, slider, onPick, from }: Options) {
   const pick = useEffectEvent((arrival: Arrival) => onPick?.(arrival));
   const [failed, setFailed] = useState(false);
   const [controls, setControls] = useState<Controls | null>(null);
@@ -41,6 +42,7 @@ export function useMovement({ canvas, track, slider, onPick, from }: Options) {
         import('./movement-run')
           .then(({ runMovement }) =>
             runMovement({
+              exhibit,
               canvas: canvas.current!,
               track: track?.current ?? null,
               settings: start,
@@ -77,7 +79,7 @@ export function useMovement({ canvas, track, slider, onPick, from }: Options) {
       near.disconnect();
       stop.abort();
     };
-  }, [canvas, track, slider, from]);
+  }, [exhibit, canvas, track, slider, from]);
 
   useEffect(() => controls?.set(settings), [controls, settings]);
   const change = (by: Partial<Settings>) => setSettings((s) => ({ ...s, ...by }));

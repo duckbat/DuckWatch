@@ -6,14 +6,22 @@ const LUME = 'vec3(0.05, 0.4, 1.0)';
 const twist = /* glsl */ `
 uniform vec4 coil; // hairspring: inner radius, outer radius, turn in radians, 0 for every other part
 vec3 wound(vec3 p) {
+  if (coil.w > 0.0) {
+    // One that stands up goes from height x to height y in w turns. Its upper end turns with the balance.
+    float t = clamp((p.z - coil.x) / (coil.y - coil.x), 0.0, 1.0);
+    float s = sin(coil.z * t), c = cos(coil.z * t);
+    float ends = smoothstep(0.0, 0.15, t) * smoothstep(0.0, 0.15, 1.0 - t);
+    // The wire keeps its length, so more turns make it narrower.
+    return vec3(mat2(c, s, -s, c) * p.xy * mix(1.0, coil.w / (coil.w + coil.z / 6.2831853), ends), p.z);
+  }
   // The last coil rises over the others to its stud and stays with it.
   if (coil.y == 0.0 || p.z > -1.5) return p;
-  // The inner end turns with the balance, the outer end is held.
+  // The inner end turns with the balance, the outer end is held. Unwound, the coils between them grow wider.
   float r = length(p.xy);
   float t = 1.0 - clamp((r - coil.x) / (coil.y - coil.x), 0.0, 1.0);
   float a = coil.z * t;
   float s = sin(a), c = cos(a);
-  return vec3(mat2(c, s, -s, c) * p.xy * (1.0 - coil.z * 0.035 * t * (1.0 - t) * 4.0), p.z);
+  return vec3(mat2(c, s, -s, c) * p.xy * (1.0 + coil.z * 0.035 * t * (1.0 - t) * 4.0), p.z);
 }`;
 
 export const depthVertex = /* glsl */ `
@@ -199,7 +207,8 @@ varying float vDepth;
 flat varying int vFinish;
 void main() {
   vLocal = position;
-  vNormal0 = normal;
+  // The coils of one that stands up turn so far that light would fall on their wrong side.
+  vNormal0 = coil.w > 0.0 ? normalize(wound(vec3(normal.xy, position.z)) + vec3(0.0, 0.0, normal.z - position.z)) : normal;
   vFinish = int(finish + 0.5);
   vec4 p = modelViewMatrix * vec4(wound(position), 1.0);
   vView = p.xyz;
@@ -321,13 +330,15 @@ void main() {
   int grain = int(f1.z + 0.5);
   float contrast = f1.w;
   float pitch = f2.z;
-  // A tiny part brought close shows finer marks, not wider ones. The ground spots keep their size.
-  if (grain != 4 && grain != 7) pitch /= max(1.0, length(turn[0]) * 0.5);
+  // A tiny part brought close shows finer marks, not wider ones. Ground spots, ribs and waves keep their size.
+  if (grain != 4 && grain < 7) pitch /= max(1.0, length(turn[0]) * 0.5);
 
   vec3 n0 = normalize(vNormal0);
   vec3 n = normalize(turn * n0);
   vec3 v = normalize(-vView);
   if (dot(n, v) < 0.0) n = normalize(n - v * dot(n, v) * 1.02);
+  // Steel blued by heat turns violet where it is seen at an angle.
+  if (kind > 0.2 && kind < 0.5) color = mix(vec3(0.15, 0.07, 0.4), color, smoothstep(0.1, 0.8, dot(n, v)));
 
   // Which way the brush went, in the part's own space, and the lines it left.
   vec3 t0 = vec3(1.0, 0.0, 0.0);
@@ -353,6 +364,36 @@ void main() {
     vec2 o = vec2(-e.y, e.x);
     t0 = vec3(e, 0.0);
     lines = brushed(dot(vLocal.xy, o), dot(vLocal.xy, e), pitch, length(vec2(dot(dx.xy, o), dot(dy.xy, o))));
+  } else if (grain == 8) {
+    // Even ribs with fine brush marks on them. Each is a little brighter or darker, or they would shimmer from afar.
+    vec2 e = vec2(cos(f2.w), sin(f2.w));
+    vec2 o = vec2(-e.y, e.x);
+    t0 = vec3(e, 0.0);
+    float across = dot(vLocal.xy, o) / pitch;
+    float px = length(vec2(dot(dx.xy, o), dot(dy.xy, o)));
+    lines = cos(across * 6.2831853) * 0.75 * left(pitch * 0.4, px)
+      + (chance(int(floor(across + 0.5)), 9) - 0.5) * 0.7 * left(pitch, px)
+      + brushed(across * pitch, dot(vLocal.xy, e), 0.024, px) * 0.6;
+  } else if (grain == 9) {
+    // Waves that run out from the centre. The tool crossed each in arcs, so light moves over one after the other.
+    float count = floor(pitch);
+    float wide = 6.2831853 * r / count;
+    float bend = f2.w * r;
+    float at = (atan(q.y, q.x) - f2.w * r) / 6.2831853 * count - fract(pitch);
+    float u = at - floor(at);
+    int wave = wrap(int(floor(at)), int(count));
+    vec2 e = q / max(r, 1e-3);
+    vec2 o = normalize(vec2(-e.y, e.x) - e * bend);
+    wide /= sqrt(1.0 + bend * bend);
+    // The arcs are the lines on which this is even.
+    vec2 g = e - o * 1.5 * (u - 0.2);
+    float arc = r - 0.75 * wide * (u - 0.2) * (u - 0.2);
+    t0 = vec3(normalize(vec2(-g.y, g.x)), 0.0);
+    lines = brushed(arc + float(wave) * 37.0, u * wide, 0.024, length(vec2(dot(dx.xy, g), dot(dy.xy, g))));
+    float px = length(vec2(dot(dx.xy, o), dot(dy.xy, o)));
+    float edge = min(u, 1.0 - u) * wide;
+    lines += (0.5 - u) * 1.1 - 2.2 * (1.0 - smoothstep(0.012, 0.012 + max(px, 0.02), edge)) * left(0.03, px);
+    n = normalize(turn * normalize(n0 + vec3(o * (u - 0.5) * 0.14, 0.0)));
   } else if (grain == 4 || grain == 7) {
     // Round spots ground one after the other, each covering most of the last: in straight rows, or in rings (7).
     vec2 best = vec2(0.0);

@@ -1,4 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
+import { createExhibitWorks } from '../museum/exhibit-works';
+import type { Exhibit } from '../museum/exhibits';
 import { createHands, nearest, type Hands } from './movement-hands';
 import { loadModel, type Chapter, type Model, type Part } from './movement-model';
 import { createScene } from './movement-scene';
@@ -63,6 +65,7 @@ export type MovementOptions = {
    * Without it, it has the page to itself: it comes apart by `go`, and its parts can be looked at.
    */
   track: HTMLElement | null;
+  exhibit: Exhibit;
   settings: Settings;
   from?: Arrival;
   listeners: Listeners;
@@ -108,18 +111,19 @@ const ENDS = 250;
 const LINE = 16;
 
 /** Loads the model and runs it on the canvas until `signal` stops it. */
-export async function runMovement({ canvas, track, settings, from, listeners, signal }: MovementOptions) {
+export async function runMovement({ canvas, track, exhibit, settings, from, listeners, signal }: MovementOptions) {
   const { onReady, onChapter, onPick, onView, onStage, onSide, onZoom, onPart, onShare } = listeners;
   const model =
-    from?.model ?? (await loadModel('/movement-3235.bin', AbortSignal.any([signal, AbortSignal.timeout(PATIENCE)])));
+    from?.model ?? (await loadModel<Model>(exhibit.model, AbortSignal.any([signal, AbortSignal.timeout(PATIENCE)])));
   if (signal.aborted) return;
   const scene = createScene(canvas, model);
   signal.addEventListener('abort', scene.dispose);
-  const story = createStory(scene, model);
+  const { motion } = exhibit;
+  const story = createStory(scene, model, motion && exhibit);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const hands = from?.hands ?? createHands();
-  const works = from?.works ?? createWorks(model);
+  const hands = from?.hands ?? createHands(motion ? 0 : undefined);
+  const works = from?.works ?? (motion ? createExhibitWorks(motion) : createWorks(model));
   /** How much of the way from its place on the other page is left, and how much lower it was there. */
   let arriving = from && !calm.matches ? 1 : 0;
   const lower = from ? from.box.top - canvas.getBoundingClientRect().top : 0;

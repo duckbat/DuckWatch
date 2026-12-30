@@ -56,7 +56,7 @@ const toward = (from: number, to: number, by: number) =>
   from < to ? Math.min(to, from + by) : Math.max(to, from - by);
 
 /** What the visitor's hands do: turn the whole movement and flip it over, or take a part and turn that. */
-export function createHands() {
+export function createHands(slanted = SLANT) {
   const whole = new Quaternion();
   const pose = { ...FRONT };
   const by = new Quaternion();
@@ -103,7 +103,7 @@ export function createHands() {
     const level = (Math.sin(2 * held.yaw) / 2) * Math.sin(held.tip) ** 2;
     turned.setFromAxisAngle(ACROSS, held.tip).multiply(by.setFromAxisAngle(UPRIGHT, held.yaw - level));
     if (part) return;
-    const slant = (SLANT * (1 - Math.cos(held.tip))) / 2;
+    const slant = (slanted * (1 - Math.cos(held.tip))) / 2;
     turned.multiply(by.setFromAxisAngle(AXLE, slant)).premultiply(left);
   };
   /** Which way the axle points on the screen: 0 at the visitor, more to the right. */

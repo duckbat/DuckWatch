@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { catalog, type Fx, type Model } from '../lib/market';
 import BrandsView from '../components/brands/brands-view';
 import { FavoritesContext, useSavedFavorites } from '../components/favorites/favorites';
@@ -11,6 +11,8 @@ import HomeView from '../components/home/home-view';
 import SearchResults from '../components/home/search-results';
 import BalanceSpring from '../components/loader/balance-spring';
 import MovementView from '../components/movement/movement-view';
+import { findExhibit, MOVEMENT } from '../components/museum/exhibits';
+import MuseumView from '../components/museum/museum-view';
 import { defaultPrefs, readPrefs, type Prefs } from '../components/state/prefs';
 import { pageTitle } from '../components/state/page-title';
 import { fetchModels } from '../components/state/price-cache';
@@ -24,7 +26,7 @@ import WatchDetail from '../components/watch-page/watch-detail';
 const PREFS_KEY = 'duckwatch:prefs';
 const RECENT_KEY = 'duckwatch:recent-watches';
 
-/** How many pages back the page is that led to this watch or to the movement; 0 when none did. */
+/** How many pages back the page is that led to this watch or this exhibit; 0 when none did. */
 const stepsToList = () => Number((history.state as { stepsToList?: number } | null)?.stepsToList) || 0;
 /** The variants of a watch each have an address, but share one page, so choosing another keeps the page as it is. */
 const pageId = () => (history.state as { page?: string } | null)?.page || 'first';
@@ -68,19 +70,25 @@ export default function Home() {
     if (url !== location.pathname + location.search) {
       const fromWatch = parseRoute(location).view === 'watch';
       const steps =
-        r.view === 'movement' ? 1 : r.view !== 'watch' ? 0 : !fromWatch ? 1 : stepsToList() && stepsToList() + 1;
+        r.view === 'movement' || (r.view === 'museum' && r.id)
+          ? 1
+          : r.view !== 'watch'
+            ? 0
+            : !fromWatch
+              ? 1
+              : stepsToList() && stepsToList() + 1;
       history.pushState({ stepsToList: steps, page: stay ? pageId() : `${url} ${Date.now()}` }, '', url);
     }
     setPage(pageId());
     setRoute(r);
     if (!stay) scrollTo({ top: 0 });
   }, []);
-  /** From a watch to the list it was opened from, past any other watches opened in between. */
-  const backToList = (brand?: string) => {
+  /** From a watch or an exhibit to the page it was opened from, past any other watches opened in between. */
+  const backToList = (list: Route) => {
     const steps = stepsToList();
     if (steps) history.go(-steps);
     // Opened by a link: there is no list to go back to.
-    else navigate({ view: 'home', brand });
+    else navigate(list);
   };
   const setPrefs = (p: Prefs) => {
     setPrefsState(p);
@@ -151,7 +159,21 @@ export default function Home() {
     if (ready && (route.view !== 'watch' || opened)) document.title = pageTitle(route, opened);
   }, [ready, route, opened]);
 
-  const movement = ready && route.view === 'movement';
+  const exhibit = route.view === 'movement' ? MOVEMENT : route.view === 'museum' ? findExhibit(route.id) : undefined;
+  const alone = ready && !!exhibit;
+  // The link or button pressed is gone with its page, so the keyboard goes on at the exhibit, and back at its card.
+  const lastExhibit = useRef<string | null>(null);
+  const inMuseum = route.view === 'museum' && !route.id;
+  useEffect(() => {
+    if (!ready) return;
+    const before = lastExhibit.current;
+    lastExhibit.current = exhibit?.id ?? '';
+    if (before === null) return;
+    const next = exhibit
+      ? document.querySelector<HTMLElement>('main h1')
+      : inMuseum && document.getElementById(`open-${before}`);
+    if (next) next.focus({ preventScroll: true });
+  }, [ready, exhibit, inMuseum]);
   const cover = ready && route.view === 'home' && !route.q && !route.brand;
 
   return (
@@ -174,8 +196,7 @@ export default function Home() {
         <main
           className={cn(
             'w-full flex-1',
-            !movement &&
-              'mx-auto max-w-[1280px] px-8 pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-[18px] max-[760px]:pb-12',
+            !alone && 'mx-auto max-w-[1280px] px-8 pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-[18px] max-[760px]:pb-12',
           )}
         >
           {!ready ? (
@@ -188,7 +209,7 @@ export default function Home() {
               prefs={prefs}
               onPrefs={setPrefs}
               onNavigate={navigate}
-              onBack={() => backToList(models[route.id!]?.brand)}
+              onBack={() => backToList({ view: 'home', brand: models[route.id!]?.brand })}
               onModels={addModels}
               fx={fx}
             />
@@ -203,9 +224,18 @@ export default function Home() {
             />
           ) : route.view === 'brands' ? (
             <BrandsView brands={brands} state={brandsState} onRetry={retry} onNavigate={navigate} />
-          ) : route.view === 'movement' ? (
-            <MovementView from={route.from} onBack={() => backToList()} onHome={() => navigate({ view: 'home' })} />
-          ) : route.view === 'missing' ? (
+          ) : exhibit ? (
+            <MovementView
+              key={exhibit.id}
+              exhibit={exhibit}
+              from={route.from}
+              onBack={() => backToList({ view: 'museum' })}
+              onHome={() => navigate({ view: 'home' })}
+              onNavigate={navigate}
+            />
+          ) : route.view === 'museum' && !route.id ? (
+            <MuseumView onNavigate={navigate} />
+          ) : route.view === 'missing' || route.view === 'museum' ? (
             <ErrorView title="Page not found" onHome={() => navigate({ view: 'home' })}>
               There is nothing at this address. It may be mistyped, or the page may have moved.
             </ErrorView>
@@ -222,8 +252,8 @@ export default function Home() {
             />
           )}
         </main>
-        {/* The movement fills the screen: there is nothing to scroll down to. */}
-        {!movement && <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />}
+        {/* An exhibit fills the screen: there is nothing to scroll down to. */}
+        {!alone && <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />}
       </div>
     </FavoritesContext.Provider>
   );

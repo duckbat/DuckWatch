@@ -82,6 +82,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
               {link('Most tracked watches', { view: 'home' })}
               {link('Brands', { view: 'brands' })}
               {link('Favourites', { view: 'favorites' })}
+              {link('Museum', { view: 'museum' })}
             </Column>
             <Column title="About the prices">
               {menuLink('Marketplace sources', 'sources')}

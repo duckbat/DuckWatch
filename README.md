@@ -22,22 +22,32 @@ Market prices for 40,757 watch references, gathered from classifieds, forums, sh
 - **Variants**: prices for a whole reference or for a single dial, chosen from a list that shows the used and new price of each.
 - **Regions and currencies**: prices by seller location, from Europe to Japan, converted with ECB exchange rates.
 - **Favourites**: watches hang in picture frames; more than a row of them stack by brand and slide out when pointed at.
-- **Movement**: a 3D Rolex calibre 3235 that comes apart as the home page scrolls, with [a page of its own](#the-movement).
+- **Movement**: a 3D calibre 3235 that comes apart as the home page scrolls, with [a page of its own](#the-movement).
+- **Museum**: [movements and tourbillons](#the-museum) that run in 3D and come apart into every part.
 - **No accounts**: favourites, region, currency and recently viewed watches stay in the visitor's browser.
 
 ![DuckWatch watch page: market price, store price and price history of a Rolex Datejust 41](docs/watch.webp)
+
+### The museum
+
+`/museum` shows every exhibit running: the calibres 3235, 4130, 7135 and 8900, and three tourbillons. Each can be
+dragged to see it from other sides and swings back after five seconds. Press one to open a page of its own, where it comes
+apart like the movement does.
+
+![The museum page: three tourbillons side by side](docs/museum.webp)
 
 ### The movement
 
 `/movement` shows the calibre 3235 whole, apart or with every part laid out.
 
 - **Look closer**: drag to flip it, zoom in, or pick one of 77 kinds of part to see it alone and read what it does.
-- **Watch it run**: the hands show the visitor's local time, at real speed, eight times slower, or 60 or 600 times faster.
+- **Watch it run**: it starts eight times slower than the real one. At real speed the hands show the visitor's local time; it also
+  runs 60 or 600 times faster.
 - **See how it works**: show the energy flow from barrel to balance, move it as on a wrist, or switch to night to see the dial glow.
 
 It also works by touch and keyboard, and stands still at first for visitors who ask for less motion.
 
-![The movement page: a Rolex calibre 3235 taken apart, with its bridges, wheels, winding crown and rotor in a row](docs/movement.webp)
+![The movement page: a calibre 3235 taken apart, with its bridges, wheels, winding crown and rotor in a row](docs/movement.webp)
 
 ## How it works
 
@@ -132,7 +142,8 @@ lib/          catalog, collectors (one file per source), market archive, server 
 data/         the watch catalog, and which Rolex photos exist
 db/           Drizzle schema and migrations
 worker/       Worker entry: fetch + scheduled
-public/       logo, canvas, picture frames, paint, loader pictures and the 3D movement
+assets/       brand emblems, not shown on the site for now
+public/       logo, canvas, picture frames, paint, loader pictures, the 3D models
 scripts/      catalog import and the eBay key check
 tests/        Node tests with fixtures and an in-memory D1
 ```
