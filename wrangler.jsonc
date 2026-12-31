@@ -14,7 +14,7 @@
       "binding": "DB",
       "database_name": "duckwatch",
       // Replace with the id printed by `wrangler d1 create duckwatch` (see README.md).
-      "database_id": "00000000-0000-4000-8000-000000000000",
+      "database_id": "e441169d-eb29-45ee-9f21-c325523174d2",
       "migrations_dir": "db/migrations",
     },
   ],
