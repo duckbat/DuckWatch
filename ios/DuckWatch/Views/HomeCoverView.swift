@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HomeCoverView: View {
+    @Environment(AppModel.self) private var app
+
     var body: some View {
         ZStack(alignment: .top) {
             painting
@@ -28,8 +30,8 @@ struct HomeCoverView: View {
                     .accessibilityLabel("DuckWatch")
                     .padding(.top, 58)
 
-                NavigationLink {
-                    SearchView(focusOnAppear: true)
+                Button {
+                    app.openSearchTab()
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "magnifyingglass")

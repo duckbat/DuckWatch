@@ -65,8 +65,17 @@ struct SearchView: View {
             }
         }
         .onAppear {
-            fieldFocused = focusOnAppear
+            focusFieldIfNeeded()
         }
+        .onChange(of: app.focusSearchField) { _, wantsFocus in
+            if wantsFocus { focusFieldIfNeeded() }
+        }
+    }
+
+    private func focusFieldIfNeeded() {
+        guard focusOnAppear || app.focusSearchField else { return }
+        fieldFocused = true
+        app.focusSearchField = false
     }
 
     private var searchField: some View {
@@ -316,6 +325,7 @@ private struct SearchTextField: UIViewRepresentable {
         let field = ClearSearchField()
         field.borderStyle = .none
         field.backgroundColor = .clear
+        field.isOpaque = false
         field.textColor = UIColor(red: 31 / 255, green: 30 / 255, blue: 27 / 255, alpha: 1)
         field.tintColor = UIColor(red: 138 / 255, green: 98 / 255, blue: 0 / 255, alpha: 1)
         field.font = UIFont(name: "Inter-Regular", size: 16) ?? .systemFont(ofSize: 16, weight: .light)
@@ -386,13 +396,25 @@ private struct SearchTextField: UIViewRepresentable {
 }
 
 private final class ClearSearchField: UITextField {
+    override var backgroundColor: UIColor? {
+        get { .clear }
+        set { super.backgroundColor = .clear }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        backgroundColor = .clear
+        super.backgroundColor = .clear
+        isOpaque = false
         layer.backgroundColor = UIColor.clear.cgColor
-        subviews.forEach { subview in
+        clearBackgrounds(in: self)
+    }
+
+    private func clearBackgrounds(in view: UIView) {
+        for subview in view.subviews {
             subview.backgroundColor = .clear
+            subview.isOpaque = false
             subview.layer.backgroundColor = UIColor.clear.cgColor
+            clearBackgrounds(in: subview)
         }
     }
 }

@@ -6,10 +6,10 @@ enum AppTab: Hashable {
 
 struct RootTabView: View {
     @Environment(AppModel.self) private var app
-    @State private var tab: AppTab = .home
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var app = app
+        TabView(selection: $app.selectedTab) {
             NavigationStack {
                 HomeView()
                     .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
