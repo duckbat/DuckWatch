@@ -121,7 +121,7 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
                     if !reduceMotion {
                         overlay = DuckSwipeBackOverlay.cover(window)
                     }
-                    onBeganTabBack()
+                    withoutTabFade(in: window) { onBeganTabBack() }
                 } else {
                     mode = .none
                 }
@@ -159,12 +159,25 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
                     onEndedTabBack(true)
                     slide?.finish(commit: true, width: width, reduceMotion: reduceMotion)
                 } else {
-                    onEndedTabBack(false)
+                    if let window {
+                        withoutTabFade(in: window) { onEndedTabBack(false) }
+                    } else {
+                        onEndedTabBack(false)
+                    }
                     slide?.finish(commit: false, width: width, reduceMotion: reduceMotion)
                 }
             case .none:
                 overlay?.removeFromSuperview()
                 overlay = nil
+            }
+        }
+
+        /// The tab view cross-fades its pages even in a transaction without animations,
+        /// which would show the page being left behind itself.
+        private func withoutTabFade(in window: UIWindow, _ change: () -> Void) {
+            UIView.performWithoutAnimation {
+                change()
+                window.layoutIfNeeded()
             }
         }
 
