@@ -183,7 +183,7 @@ final class DuckSearchGlassView: UIView {
                 // The left edge leads and the right edge trails, which forms the neck before the close button.
                 // UIKit adds the two springs together, so each edge keeps its own, also when reversed halfway.
                 let leftOnly = CGRect(x: target.minX, y: 0, width: pill.target.maxX - target.minX, height: Self.button)
-                spring(0.34, bounce: 0.26) { self.pill.place(leftOnly) }
+                spring(0.34, bounce: 0.22) { self.pill.place(leftOnly) }
                 spring(0.46, bounce: 0) { self.pill.place(target) }
             } else {
                 spring(0.30, bounce: 0) { self.pill.place(target) } completion: {
