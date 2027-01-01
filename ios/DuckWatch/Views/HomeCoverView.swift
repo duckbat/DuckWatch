@@ -43,10 +43,7 @@ struct HomeCoverView: View {
                     .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
-                    .background(.white.opacity(0.45), in: Capsule())
-                    .overlay(Capsule().stroke(.white.opacity(0.7), lineWidth: 1))
-                    .shadow(color: DuckTheme.ink.opacity(0.28), radius: 14, y: 10)
-                    .background(.ultraThinMaterial, in: Capsule())
+                    .duckSearchGlass()
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)

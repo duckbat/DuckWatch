@@ -52,6 +52,13 @@ extension View {
         background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 
+    func duckSearchGlass() -> some View {
+        background(.white.opacity(0.45), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.7), lineWidth: 1))
+            .shadow(color: DuckTheme.ink.opacity(0.28), radius: 14, y: 10)
+            .background(.ultraThinMaterial, in: Capsule())
+    }
+
     func duckPaper(cornerRadius: CGFloat = 4) -> some View {
         background(DuckTheme.paper, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.3), radius: 4.5, y: 5)

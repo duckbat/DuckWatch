@@ -91,11 +91,12 @@ struct SearchView: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .background(Color(red: 245 / 255, green: 244 / 255, blue: 242 / 255), in: Capsule())
+        .padding(.horizontal, 20)
+        .frame(height: 48)
+        .duckSearchGlass()
         .padding(.horizontal, 16)
         .padding(.top, 8)
+        .padding(.bottom, 12)
     }
 
     private var idleList: some View {
