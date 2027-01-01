@@ -6,6 +6,8 @@ struct WatchCarouselView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var centeredID: String?
     @State private var placed = false
+    @State private var lastHapticWatchID: String?
+    @State private var hapticsReady = false
 
     private let cardWidth: CGFloat = 248
     private let canvasHeight: CGFloat = 292
@@ -46,14 +48,21 @@ struct WatchCarouselView: View {
                 .scrollClipDisabled()
                 .scrollPosition(id: $centeredID, anchor: .center)
                 .background {
-                    HorizontalScrollIdle {
-                        recenter(proxy: proxy)
-                    }
+                    HorizontalScrollIdle(
+                        onIdle: { recenter(proxy: proxy) },
+                        onOffset: { offset, inset, width in
+                            noteVisibleCenter(offset: offset, inset: inset, viewportWidth: width)
+                        }
+                    )
                 }
                 .opacity(placed || models.count < 2 ? 1 : 0)
                 .onAppear { placeInMiddle(proxy: proxy) }
+                .onChange(of: centeredID) { _, newID in
+                    noteCenteredSlot(newID)
+                }
                 .onChange(of: models.map(\.id).joined(separator: ",")) { _, _ in
                     placed = false
+                    hapticsReady = false
                     placeInMiddle(proxy: proxy)
                 }
             }
@@ -103,7 +112,35 @@ struct WatchCarouselView: View {
                 proxy.scrollTo(start, anchor: .center)
             }
             placed = true
+            lastHapticWatchID = models.first?.id
+            hapticsReady = true
         }
+    }
+
+    private func noteCenteredSlot(_ id: String?) {
+        guard let id, let item = loopItems.first(where: { $0.id == id }) else { return }
+        noteCenteredWatch(item.model.id)
+    }
+
+    private func noteVisibleCenter(offset: CGFloat, inset: CGFloat, viewportWidth: CGFloat) {
+        let items = loopItems
+        guard !items.isEmpty else { return }
+        let stride = cardWidth + spacing
+        let centerX = offset + viewportWidth / 2
+        let firstCenter = inset + cardWidth / 2
+        let raw = (centerX - firstCenter) / stride
+        let index = min(max(Int(raw.rounded()), 0), items.count - 1)
+        noteCenteredWatch(items[index].model.id)
+    }
+
+    private func noteCenteredWatch(_ watchID: String) {
+        if !placed || !hapticsReady {
+            lastHapticWatchID = watchID
+            return
+        }
+        guard watchID != lastHapticWatchID else { return }
+        lastHapticWatchID = watchID
+        DuckHaptics.select()
     }
 
     private func recenter(proxy: ScrollViewProxy) {
@@ -131,9 +168,10 @@ private struct CarouselLoopItem: Identifiable {
 /// Fires when the horizontal carousel stops, so a copy jump is never seen mid-scroll.
 private struct HorizontalScrollIdle: UIViewRepresentable {
     var onIdle: () -> Void
+    var onOffset: (CGFloat, CGFloat, CGFloat) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onIdle: onIdle)
+        Coordinator(onIdle: onIdle, onOffset: onOffset)
     }
 
     func makeUIView(context: Context) -> UIView {
@@ -146,19 +184,22 @@ private struct HorizontalScrollIdle: UIViewRepresentable {
 
     func updateUIView(_ uiView: UIView, context: Context) {
         context.coordinator.onIdle = onIdle
+        context.coordinator.onOffset = onOffset
         context.coordinator.attach(from: uiView)
     }
 
     final class Coordinator: NSObject {
         var onIdle: () -> Void
+        var onOffset: (CGFloat, CGFloat, CGFloat) -> Void
         private weak var scroll: UIScrollView?
         private var link: CADisplayLink?
         private var lastOffset: CGFloat = .nan
         private var stableTicks = 0
         private var wasMoving = false
 
-        init(onIdle: @escaping () -> Void) {
+        init(onIdle: @escaping () -> Void, onOffset: @escaping (CGFloat, CGFloat, CGFloat) -> Void) {
             self.onIdle = onIdle
+            self.onOffset = onOffset
         }
 
         func attach(from view: UIView) {
@@ -178,6 +219,9 @@ private struct HorizontalScrollIdle: UIViewRepresentable {
             guard let scroll else { return }
             let moving = scroll.isDragging || scroll.isDecelerating || scroll.isTracking
             let offset = scroll.contentOffset.x
+            if moving {
+                onOffset(offset, scroll.adjustedContentInset.left, scroll.bounds.width)
+            }
             if moving || lastOffset.isNaN || abs(offset - lastOffset) > 0.5 {
                 wasMoving = true
                 stableTicks = 0
