@@ -3,6 +3,7 @@ import SwiftUI
 struct MuseumLabelView: View {
     var model: WatchModel
     var small: Bool = false
+    var minHeight: CGFloat? = nil
 
     var body: some View {
         let split = WatchName.split(model)
@@ -35,19 +36,14 @@ struct MuseumLabelView: View {
                 Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")")
                     .font(DuckTheme.sans(11))
                     .foregroundStyle(DuckTheme.ink2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            } else if !small {
-                Text("See market price")
-                    .font(DuckTheme.sans(11, weight: .medium))
-                    .foregroundStyle(DuckTheme.ink)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
         }
         .padding(.horizontal, small ? 8 : 10)
         .padding(.top, small ? 6 : 8)
         .padding(.bottom, small ? 8 : 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
         .duckPaper()
     }
 
@@ -74,6 +70,7 @@ struct WatchCanvasView: View {
     var model: WatchModel
     var frame: ArtFrame? = nil
     var height: CGFloat
+    var frameBottomPad: CGFloat? = nil
 
     var body: some View {
         if let frame {
@@ -130,9 +127,8 @@ struct WatchCanvasView: View {
             .frame(width: w, height: h)
         }
         .aspectRatio(300 / 364, contentMode: .fit)
-        .frame(height: height)
-        .padding(.bottom, height * 0.12)
-        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, frameBottomPad ?? 16)
     }
 
     private func canvasClip(_ frame: ArtFrame) -> AnyShape {
@@ -149,19 +145,32 @@ struct WatchCardView: View {
     var compact: Bool = false
     var framed: Bool = false
     var frameIndex: Int = 0
+    var canvasHeight: CGFloat? = nil
+    var compactLabel: Bool = false
+    var labelGap: CGFloat? = nil
+    var showsFavorite: Bool = false
+    var equalHeight: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: framed ? 20 : 14) {
+        VStack(alignment: .center, spacing: labelGap ?? (framed ? 12 : 10)) {
             ZStack(alignment: .topTrailing) {
                 WatchCanvasView(
                     model: model,
                     frame: framed ? SiteArt.frame(at: frameIndex) : nil,
-                    height: framed ? (compact ? 220 : 282) : (compact ? 140 : 200)
+                    height: canvasHeight ?? (framed ? (compact ? 248 : 312) : (compact ? 140 : 200)),
+                    frameBottomPad: compactLabel ? 8 : nil
                 )
-                favoriteButton
-                    .padding(framed ? 18 : 8)
+                if showsFavorite {
+                    favoriteButton
+                        .padding(framed ? 10 : 8)
+                }
             }
-            MuseumLabelView(model: model, small: compact && !framed)
+            MuseumLabelView(
+                model: model,
+                small: compactLabel || (compact && !framed),
+                minHeight: equalHeight ? 118 : nil
+            )
+            .padding(.horizontal, framed ? 14 : 6)
         }
     }
 

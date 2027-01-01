@@ -19,12 +19,13 @@ struct FavoritesView: View {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {
                         ForEach(Array(watches.enumerated()), id: \.element.id) { index, model in
                             NavigationLink(value: model) {
-                                WatchCardView(model: model, framed: true, frameIndex: index)
+                                WatchCardView(model: model, framed: true, frameIndex: index, compactLabel: true, labelGap: 8)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 16)
                 }
             }
         }

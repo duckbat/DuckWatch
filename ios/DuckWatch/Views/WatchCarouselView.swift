@@ -11,8 +11,10 @@ struct WatchCarouselView: View {
     @State private var settleTarget = 0.0
     @State private var lastTick = Date()
 
-    private let cardWidth: CGFloat = 232
-    private let step: CGFloat = 1.17
+    private let cardWidth: CGFloat = 248
+    private let canvasHeight: CGFloat = 292
+    private let stageHeight: CGFloat = 520
+    private let step: CGFloat = 1.12
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: models.count < 2)) { timeline in
@@ -23,7 +25,7 @@ struct WatchCarouselView: View {
                         let d = distance(index: index, count: models.count)
                         let far = abs(d)
                         NavigationLink(value: model) {
-                            WatchCardView(model: model, framed: true, frameIndex: index)
+                            WatchCardView(model: model, framed: true, frameIndex: index, canvasHeight: canvasHeight)
                                 .frame(width: cardWidth)
                         }
                         .buttonStyle(.plain)
@@ -37,7 +39,7 @@ struct WatchCarouselView: View {
                         .allowsHitTesting(far < 1.6)
                     }
                 }
-                .frame(width: width, height: 540)
+                .frame(width: width, height: stageHeight)
                 .contentShape(Rectangle())
                 .background {
                     HorizontalCarouselPan(
@@ -46,13 +48,13 @@ struct WatchCarouselView: View {
                     )
                 }
             }
-            .frame(height: 540)
+            .frame(height: stageHeight)
             .onChange(of: timeline.date) { _, now in
                 tick(now)
             }
         }
-        .frame(height: 560)
-        .padding(.bottom, 8)
+        .frame(height: stageHeight)
+        .padding(.bottom, 28)
     }
 
     private func handleDrag(_ translation: CGFloat) {

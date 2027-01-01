@@ -56,9 +56,10 @@ struct HomeView: View {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 28) {
                         ForEach(Array(more.enumerated()), id: \.element.id) { index, model in
                             NavigationLink(value: model) {
-                                WatchCardView(model: model)
+                                WatchCardView(model: model, equalHeight: true)
                             }
                             .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, alignment: .top)
                             .onAppear {
                                 if model.id == more.last?.id {
                                     Task { await loadMore() }
@@ -74,10 +75,11 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, 88)
             .frame(maxWidth: .infinity)
         }
         .duckPageScreen()
+        .safeAreaPadding(.bottom, 24)
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .task(id: "\(app.currency)-\(app.regions.joined())-\(app.recentIDs.joined())-\(app.apiBaseURL)") {
