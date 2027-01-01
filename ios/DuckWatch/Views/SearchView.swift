@@ -452,16 +452,30 @@ struct DuckSearchChrome: View {
     private func glass(edges: EdgeInsets) -> some View {
         let button = DuckChrome.buttonSize
         if #available(iOS 26, *) {
-            GlassEffectContainer(spacing: Self.blendDistance) {
-                ZStack(alignment: .trailing) {
-                    Color.clear
-                        .frame(height: button)
-                        .glassEffect(.regular.interactive(), in: Capsule())
-                        .padding(edges)
-                        .opacity(reduceMotion && !stretched ? 0 : 1)
-                    Color.clear
-                        .frame(width: button, height: button)
-                        .glassEffect(.regular.interactive(), in: Circle())
+            let pill = Color.clear
+                .frame(height: button)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .padding(edges)
+            let circle = Color.clear
+                .frame(width: button, height: button)
+                .glassEffect(.regular.interactive(), in: Circle())
+            if reduceMotion {
+                // Glass in a container ignores opacity, and glass faded from outside flashes bright as it returns.
+                GlassEffectContainer(spacing: Self.blendDistance) {
+                    ZStack(alignment: .trailing) {
+                        if stretched {
+                            pill.glassEffectTransition(.materialize)
+                        }
+                        circle
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            } else {
+                GlassEffectContainer(spacing: Self.blendDistance) {
+                    ZStack(alignment: .trailing) {
+                        pill
+                        circle
+                    }
                 }
             }
         } else {
