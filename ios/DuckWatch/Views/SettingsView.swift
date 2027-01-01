@@ -18,7 +18,7 @@ struct SettingsView: View {
                     NavigationLink {
                         CurrencyPickerView()
                     } label: {
-                        SettingsRow(icon: "coloncurrencysign", title: "Currency", value: app.currency)
+                        SettingsRow(icon: "banknote", title: "Currency", value: app.currency)
                     }
                     .buttonStyle(.plain)
                     settingsDivider
@@ -219,7 +219,7 @@ struct SettingsRow: View {
                 switch logo {
                 case .symbol:
                     Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: 20, weight: .light))
                         .foregroundStyle(DuckTheme.accentText)
                         .frame(width: 30, height: 30)
                 case .linkedIn:
