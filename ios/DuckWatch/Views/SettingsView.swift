@@ -5,6 +5,8 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var apiDraft = ""
     @State private var sourcesOpen = false
+    @State private var pricesOpen = false
+    @State private var privacyOpen = false
 
     var body: some View {
         ScrollView {
@@ -37,7 +39,7 @@ struct SettingsView: View {
                         SettingsRow(
                             icon: "storefront",
                             title: "Marketplace sources",
-                            chevron: sourcesOpen ? "chevron.down" : "chevron.forward"
+                            disclosure: .plus(open: sourcesOpen)
                         )
                     }
                     .buttonStyle(.plain)
@@ -46,19 +48,35 @@ struct SettingsView: View {
                         sourcesList
                     }
                     settingsDivider
-                    NavigationLink {
-                        AboutPricesView()
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { pricesOpen.toggle() }
                     } label: {
-                        SettingsRow(icon: "chart.line.uptrend.xyaxis", title: "How prices work")
+                        SettingsRow(
+                            icon: "chart.line.uptrend.xyaxis",
+                            title: "How prices work",
+                            disclosure: .plus(open: pricesOpen)
+                        )
                     }
                     .buttonStyle(.plain)
+                    if pricesOpen {
+                        settingsDivider
+                        pricesExplanation
+                    }
                     settingsDivider
-                    NavigationLink {
-                        PrivacyView()
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { privacyOpen.toggle() }
                     } label: {
-                        SettingsRow(icon: "hand.raised", title: "Privacy")
+                        SettingsRow(
+                            icon: "hand.raised",
+                            title: "Privacy",
+                            disclosure: .plus(open: privacyOpen)
+                        )
                     }
                     .buttonStyle(.plain)
+                    if privacyOpen {
+                        settingsDivider
+                        privacyExplanation
+                    }
                 }
 
                 settingsSection("Follow") {
@@ -142,6 +160,33 @@ struct SettingsView: View {
         .onAppear { apiDraft = app.apiBaseURL }
     }
 
+    private var pricesExplanation: some View {
+        explanationText([
+            "Each watch page collects listings from classifieds, sale forums, eBay, shops and auction houses, about once a day. The market price is the median of listings that name this reference, in the selected currency and region.",
+            "The iPhone app uses the same public DuckWatch APIs as the website. Cross-post matching is simpler here than on the website, so a price can differ by a little until that logic is shared.",
+            "Catalog metadata comes from Timepiecepedia (CC0). DuckWatch is not affiliated with any watch brand.",
+        ])
+    }
+
+    private var privacyExplanation: some View {
+        explanationText([
+            "Favourites, region, currency, recent searches and recently viewed watches stay on this iPhone. There is no account.",
+            "The app asks the DuckWatch API for catalog data, photos and market prices.",
+        ])
+    }
+
+    private func explanationText(_ paragraphs: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(paragraphs, id: \.self) { paragraph in
+                Text(paragraph)
+                    .font(DuckTheme.sans(13))
+                    .foregroundStyle(DuckTheme.ink2)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
     private var sourcesList: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Each watch page shows which sources answered. Asking prices, store prices and reported sales are kept apart; estimates and open bids are never counted as sales.")
@@ -207,12 +252,17 @@ enum SettingsLogo {
     case phosphorCurrency
 }
 
+enum SettingsDisclosure {
+    case arrow
+    case plus(open: Bool)
+}
+
 struct SettingsRow: View {
     var icon: String
     var title: String
     var value: String? = nil
     var logo: SettingsLogo = .symbol
-    var chevron: String = "chevron.forward"
+    var disclosure: SettingsDisclosure = .arrow
 
     var body: some View {
         HStack(spacing: 12) {
@@ -254,13 +304,26 @@ struct SettingsRow: View {
                     .foregroundStyle(DuckTheme.ink2)
                     .lineLimit(1)
             }
-            Image(systemName: chevron)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(DuckTheme.muted)
+            disclosureIcon
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 48)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var disclosureIcon: some View {
+        switch disclosure {
+        case .arrow:
+            Image(systemName: "chevron.forward")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(DuckTheme.muted)
+        case .plus(let open):
+            Image(systemName: "plus")
+                .font(.system(size: 15, weight: .light))
+                .foregroundStyle(DuckTheme.muted)
+                .rotationEffect(.degrees(open ? 45 : 0))
+        }
     }
 }
 
@@ -355,31 +418,6 @@ struct RegionPickerView: View {
         .scrollContentBackground(.hidden)
         .duckPageScreen()
         .navigationTitle("Region")
-    }
-}
-
-struct AboutPricesView: View {
-    var body: some View {
-        List {
-            Text("Each watch page collects listings from classifieds, sale forums, eBay, shops and auction houses, about once a day. The market price is the median of listings that name this reference, in the selected currency and region.")
-            Text("The iPhone app uses the same public DuckWatch APIs as the website. Cross-post matching is simpler here than on the website, so a price can differ by a little until that logic is shared.")
-            Text("Catalog metadata comes from Timepiecepedia (CC0). DuckWatch is not affiliated with any watch brand.")
-        }
-        .scrollContentBackground(.hidden)
-        .duckPageScreen()
-        .navigationTitle("How prices work")
-    }
-}
-
-struct PrivacyView: View {
-    var body: some View {
-        List {
-            Text("Favourites, region, currency, recent searches and recently viewed watches stay on this iPhone. There is no account.")
-            Text("The app asks the DuckWatch API for catalog data, photos and market prices.")
-        }
-        .scrollContentBackground(.hidden)
-        .duckPageScreen()
-        .navigationTitle("Privacy")
     }
 }
 
