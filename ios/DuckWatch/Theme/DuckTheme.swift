@@ -71,6 +71,15 @@ extension View {
     func duckPageScreen() -> some View {
         background(DuckTheme.page.ignoresSafeArea())
     }
+
+    @ViewBuilder
+    func duckHideScrollEdge() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectHidden()
+        } else {
+            self
+        }
+    }
 }
 
 func money(_ value: Double?, currency: String) -> String {

@@ -183,6 +183,8 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .background(DuckTheme.page)
+        .duckHideScrollEdge()
         .font(DuckTheme.sans(15))
     }
 
@@ -259,6 +261,8 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .background(DuckTheme.page)
+        .duckHideScrollEdge()
     }
 
     private func runSearch() {
