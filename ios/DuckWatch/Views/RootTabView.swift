@@ -93,33 +93,19 @@ struct RootTabView: View {
             )
         }
         .environment(\.duckSafeAreaTop, safeAreaTop)
-        .overlay {
-            if showsSearchChrome && app.searchPresented && app.searchQuery.isEmpty {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .padding(.bottom, 88)
-                    .onTapGesture { closeSearch() }
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .top) {
-            if showsSearchChrome {
-                DuckSearchChrome(
-                    query: $app.searchQuery,
-                    isPresented: $app.searchPresented,
-                    focused: $searchFocused,
-                    onSubmit: { app.searchSubmitCount += 1 },
-                    onCancel: {
-                        DuckHaptics.tap()
-                        closeSearch()
-                    }
-                )
-                .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
-                .padding(.horizontal, DuckChrome.buttonTrailing)
-                .ignoresSafeArea(edges: .top)
-                .id("duck-search-chrome")
-            }
+        .background {
+            DuckSearchChrome(
+                query: $app.searchQuery,
+                isPresented: $app.searchPresented,
+                focused: $searchFocused,
+                visible: showsSearchChrome,
+                reduceMotion: reduceMotion,
+                onSubmit: { app.searchSubmitCount += 1 },
+                onCancel: {
+                    DuckHaptics.tap()
+                    closeSearch()
+                }
+            )
         }
         .background(DismissSearchKeyboard(isActive: showsSearchChrome && searchFocused))
         .onChange(of: searchFocused) { _, focused in
@@ -137,6 +123,7 @@ struct RootTabView: View {
             app.handingSearchToTab = true
             // A watch left open on Search would hide the field that is being typed in.
             searchPath = NavigationPath()
+            app.parkedSearch = nil
             app.selectedTab = .search
             DispatchQueue.main.async { keepSearchFocus() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
@@ -153,15 +140,25 @@ struct RootTabView: View {
                     tabBackStack.removeFirst()
                 }
             }
-            if tab == .home || tab == .favorites || tab == .settings {
+            if tab == .search {
+                app.restoreParkedSearch()
+            } else if searchPath.isEmpty {
                 closeSearch()
+            } else {
+                app.parkSearch()
             }
         }
         .onChange(of: homePath.count) { _, count in
             if count > 0 { closeSearch() }
         }
         .onChange(of: searchPath.count) { _, count in
-            if count > 0 { closeSearch() }
+            guard count > 0 else { return }
+            // Going back returns to the same results. Without words there are none, so the field just closes.
+            if app.hasSearchText {
+                searchFocused = false
+            } else {
+                closeSearch()
+            }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: app.favoriteIDs)
         .sensoryFeedback(.selection, trigger: app.currency)

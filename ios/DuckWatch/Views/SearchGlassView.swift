@@ -21,7 +21,7 @@ final class DuckSearchGlassView: UIView {
     /// Under `restGap`, so the open field and close button rest apart, but close enough that a held close button,
     /// which grows by 8 pt on each side, reaches the field with a neck.
     private static let blendDistance: CGFloat = 10
-    private static let textLeading: CGFloat = 42
+    private static let textLeading: CGFloat = 40
     private static let placeholder = "Brand, model or reference"
 
     private let stage: UIVisualEffectView
@@ -56,6 +56,8 @@ final class DuckSearchGlassView: UIView {
 
     private func build() {
         let ink = UIColor(DuckTheme.ink)
+        // The magnifier and the cross come out equally wide and equally heavy.
+        let magnifier = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
         let symbol = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         addSubview(stage)
         circle.add(to: stage.contentView)
@@ -68,7 +70,7 @@ final class DuckSearchGlassView: UIView {
         pill.contentView.addSubview(clip)
 
         for icon in [pillIcon, circleIcon] {
-            icon.image = UIImage(systemName: "magnifyingglass", withConfiguration: symbol)
+            icon.image = UIImage(systemName: "magnifyingglass", withConfiguration: magnifier)
             icon.tintColor = ink
             icon.contentMode = .center
         }
@@ -98,8 +100,6 @@ final class DuckSearchGlassView: UIView {
             guard let self else { return }
             isOpen ? onClose() : onOpen()
         }, for: .touchUpInside)
-
-
 
         for view in [pillIcon, words, field, clearButton, openButton] { clip.addSubview(view) }
         for view in [circleIcon, cross, circleButton] { circle.contentView.addSubview(view) }
@@ -151,6 +151,17 @@ final class DuckSearchGlassView: UIView {
         isOpen = open
         drawWords()
         settle()
+    }
+
+    /// For a picture of the bar on a page that is fading out.
+    func copyLook(of other: DuckSearchGlassView) {
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        frame = other.frame
+        reduceMotion = other.reduceMotion
+        field.text = other.field.text
+        layoutIfNeeded()
+        appear(open: other.isOpen)
     }
 
     func move(open: Bool) {

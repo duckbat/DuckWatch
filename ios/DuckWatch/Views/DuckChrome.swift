@@ -150,16 +150,6 @@ struct DuckSafeAreaReader: UIViewRepresentable {
     }
 }
 
-struct DuckLogoMark: View {
-    var body: some View {
-        Image("Logo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: DuckChrome.logoSize, height: DuckChrome.logoSize)
-            .accessibilityLabel("DuckWatch")
-    }
-}
-
 struct DuckPageTitle: View {
     var title: String
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
