@@ -137,6 +137,7 @@ struct RootTabView: View {
             app.handingSearchToTab = true
             // A watch left open on Search would hide the field that is being typed in.
             searchPath = NavigationPath()
+            app.parkedSearch = nil
             app.selectedTab = .search
             DispatchQueue.main.async { keepSearchFocus() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
@@ -153,15 +154,25 @@ struct RootTabView: View {
                     tabBackStack.removeFirst()
                 }
             }
-            if tab == .home || tab == .favorites || tab == .settings {
+            if tab == .search {
+                app.restoreParkedSearch()
+            } else if searchPath.isEmpty {
                 closeSearch()
+            } else {
+                app.parkSearch()
             }
         }
         .onChange(of: homePath.count) { _, count in
             if count > 0 { closeSearch() }
         }
         .onChange(of: searchPath.count) { _, count in
-            if count > 0 { closeSearch() }
+            guard count > 0 else { return }
+            // Going back returns to the same results. Without words there are none, so the field just closes.
+            if app.hasSearchText {
+                searchFocused = false
+            } else {
+                closeSearch()
+            }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: app.favoriteIDs)
         .sensoryFeedback(.selection, trigger: app.currency)

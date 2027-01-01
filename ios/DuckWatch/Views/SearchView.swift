@@ -58,11 +58,19 @@ struct SearchView: View {
             )
         }
         .onChange(of: app.searchQuery) { _, value in
+            if app.parkedSearch != nil { return }
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 clearResults()
                 resetFiltersQuietly()
             }
             Task { await loadSuggestions(value) }
+        }
+        .onChange(of: app.parkedSearch) { parked, current in
+            // Typing on Home starts a new search. Coming back to Search puts the parked words in the field again.
+            if current == nil, app.searchQuery != parked {
+                clearResults()
+                resetFiltersQuietly()
+            }
         }
         .onChange(of: app.searchSubmitCount) { _, _ in
             runSearch()
@@ -75,7 +83,7 @@ struct SearchView: View {
                 // The duck waits one turn so its fade is not swallowed.
                 DispatchQueue.main.async { markHidden = app.searchPresented }
             }
-            if !presented && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !presented && app.parkedSearch == nil && !app.hasSearchText {
                 clearResults()
             }
         }
@@ -83,8 +91,9 @@ struct SearchView: View {
             if suppressFilterSearch { return }
             if !submitted.isEmpty || filters.isActive { runSearch() }
         }
-        .onChange(of: app.currency) { _, _ in
-            if !submitted.isEmpty { runSearch() }
+        .onChange(of: [app.currency] + app.regions) { _, _ in
+            // Not `runSearch`, because the field is empty while the search is parked.
+            if !submitted.isEmpty { Task { await loadResults(page: 1, append: false) } }
         }
         .task {
             if brands.isEmpty {
@@ -680,6 +689,8 @@ private struct DuckSearchTextField: UIViewRepresentable {
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.accessibilityIdentifier = "DuckSearchField"
         field.accessibilityLabel = "Search field"
+        // Going back to an open search makes a new field, and that must not bring up the keyboard.
+        context.coordinator.wantsFocus = wantsFocus
         return field
     }
 
