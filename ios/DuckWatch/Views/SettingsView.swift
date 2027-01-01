@@ -219,10 +219,9 @@ struct SettingsRow: View {
                 switch logo {
                 case .symbol:
                     Image(systemName: icon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(DuckTheme.accentText)
                         .frame(width: 30, height: 30)
-                        .background(DuckTheme.accentText, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 case .linkedIn:
                     LinkedInMark()
                         .fill(SettingsBrand.linkedIn, style: FillStyle(eoFill: false))

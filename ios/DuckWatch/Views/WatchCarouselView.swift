@@ -17,7 +17,7 @@ struct WatchCarouselView: View {
     private let step: CGFloat = 1.12
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: models.count < 2)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: models.count < 2 || (!dragging && !settling))) { timeline in
             GeometryReader { geo in
                 let width = geo.size.width
                 ZStack {
@@ -95,11 +95,7 @@ struct WatchCarouselView: View {
                 place = settleTarget
                 settling = false
             }
-            return
         }
-        guard !reduceMotion else { return }
-        // Cards drift from left to right, so the row itself travels rightward.
-        place -= dt * 0.18
     }
 
     private func distance(index: Int, count: Int) -> Double {
@@ -158,6 +154,12 @@ private struct HorizontalCarouselPan: UIViewRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             false
         }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            guard let pan = gestureRecognizer as? HorizontalPanGestureRecognizer, let carousel = pan.carouselView else { return false }
+            let point = touch.location(in: carousel)
+            return carousel.bounds.insetBy(dx: -12, dy: -12).contains(point)
+        }
     }
 
     final class InstallerView: UIView {
@@ -177,21 +179,22 @@ private struct HorizontalCarouselPan: UIViewRepresentable {
 
         func install() {
             guard let coordinator else { return }
-            var host = superview
-            while let current = host, current.bounds.width + 1 < bounds.width {
-                host = current.superview
+            // Background views sit beside the cards, so attach to the page scroll view.
+            guard let host = enclosingScrollView() ?? superview else { return }
+            if self.host === host, pan != nil {
+                pan?.carouselView = self
+                return
             }
-            guard let host else { return }
-            if self.host === host, pan != nil { return }
             if let pan, let old = self.host {
                 old.removeGestureRecognizer(pan)
             }
             let pan = HorizontalPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.handle(_:)))
             pan.delegate = coordinator
+            pan.carouselView = self
             pan.maximumNumberOfTouches = 1
             pan.cancelsTouchesInView = true
             host.addGestureRecognizer(pan)
-            if let scroll = host.enclosingScrollView() {
+            if let scroll = host as? UIScrollView ?? host.enclosingScrollView() {
                 scroll.panGestureRecognizer.require(toFail: pan)
             }
             self.pan = pan
@@ -201,6 +204,7 @@ private struct HorizontalCarouselPan: UIViewRepresentable {
 }
 
 private final class HorizontalPanGestureRecognizer: UIPanGestureRecognizer {
+    weak var carouselView: UIView?
     private var start: CGPoint?
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
