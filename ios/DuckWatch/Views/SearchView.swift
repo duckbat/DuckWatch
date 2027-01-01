@@ -8,7 +8,7 @@ struct SearchView: View {
     @State private var results: [WatchModel] = []
     @State private var brands: [BrandFacet] = []
     @State private var filters = SearchFilterState()
-    @State private var available = SearchFilters(dials: [], materials: [])
+    @State private var facets = SearchFacets()
     @State private var total = 0
     @State private var page = 1
     @State private var pages = 1
@@ -48,7 +48,13 @@ struct SearchView: View {
         }
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .sheet(isPresented: $showFilters) {
-            FilterSheet(dials: available.dials, materials: available.materials, currency: app.currency, filters: $filters)
+            FilterSheet(
+                facets: facets,
+                total: error == nil ? total : nil,
+                loading: loading,
+                currency: app.currency,
+                filters: $filters
+            )
         }
         .onChange(of: app.searchQuery) { _, value in
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -248,7 +254,7 @@ struct SearchView: View {
         List {
             searchBrandRow
             HStack(alignment: .center, spacing: 12) {
-                Text("\(total) watches")
+                Text(total == 1 ? "1 watch" : "\(total) watches")
                     .foregroundStyle(DuckTheme.ink2)
                 Spacer(minLength: 8)
                 DuckGlassChip(
@@ -336,10 +342,8 @@ struct SearchView: View {
         do {
             let response = try await app.client.search(
                 q: submitted,
-                dial: filters.appliedDial,
-                material: filters.appliedMaterial,
-                min: filters.appliedMin,
-                max: filters.appliedMax,
+                filters: filters.query,
+                counts: !append,
                 page: page,
                 limit: 24,
                 currency: app.currency,
@@ -350,7 +354,7 @@ struct SearchView: View {
             total = response.total ?? results.count
             self.page = response.page ?? page
             pages = response.pages ?? 1
-            available = response.filters ?? available
+            if !append { facets = response.availableFacets }
         } catch {
             guard generation == loadGeneration else { return }
             self.error = error.localizedDescription

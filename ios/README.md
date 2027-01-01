@@ -15,7 +15,7 @@ This folder was written on Linux, so the project still needs an Xcode build and 
 ## Screens
 
 - **Home**: most tracked watches, recently viewed, search field
-- **Search**: query, suggestions, results, brands and models, filters for dial, material and price
+- **Search**: query, suggestions, results, brands and models, filters for brand, model line, case size, dial, material and price
 - **Watch**: photo, market price, store price, variants, history, listings
 - **Favourites**: saved on the device
 - **Settings**: currency, region, marketplace sources, how prices work, privacy, LinkedIn, GitHub, and the catalog credit
