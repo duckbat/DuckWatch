@@ -30,13 +30,13 @@ struct FavoritesView: View {
     @ViewBuilder
     private func favoritesBody(minHeight: CGFloat) -> some View {
         if app.favoriteIDs.isEmpty {
-            DuckStatusView(kind: .love, title: "No favourites yet", detail: "Save a watch from its card or page. Favourites stay on this iPhone.")
+            DuckStatusView(kind: .love, title: "No favourites yet")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
         } else if loading && watches.isEmpty {
             ProgressView("Loading favourites…")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
         } else if let error, watches.isEmpty {
-            DuckStatusView(kind: .offline, title: "Could not load favourites", detail: error)
+            DuckStatusView(kind: .offline, title: "Could not load favourites")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
         } else {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {

@@ -118,28 +118,11 @@ struct WatchDetailView: View {
             .padding(16)
         }
         .duckPageScreen()
-        .navigationTitle(current.brand)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(current.brand).font(.caption).foregroundStyle(DuckTheme.ink2)
-                    Text("Ref. \(current.reference)").font(.headline)
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                DuckGlassIconButton(
-                    systemName: app.isFavorite(current.id) ? "heart.fill" : "heart",
-                    label: app.isFavorite(current.id) ? "Remove favourite" : "Add favourite",
-                    symbolSize: 18,
-                    circleSize: 45,
-                    touchSize: 45
-                ) {
-                    app.toggleFavorite(current.id)
-                }
-            }
-            .duckHideSharedBackground()
-        }
+        .duckPageHeader(
+            title: current.brand,
+            subtitle: "Ref. \(current.reference)",
+            favoriteID: current.id
+        )
         .sheet(isPresented: $showSpecs) {
             specsSheet
         }

@@ -370,9 +370,7 @@ struct CurrencyPickerView: View {
             .padding(.bottom, 28)
         }
         .duckPageScreen()
-        .navigationTitle("Currency")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(.visible, for: .navigationBar)
+        .duckPageHeader(title: "Currency", largeTitle: true)
     }
 
     private func currencyName(_ code: String) -> String {
@@ -402,9 +400,7 @@ struct RegionPickerView: View {
             .padding(.bottom, 28)
         }
         .duckPageScreen()
-        .navigationTitle("Region")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(.visible, for: .navigationBar)
+        .duckPageHeader(title: "Region", largeTitle: true)
     }
 
     private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {

@@ -35,6 +35,7 @@
 		B1A10000000000000000000A /* WatchCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001B /* WatchCarouselView.swift */; };
 		C1A100000000000000000003 /* DuckChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A100000000000000000013 /* DuckChrome.swift */; };
 		D1B100000000000000000002 /* SwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B100000000000000000001 /* SwipeBack.swift */; };
+		D1B100000000000000000004 /* DuckNavBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B100000000000000000003 /* DuckNavBar.swift */; };
 		B1A100000000000000000006 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000016 /* Inter-Regular.ttf */; };
 		B1A100000000000000000007 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000017 /* Inter-Medium.ttf */; };
 		B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000018 /* Inter-SemiBold.ttf */; };
@@ -73,6 +74,7 @@
 		B1A10000000000000000001B /* WatchCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarouselView.swift; sourceTree = "<group>"; };
 		C1A100000000000000000013 /* DuckChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckChrome.swift; sourceTree = "<group>"; };
 		D1B100000000000000000001 /* SwipeBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeBack.swift; sourceTree = "<group>"; };
+		D1B100000000000000000003 /* DuckNavBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckNavBar.swift; sourceTree = "<group>"; };
 		B1A100000000000000000016 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "Fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000017 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "Fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000018 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "Fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -189,6 +191,7 @@
 				3CA7F6B171A8020E8698A6C9 /* HomeView.swift */,
 				B1A100000000000000000013 /* HomeCoverView.swift */,
 				C1A100000000000000000013 /* DuckChrome.swift */,
+				D1B100000000000000000003 /* DuckNavBar.swift */,
 				B1A10000000000000000001B /* WatchCarouselView.swift */,
 				C1A100000000000000000011 /* SettingsView.swift */,
 				C1A100000000000000000012 /* CatalogBrowseViews.swift */,
@@ -304,6 +307,7 @@
 				B1A100000000000000000002 /* SiteArt.swift in Sources */,
 				B1A100000000000000000003 /* HomeCoverView.swift in Sources */,
 				C1A100000000000000000003 /* DuckChrome.swift in Sources */,
+				D1B100000000000000000004 /* DuckNavBar.swift in Sources */,
 				B1A10000000000000000000A /* WatchCarouselView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

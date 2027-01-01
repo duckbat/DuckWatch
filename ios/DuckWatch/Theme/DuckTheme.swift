@@ -69,8 +69,6 @@ extension View {
     func duckGlassCircle() -> some View {
         if #available(iOS 26, *) {
             glassEffect(.regular.interactive(), in: Circle())
-                .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
         } else {
             background(.ultraThinMaterial, in: Circle())
                 .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
@@ -82,8 +80,6 @@ extension View {
     func duckGlassCapsule() -> some View {
         if #available(iOS 26, *) {
             glassEffect(.regular.interactive(), in: Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
         } else {
             background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
@@ -131,7 +127,6 @@ struct DuckStatusView: View {
 
     var kind: Kind
     var title: String
-    var detail: String?
     var retry: (() -> Void)?
 
     private let duckWidth: CGFloat = 148
@@ -146,12 +141,6 @@ struct DuckStatusView: View {
                 .font(DuckTheme.sans(17, weight: .semibold))
                 .foregroundStyle(DuckTheme.ink)
                 .multilineTextAlignment(.center)
-            if let detail, !detail.isEmpty {
-                Text(detail)
-                    .font(DuckTheme.sans(14))
-                    .foregroundStyle(DuckTheme.ink2)
-                    .multilineTextAlignment(.center)
-            }
             if let retry {
                 DuckGlassTextButton(title: "Try again", action: retry)
             }

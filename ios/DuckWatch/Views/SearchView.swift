@@ -275,7 +275,7 @@ struct SearchView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(DuckTheme.page)
             } else if let error {
-                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                DuckStatusView(kind: .offline, title: "Could not load watches")
                     .frame(minHeight: 320)
                     .listRowBackground(DuckTheme.page)
                     .listRowSeparator(.hidden)

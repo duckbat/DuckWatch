@@ -513,29 +513,30 @@ private struct FilterOptionList: View {
     }
 
     var body: some View {
-        list
+        VStack(spacing: 0) {
+            if isNamed {
+                TextField("Find \(group == .brand ? "a brand" : "a model line")", text: $search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(DuckTheme.sans(15))
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 40)
+                    .background(DuckTheme.surface, in: Capsule())
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            list
+        }
+        .duckPageScreen()
+        .duckFloatingBar(edge: .bottom) { SelectedFiltersBar(filters: $filters, currency: currency) }
+        .duckPageHeader(title: group.title)
+    }
+
+    private var list: some View {
+        rows
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
-            .duckPageScreen()
-            .duckFloatingBar(edge: .bottom) { SelectedFiltersBar(filters: $filters, currency: currency) }
-            .navigationTitle(group.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-    }
-
-    @ViewBuilder
-    private var list: some View {
-        if isNamed {
-            rows.searchable(
-                text: $search,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Find \(group == .brand ? "a brand" : "a model line")"
-            )
-            .duckKeepsBackInSearch()
-        } else {
-            rows
-        }
     }
 
     private var rows: some View {
