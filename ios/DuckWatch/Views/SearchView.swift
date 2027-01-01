@@ -134,11 +134,16 @@ struct SearchView: View {
                         .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16))
 
                         ForEach(app.recentSearches, id: \.self) { item in
-                            Button(item) {
+                            Button {
                                 query = item
                                 runSearch()
+                            } label: {
+                                HStack(spacing: 10) {
+                                    phosphorIcon(isBrandSearch(item) ? "PhosphorTag" : "PhosphorWatch")
+                                    Text(item)
+                                        .foregroundStyle(DuckTheme.ink)
+                                }
                             }
-                            .foregroundStyle(DuckTheme.ink)
                             .listRowBackground(DuckTheme.page)
                         }
                     }
@@ -178,7 +183,8 @@ struct SearchView: View {
 
     private func brandRow(_ brand: BrandFacet) -> some View {
         NavigationLink(value: brand) {
-            HStack {
+            HStack(spacing: 10) {
+                phosphorIcon("PhosphorTag")
                 Text(brand.brand)
                     .foregroundStyle(DuckTheme.ink)
                 Spacer()
@@ -187,6 +193,20 @@ struct SearchView: View {
             }
         }
         .listRowBackground(DuckTheme.page)
+    }
+
+    private func phosphorIcon(_ name: String) -> some View {
+        Image(name)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .foregroundStyle(DuckTheme.accentText)
+            .frame(width: 18, height: 18)
+    }
+
+    private func isBrandSearch(_ item: String) -> Bool {
+        let names = (brands.isEmpty ? app.brands : brands).map(\.brand)
+        return names.contains { $0.caseInsensitiveCompare(item) == .orderedSame }
     }
 
     private static let popularBrandNames = [

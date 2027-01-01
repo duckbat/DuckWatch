@@ -18,7 +18,7 @@ struct SettingsView: View {
                     NavigationLink {
                         CurrencyPickerView()
                     } label: {
-                        SettingsRow(icon: "banknote", title: "Currency", value: app.currency)
+                        SettingsRow(icon: "banknote", title: "Currency", value: app.currency, logo: .phosphorCurrency)
                     }
                     .buttonStyle(.plain)
                     settingsDivider
@@ -204,6 +204,7 @@ enum SettingsLogo {
     case symbol
     case linkedIn
     case gitHub
+    case phosphorCurrency
 }
 
 struct SettingsRow: View {
@@ -230,6 +231,14 @@ struct SettingsRow: View {
                 case .gitHub:
                     GitHubMark()
                         .fill(SettingsBrand.gitHub, style: FillStyle(eoFill: false))
+                        .frame(width: 22, height: 22)
+                        .frame(width: 30, height: 30)
+                case .phosphorCurrency:
+                    Image(PhosphorCurrency.assetName(for: value ?? "EUR"))
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(DuckTheme.accentText)
                         .frame(width: 22, height: 22)
                         .frame(width: 30, height: 30)
                 }
@@ -377,6 +386,21 @@ struct PrivacyView: View {
 private enum SettingsBrand {
     static let linkedIn = Color(red: 10 / 255, green: 102 / 255, blue: 194 / 255)
     static let gitHub = Color(red: 24 / 255, green: 23 / 255, blue: 23 / 255)
+}
+
+private enum PhosphorCurrency {
+    static func assetName(for code: String) -> String {
+        switch code.uppercased() {
+        case "EUR": return "PhosphorCurrencyEur"
+        case "GBP": return "PhosphorCurrencyGbp"
+        case "JPY": return "PhosphorCurrencyJpy"
+        case "CNY": return "PhosphorCurrencyCny"
+        case "INR": return "PhosphorCurrencyInr"
+        case "KRW": return "PhosphorCurrencyKrw"
+        case "USD": return "PhosphorCurrencyDollar"
+        default: return "PhosphorMoney"
+        }
+    }
 }
 
 private struct LinkedInMark: Shape {
