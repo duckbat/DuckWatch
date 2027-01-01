@@ -114,11 +114,13 @@ struct SearchView: View {
 
         return List {
             if query.trimmingCharacters(in: .whitespaces).count >= 2 {
-                Section("Suggestions") {
+                Section {
                     ForEach(suggestions) { model in
                         WatchRowLink(model: model)
                             .listRowBackground(DuckTheme.page)
                     }
+                } header: {
+                    searchSectionHeader("Suggestions")
                 }
             } else {
                 if !app.recentSearches.isEmpty {
@@ -153,7 +155,7 @@ struct SearchView: View {
                         }
                     }
                 }
-                Section("Popular searches") {
+                Section {
                     ForEach(DuckTheme.popularSearches, id: \.self) { item in
                         Button {
                             query = item
@@ -170,14 +172,18 @@ struct SearchView: View {
                         }
                         .listRowBackground(DuckTheme.page)
                     }
+                } header: {
+                    searchSectionHeader("Popular searches")
                 }
-                Section("Brands and models") {
+                Section {
                     ForEach(popularBrands) { brand in
                         brandRow(brand)
                     }
                     ForEach(allBrands.filter { brand in !popularBrands.contains(where: { $0.id == brand.id }) }) { brand in
                         brandRow(brand)
                     }
+                } header: {
+                    searchSectionHeader("Brands and models")
                 }
             }
         }
@@ -186,6 +192,19 @@ struct SearchView: View {
         .background(DuckTheme.page)
         .duckHideScrollEdge()
         .font(DuckTheme.sans(15))
+    }
+
+    private func searchSectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(DuckTheme.sans(13, weight: .semibold))
+            .foregroundStyle(DuckTheme.muted)
+            .textCase(nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(DuckTheme.page)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(DuckTheme.page)
     }
 
     private func brandRow(_ brand: BrandFacet) -> some View {
