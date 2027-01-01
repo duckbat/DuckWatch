@@ -22,6 +22,7 @@ import type { BrandFacet, LoadState } from '../components/state/types';
 import ErrorView from '../components/ui/error-view';
 import { cn } from '../components/ui/styles';
 import WatchDetail from '../components/watch-page/watch-detail';
+import MobileChrome from '../components/mobile/chrome';
 
 const PREFS_KEY = 'duckwatch:prefs';
 const RECENT_KEY = 'duckwatch:recent-watches';
@@ -194,6 +195,7 @@ export default function Home() {
           onNavigate={navigate}
         />
         <main
+          data-phone-main={alone ? undefined : ''}
           className={cn(
             'w-full flex-1',
             !alone && 'mx-auto max-w-[1280px] px-8 pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-[18px] max-[760px]:pb-12',
@@ -253,6 +255,18 @@ export default function Home() {
           )}
         </main>
         <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />
+        {ready && (
+          <MobileChrome
+            route={route}
+            exhibit={alone}
+            searching={searching}
+            menuOpen={!!menu}
+            favorites={favorites.ids.length}
+            onNavigate={navigate}
+            onSearch={() => setSearching(true)}
+            onMenu={() => setMenu({ pane: null })}
+          />
+        )}
       </div>
     </FavoritesContext.Provider>
   );

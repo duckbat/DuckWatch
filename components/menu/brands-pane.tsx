@@ -36,7 +36,7 @@ export function BrandsPane({ brands, onBrand }: { brands: BrandFacet[]; onBrand:
   );
   return (
     <>
-      <label className={s.search}>
+      <label className={s.search} data-menu-search="">
         <Search size={15} aria-hidden />
         <input
           className={s.input}

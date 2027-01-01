@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { cn, overlay as s } from './styles';
 
 type Props = {
@@ -24,9 +24,14 @@ export async function closeOverlay({ current: dialog }: RefObject<HTMLDialogElem
 }
 
 /** Sits where the header's Menu button is: its two lines cross into an X, and part again on closing. */
-export function CloseButton({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
+export function CloseButton({
+  label,
+  onClick,
+  className,
+  ...props
+}: { label: string; onClick: () => void; className?: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" className={cn(s.close, className)} aria-label={label} onClick={onClick}>
+    <button type="button" className={cn(s.close, className)} aria-label={label} {...props} onClick={onClick}>
       <span className={s.cross} aria-hidden>
         <span className={cn(s.line, s.lineDown)} />
         <span className={cn(s.line, s.lineUp)} />
