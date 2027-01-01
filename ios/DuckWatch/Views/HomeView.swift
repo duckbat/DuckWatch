@@ -35,7 +35,7 @@ struct HomeView: View {
                 HStack(alignment: .firstTextBaseline) {
                     sectionHead(popularTitle)
                     Spacer()
-                    NavigationLink("View all brands") { BrandListView(brands: app.brands) }
+                    NavigationLink("View all") { PopularListView() }
                         .font(DuckTheme.sans(13, weight: .medium))
                         .foregroundStyle(DuckTheme.ink)
                 }

@@ -21,15 +21,6 @@ struct SearchView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             searchField
-            HStack {
-                Spacer()
-                Button("Clear") { clearEverything() }
-                    .font(DuckTheme.sans(15, weight: .medium))
-                    .foregroundStyle(DuckTheme.accentText)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
 
             if submitted.isEmpty && !filters.isActive {
                 idleList
@@ -113,23 +104,10 @@ struct SearchView: View {
     }
 
     private var idleList: some View {
-        List {
-            Section {
-                NavigationLink {
-                    BrandListView(brands: brands.isEmpty ? app.brands : brands)
-                } label: {
-                    HStack {
-                        Text("Brands and models")
-                            .font(DuckTheme.sans(16, weight: .medium))
-                            .foregroundStyle(DuckTheme.ink)
-                        Spacer()
-                        Text("\(brands.isEmpty ? app.brands.count : brands.count)")
-                            .foregroundStyle(DuckTheme.muted)
-                    }
-                }
-                .listRowBackground(DuckTheme.page)
-            }
+        let allBrands = brands.isEmpty ? app.brands : brands
+        let popularBrands = Self.popularBrandNames.compactMap { name in allBrands.first { $0.brand == name } }
 
+        return List {
             if query.trimmingCharacters(in: .whitespaces).count >= 2 {
                 Section("Suggestions") {
                     ForEach(suggestions) { model in
@@ -139,7 +117,22 @@ struct SearchView: View {
                 }
             } else {
                 if !app.recentSearches.isEmpty {
-                    Section("Recent searches") {
+                    Section {
+                        HStack(alignment: .center) {
+                            Text("Recently searched")
+                                .font(DuckTheme.sans(13, weight: .semibold))
+                                .foregroundStyle(DuckTheme.muted)
+                            Spacer(minLength: 16)
+                            Button("Clear") { app.clearRecentSearches() }
+                                .font(DuckTheme.sans(12, weight: .regular))
+                                .foregroundStyle(DuckTheme.accentText)
+                                .padding(.leading, 20)
+                                .padding(.vertical, 10)
+                        }
+                        .listRowBackground(DuckTheme.page)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16))
+
                         ForEach(app.recentSearches, id: \.self) { item in
                             Button(item) {
                                 query = item
@@ -168,12 +161,38 @@ struct SearchView: View {
                         .listRowBackground(DuckTheme.page)
                     }
                 }
+                Section("Brands and models") {
+                    ForEach(popularBrands) { brand in
+                        brandRow(brand)
+                    }
+                    ForEach(allBrands.filter { brand in !popularBrands.contains(where: { $0.id == brand.id }) }) { brand in
+                        brandRow(brand)
+                    }
+                }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .font(DuckTheme.sans(15))
     }
+
+    private func brandRow(_ brand: BrandFacet) -> some View {
+        NavigationLink(value: brand) {
+            HStack {
+                Text(brand.brand)
+                    .foregroundStyle(DuckTheme.ink)
+                Spacer()
+                Text("\(brand.count)")
+                    .foregroundStyle(DuckTheme.muted)
+            }
+        }
+        .listRowBackground(DuckTheme.page)
+    }
+
+    private static let popularBrandNames = [
+        "Rolex", "Omega", "Tudor", "Cartier", "Patek Philippe", "Audemars Piguet",
+        "Seiko", "Grand Seiko", "TAG Heuer", "Breitling", "IWC", "Longines",
+    ]
 
     private var resultsList: some View {
         List {
@@ -221,20 +240,6 @@ struct SearchView: View {
         submitted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         app.rememberSearch(submitted)
         Task { await loadResults(page: 1, append: false) }
-    }
-
-    private func clearEverything() {
-        query = ""
-        submitted = ""
-        suggestions = []
-        results = []
-        filters = SearchFilterState()
-        total = 0
-        page = 1
-        pages = 1
-        error = nil
-        app.clearRecentSearches()
-        fieldFocused = false
     }
 
     @MainActor

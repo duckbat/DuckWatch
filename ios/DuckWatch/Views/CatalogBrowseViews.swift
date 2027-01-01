@@ -190,21 +190,51 @@ struct BrandFamilyView: View {
 struct PopularListView: View {
     @Environment(AppModel.self) private var app
     @State private var items: [WatchModel] = []
+    @State private var loading = true
+    @State private var error: String?
 
     var body: some View {
-        List(items) { model in
-            WatchRowLink(model: model)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .duckPageScreen()
-        .navigationTitle("Popular watches")
-        .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
-        .task {
-            items = (try? await app.client.popular(limit: 24, currency: app.currency, regions: app.regions)) ?? []
-            if items.isEmpty {
-                items = (try? await app.client.models(ids: HomeView.starterIDs, currency: app.currency, regions: app.regions)) ?? []
+        Group {
+            if loading && items.isEmpty {
+                ProgressView("Loading watches…")
+            } else if let error, items.isEmpty {
+                ContentUnavailableView("Could not load watches", systemImage: "wifi.slash", description: Text(error))
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 28) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, model in
+                            NavigationLink(value: model) {
+                                WatchCardView(model: model, framed: true, frameIndex: index)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
             }
         }
+        .duckPageScreen()
+        .navigationTitle("Popular watches")
+        .navigationBarTitleDisplayMode(.large)
+        .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
+        .task(id: "\(app.currency)-\(app.regions.joined())-\(app.apiBaseURL)") {
+            await load()
+        }
+    }
+
+    @MainActor
+    private func load() async {
+        loading = true
+        error = nil
+        do {
+            items = try await app.client.popular(limit: 16, currency: app.currency, regions: app.regions)
+            if items.isEmpty {
+                items = try await app.client.models(ids: HomeView.starterIDs, currency: app.currency, regions: app.regions)
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
+        loading = false
     }
 }

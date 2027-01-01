@@ -1,18 +1,21 @@
 import SwiftUI
+import UIKit
 
 struct WatchCarouselView: View {
     var models: [WatchModel]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var place = 0.0
     @State private var dragging = false
+    @State private var settling = false
     @State private var dragStart = 0.0
+    @State private var settleTarget = 0.0
     @State private var lastTick = Date()
 
     private let cardWidth: CGFloat = 232
     private let step: CGFloat = 1.17
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || dragging || models.count < 2)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: models.count < 2)) { timeline in
             GeometryReader { geo in
                 let width = geo.size.width
                 ZStack {
@@ -36,7 +39,12 @@ struct WatchCarouselView: View {
                 }
                 .frame(width: width, height: 540)
                 .contentShape(Rectangle())
-                .gesture(drag)
+                .background {
+                    HorizontalCarouselPan(
+                        onChanged: handleDrag,
+                        onEnded: finishDrag
+                    )
+                }
             }
             .frame(height: 540)
             .onChange(of: timeline.date) { _, now in
@@ -47,27 +55,47 @@ struct WatchCarouselView: View {
         .padding(.bottom, 8)
     }
 
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 6)
-            .onChanged { value in
-                if !dragging {
-                    dragging = true
-                    dragStart = place
-                }
-                place = dragStart - Double(value.translation.width / (cardWidth * step))
-            }
-            .onEnded { value in
-                let thrown = Double(-value.predictedEndTranslation.width + value.translation.width) / Double(cardWidth * step) * 0.22
-                place = (place + max(-3, min(3, thrown))).rounded()
-                dragging = false
-                lastTick = Date()
-            }
+    private func handleDrag(_ translation: CGFloat) {
+        if !dragging {
+            dragging = true
+            settling = false
+            dragStart = place
+        }
+        place = dragStart - Double(translation / (cardWidth * step))
+    }
+
+    private func finishDrag(_ translation: CGFloat, _ velocity: CGFloat) {
+        if !dragging {
+            handleDrag(translation)
+        }
+        let cardsPerSecond = Double(-velocity / (cardWidth * step))
+        let thrown = max(-3, min(3, cardsPerSecond * 0.22))
+        settleTarget = (place + thrown).rounded()
+        dragging = false
+        lastTick = Date()
+        if reduceMotion {
+            place = settleTarget
+            settling = false
+        } else {
+            settling = true
+        }
     }
 
     private func tick(_ now: Date) {
         defer { lastTick = now }
-        guard !reduceMotion, !dragging, models.count > 1 else { return }
+        guard models.count > 1 else { return }
         let dt = min(0.05, now.timeIntervalSince(lastTick))
+        if dragging { return }
+        if settling {
+            let delta = settleTarget - place
+            place += delta * (1 - exp(-dt * 10))
+            if abs(delta) < 0.002 {
+                place = settleTarget
+                settling = false
+            }
+            return
+        }
+        guard !reduceMotion else { return }
         // Cards drift from left to right, so the row itself travels rightward.
         place -= dt * 0.18
     }
@@ -77,5 +105,132 @@ struct WatchCarouselView: View {
         let raw = Double(index) - place
         let wrapped = raw - Double(count) * (raw / Double(count)).rounded()
         return wrapped
+    }
+}
+
+/// Claims a sideways pan before the page scroll, and leaves taps for the watch links.
+private struct HorizontalCarouselPan: UIViewRepresentable {
+    var onChanged: (CGFloat) -> Void
+    var onEnded: (CGFloat, CGFloat) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onChanged: onChanged, onEnded: onEnded)
+    }
+
+    func makeUIView(context: Context) -> InstallerView {
+        let view = InstallerView()
+        view.coordinator = context.coordinator
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: InstallerView, context: Context) {
+        context.coordinator.onChanged = onChanged
+        context.coordinator.onEnded = onEnded
+        uiView.coordinator = context.coordinator
+        uiView.install()
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var onChanged: (CGFloat) -> Void
+        var onEnded: (CGFloat, CGFloat) -> Void
+
+        init(onChanged: @escaping (CGFloat) -> Void, onEnded: @escaping (CGFloat, CGFloat) -> Void) {
+            self.onChanged = onChanged
+            self.onEnded = onEnded
+        }
+
+        @objc func handle(_ pan: UIPanGestureRecognizer) {
+            let translation = pan.translation(in: pan.view).x
+            switch pan.state {
+            case .began, .changed:
+                onChanged(translation)
+            case .ended, .cancelled:
+                onEnded(translation, pan.velocity(in: pan.view).x)
+            default:
+                break
+            }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            false
+        }
+    }
+
+    final class InstallerView: UIView {
+        weak var coordinator: Coordinator?
+        private weak var host: UIView?
+        private var pan: HorizontalPanGestureRecognizer?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            install()
+        }
+
+        override func didMoveToSuperview() {
+            super.didMoveToSuperview()
+            install()
+        }
+
+        func install() {
+            guard let coordinator else { return }
+            var host = superview
+            while let current = host, current.bounds.width + 1 < bounds.width {
+                host = current.superview
+            }
+            guard let host else { return }
+            if self.host === host, pan != nil { return }
+            if let pan, let old = self.host {
+                old.removeGestureRecognizer(pan)
+            }
+            let pan = HorizontalPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.handle(_:)))
+            pan.delegate = coordinator
+            pan.maximumNumberOfTouches = 1
+            pan.cancelsTouchesInView = true
+            host.addGestureRecognizer(pan)
+            if let scroll = host.enclosingScrollView() {
+                scroll.panGestureRecognizer.require(toFail: pan)
+            }
+            self.pan = pan
+            self.host = host
+        }
+    }
+}
+
+private final class HorizontalPanGestureRecognizer: UIPanGestureRecognizer {
+    private var start: CGPoint?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        start = touches.first?.location(in: view)
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        guard state == .possible, let start, let touch = touches.first else { return }
+        let now = touch.location(in: view)
+        let dx = abs(now.x - start.x)
+        let dy = abs(now.y - start.y)
+        if dx + dy < 8 { return }
+        if dy > dx {
+            state = .failed
+        }
+    }
+
+    override func reset() {
+        start = nil
+        super.reset()
+    }
+}
+
+private extension UIView {
+    func enclosingScrollView() -> UIScrollView? {
+        var current: UIView? = self
+        while let view = current {
+            if let scroll = view as? UIScrollView { return scroll }
+            current = view.superview
+        }
+        return nil
     }
 }

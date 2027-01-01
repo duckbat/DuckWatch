@@ -112,6 +112,11 @@ struct SettingsView: View {
                     .font(DuckTheme.sans(13))
                     .foregroundStyle(DuckTheme.ink2)
                     .padding(.horizontal, 20)
+
+                Text("Made by Khai, with love and sleepless nights.")
+                    .font(DuckTheme.sans(12))
+                    .foregroundStyle(DuckTheme.muted)
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 28)
             }
         }
