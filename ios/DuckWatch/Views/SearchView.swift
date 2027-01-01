@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SearchView: View {
     var focusOnAppear: Bool = false
@@ -16,7 +17,7 @@ struct SearchView: View {
     @State private var showFilters = false
     @State private var loading = false
     @State private var error: String?
-    @FocusState private var fieldFocused: Bool
+    @State private var fieldFocused = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -73,14 +74,8 @@ struct SearchView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16, weight: .light))
                 .foregroundStyle(DuckTheme.muted)
-            TextField("Brand, model or reference", text: $query)
-                .font(DuckTheme.sans(16, weight: .light))
-                .foregroundStyle(DuckTheme.ink)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($fieldFocused)
-                .submitLabel(.search)
-                .onSubmit { runSearch() }
+            SearchTextField(text: $query, isFocused: $fieldFocused, onSubmit: runSearch)
+                .frame(maxWidth: .infinity)
             if !query.isEmpty {
                 Button {
                     query = ""
@@ -304,5 +299,77 @@ struct SearchView: View {
             self.error = error.localizedDescription
         }
         loading = false
+    }
+}
+
+private struct SearchTextField: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    var onSubmit: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.borderStyle = .none
+        field.backgroundColor = .clear
+        field.textColor = UIColor(red: 31 / 255, green: 30 / 255, blue: 27 / 255, alpha: 1)
+        field.tintColor = UIColor(red: 138 / 255, green: 98 / 255, blue: 0 / 255, alpha: 1)
+        field.font = UIFont(name: "Inter-Regular", size: 16) ?? .systemFont(ofSize: 16, weight: .light)
+        field.attributedPlaceholder = NSAttributedString(
+            string: "Brand, model or reference",
+            attributes: [
+                .foregroundColor: UIColor(red: 143 / 255, green: 140 / 255, blue: 133 / 255, alpha: 1),
+                .font: field.font as Any,
+            ]
+        )
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.returnKeyType = .search
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        field.backgroundColor = .clear
+        if field.text != text {
+            field.text = text
+        }
+        if isFocused, !field.isFirstResponder {
+            DispatchQueue.main.async { field.becomeFirstResponder() }
+        } else if !isFocused, field.isFirstResponder {
+            DispatchQueue.main.async { field.resignFirstResponder() }
+        }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: SearchTextField
+
+        init(_ parent: SearchTextField) {
+            self.parent = parent
+        }
+
+        @objc func changed(_ field: UITextField) {
+            parent.text = field.text ?? ""
+        }
+
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            parent.isFocused = true
+        }
+
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            parent.isFocused = false
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            parent.onSubmit()
+            return true
+        }
     }
 }

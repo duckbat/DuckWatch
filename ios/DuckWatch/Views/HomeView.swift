@@ -2,11 +2,6 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppModel.self) private var app
-    @State private var popular: [WatchModel] = []
-    @State private var recent: [WatchModel] = []
-    @State private var more: [WatchModel] = []
-    @State private var morePage = 1
-    @State private var morePages = 1
     @State private var loadingMore = false
     @State private var error: String?
     @State private var loading = true
@@ -16,11 +11,11 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 28) {
                 HomeCoverView()
 
-                if !recent.isEmpty {
+                if !app.homeRecent.isEmpty {
                     sectionHead("Recently viewed")
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 14) {
-                            ForEach(recent) { model in
+                            ForEach(app.homeRecent) { model in
                                 NavigationLink(value: model) {
                                     WatchCardView(model: model, compact: true, equalHeight: true)
                                         .frame(width: 124)
@@ -41,27 +36,27 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 16)
 
-                if loading && popular.isEmpty {
+                if loading && app.homePopular.isEmpty {
                     ProgressView("Loading watches…")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 40)
-                } else if let error, popular.isEmpty {
+                } else if let error, app.homePopular.isEmpty {
                     ContentUnavailableView("Could not load watches", systemImage: "wifi.slash", description: Text(error))
                 } else {
                     WatchCarouselView(models: carousel)
                 }
 
-                if !more.isEmpty {
+                if !app.homeMore.isEmpty {
                     sectionHead("More watches")
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 28) {
-                        ForEach(Array(more.enumerated()), id: \.element.id) { index, model in
+                        ForEach(Array(app.homeMore.enumerated()), id: \.element.id) { index, model in
                             NavigationLink(value: model) {
                                 WatchCardView(model: model, equalHeight: true)
                             }
                             .buttonStyle(.plain)
                             .frame(maxWidth: .infinity, alignment: .top)
                             .onAppear {
-                                if model.id == more.last?.id {
+                                if model.id == app.homeMore.last?.id {
                                     Task { await loadMore() }
                                 }
                             }
@@ -82,19 +77,26 @@ struct HomeView: View {
         .safeAreaPadding(.bottom, 24)
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: "\(app.currency)-\(app.regions.joined())-\(app.recentIDs.joined())-\(app.apiBaseURL)") {
-            await load()
+        .task(id: scopeKey) {
+            await load(force: false)
         }
-        .refreshable { await load() }
+        .task(id: app.recentIDs.joined(separator: ",")) {
+            await refreshRecent()
+        }
+        .refreshable { await load(force: true) }
+    }
+
+    private var scopeKey: String {
+        "\(app.currency)-\(app.regions.joined(separator: ","))-\(app.apiBaseURL)"
     }
 
     private var popularTitle: String {
-        popular.count >= 12 ? "Most tracked watches" : "Popular references"
+        app.homePopular.count >= 12 ? "Most tracked watches" : "Popular references"
     }
 
     private var carousel: [WatchModel] {
-        if popular.count >= 12 { return Array(popular.prefix(12)) }
-        return popular
+        if app.homePopular.count >= 12 { return Array(app.homePopular.prefix(12)) }
+        return app.homePopular
     }
 
     private func sectionHead(_ title: String) -> some View {
@@ -104,16 +106,20 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func load() async {
+    private func load(force: Bool) async {
+        let recentKey = app.recentIDs.joined(separator: ",")
+        let scopeChanged = app.homeScope != scopeKey
+        let recentChanged = app.homeRecentKey != recentKey
+        if !force && !scopeChanged && !app.homePopular.isEmpty {
+            if recentChanged { await refreshRecent() }
+            return
+        }
         loading = true
         error = nil
-        more = []
-        morePage = 1
-        morePages = 1
         do {
             async let tracked = app.client.popular(limit: 12, currency: app.currency, regions: app.regions)
             async let viewed = app.client.models(ids: app.recentIDs, currency: app.currency, regions: app.regions)
-            popular = try await tracked
+            var popular = try await tracked
             if popular.count < 12 {
                 let missing = HomeView.starterIDs.filter { id in !popular.contains { $0.id == id } }
                 let extra = try await app.client.models(ids: missing, currency: app.currency, regions: app.regions)
@@ -122,7 +128,10 @@ struct HomeView: View {
             }
             let fetched = try await viewed
             let byID = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
-            recent = app.recentIDs.compactMap { byID[$0] }
+            app.homePopular = popular
+            app.homeRecent = app.recentIDs.compactMap { byID[$0] }
+            app.homeScope = scopeKey
+            app.homeRecentKey = recentKey
             await loadMore(reset: true)
         } catch {
             self.error = error.localizedDescription
@@ -130,12 +139,25 @@ struct HomeView: View {
         loading = false
     }
 
+    private func refreshRecent() async {
+        let recentKey = app.recentIDs.joined(separator: ",")
+        guard app.homeRecentKey != recentKey else { return }
+        do {
+            let fetched = try await app.client.models(ids: app.recentIDs, currency: app.currency, regions: app.regions)
+            let byID = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
+            app.homeRecent = app.recentIDs.compactMap { byID[$0] }
+            app.homeRecentKey = recentKey
+        } catch {
+            if app.homeRecent.isEmpty { self.error = error.localizedDescription }
+        }
+    }
+
     @MainActor
     private func loadMore(reset: Bool = false) async {
         if loadingMore { return }
-        if !reset && morePage >= morePages { return }
+        if !reset && app.homeMorePage >= app.homeMorePages { return }
         loadingMore = true
-        let page = reset ? 1 : morePage + 1
+        let page = reset ? 1 : app.homeMorePage + 1
         do {
             let response = try await app.client.search(
                 page: page,
@@ -143,13 +165,13 @@ struct HomeView: View {
                 currency: app.currency,
                 regions: app.regions
             )
-            let shown = Set(popular.map(\.id) + recent.map(\.id) + (reset ? [] : more.map(\.id)))
+            let shown = Set(app.homePopular.map(\.id) + app.homeRecent.map(\.id) + (reset ? [] : app.homeMore.map(\.id)))
             let fresh = response.items.filter { !shown.contains($0.id) }
-            more = reset ? fresh : more + fresh
-            morePage = response.page ?? page
-            morePages = response.pages ?? page
+            app.homeMore = reset ? fresh : app.homeMore + fresh
+            app.homeMorePage = response.page ?? page
+            app.homeMorePages = response.pages ?? page
         } catch {
-            if more.isEmpty { self.error = error.localizedDescription }
+            if app.homeMore.isEmpty { self.error = error.localizedDescription }
         }
         loadingMore = false
     }

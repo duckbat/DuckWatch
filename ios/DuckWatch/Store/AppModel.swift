@@ -11,6 +11,13 @@ final class AppModel {
     var fx: FXRates?
     var brands: [BrandFacet] = []
     var apiBaseURL: String = APIConfig.baseURL.absoluteString
+    var homePopular: [WatchModel] = []
+    var homeRecent: [WatchModel] = []
+    var homeMore: [WatchModel] = []
+    var homeMorePage = 1
+    var homeMorePages = 1
+    var homeScope = ""
+    var homeRecentKey = ""
 
     var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }
 
