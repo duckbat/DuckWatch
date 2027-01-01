@@ -500,8 +500,8 @@ struct DuckSearchChrome: View {
                 .padding(.leading, Self.textLeading)
                 .padding(.trailing, Self.textLeading)
                 .opacity(isPresented ? 1 : 0)
-                // The caret waits until the pill has reached it.
-                .animation(isPresented ? .easeOut(duration: 0.12).delay(0.14) : nil, value: isPresented)
+                // The caret stands still, so it waits for the placeholder to stop moving past it.
+                .animation(isPresented ? .easeOut(duration: 0.12).delay(fieldDelay) : nil, value: isPresented)
             Button {
                 DuckHaptics.tap()
                 query = ""
@@ -524,6 +524,11 @@ struct DuckSearchChrome: View {
         }
         .allowsHitTesting(isPresented)
         .accessibilityHidden(!isPresented)
+    }
+
+    private var fieldDelay: Double {
+        // Opening with words already in the field has no placeholder to wait for.
+        reduceMotion || !query.isEmpty ? 0.14 : 0.38
     }
 
     private var trailingButton: some View {
