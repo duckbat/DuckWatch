@@ -19,15 +19,19 @@ final class AppModel {
     var homeScope = ""
     var homeRecentKey = ""
     var selectedTab: AppTab = .home
-    var focusSearchField = false
+    var searchQuery = ""
+    var searchPresented = false
+    /// Set while Home hands the open field to Search, so returning later still closes it.
+    var handingSearchToTab = false
+    var searchSubmitCount = 0
 
     var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }
 
     var favoriteCount: Int { favoriteIDs.count }
 
-    func openSearchTab() {
-        selectedTab = .search
-        focusSearchField = true
+    func closeSearchChrome() {
+        searchQuery = ""
+        searchPresented = false
     }
 
     func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }

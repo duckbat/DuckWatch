@@ -133,23 +133,13 @@ struct DuckStatusView: View {
     var title: String
     var detail: String?
 
+    private let duckWidth: CGFloat = 148
+    private let duckHeight: CGFloat = 136
+    private let markSize: CGFloat = 28
+
     var body: some View {
         VStack(spacing: 14) {
-            ZStack(alignment: .top) {
-                Image(kind == .love ? "DuckLove" : "DuckSad")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 148, height: 136)
-                if kind == .offline {
-                    Image(systemName: "wifi.slash")
-                        .font(.system(size: 28, weight: .semibold))
-                        .foregroundStyle(
-                            DuckTheme.duckGrey.shadow(.inner(color: .black.opacity(0.55), radius: 1.1, y: 1))
-                        )
-                        .offset(y: -22)
-                        .accessibilityHidden(true)
-                }
-            }
+            duckMark
             .padding(.top, 8)
             Text(title)
                 .font(DuckTheme.sans(17, weight: .semibold))
@@ -164,6 +154,31 @@ struct DuckStatusView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 28)
+    }
+
+    /// Head peak on DuckSad.png is right of centre. Sit the mark on that point, 4pt above the head.
+    private var duckMark: some View {
+        let headX = duckWidth * (365.5 / 624)
+        let headY = duckHeight * (3 / 577)
+        let clearance: CGFloat = 4
+        return ZStack(alignment: .topLeading) {
+            Image(kind == .love ? "DuckLove" : "DuckSad")
+                .resizable()
+                .scaledToFit()
+                .frame(width: duckWidth, height: duckHeight)
+            if kind == .offline {
+                Image(systemName: "wifi.slash")
+                    .font(.system(size: markSize, weight: .semibold))
+                    .foregroundStyle(
+                        DuckTheme.duckGrey.shadow(.inner(color: .black.opacity(0.55), radius: 1.1, y: 1))
+                    )
+                    .frame(width: markSize, height: markSize)
+                    .position(x: headX, y: headY - clearance - markSize / 2)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: duckWidth, height: duckHeight)
+        .padding(.top, kind == .offline ? markSize : 0)
     }
 }
 

@@ -4,6 +4,8 @@ struct MuseumLabelView: View {
     var model: WatchModel
     var small: Bool = false
     var minHeight: CGFloat? = nil
+    /// Cards show brand, title and reference. The watch page keeps the full label.
+    var card: Bool = false
 
     var body: some View {
         let split = WatchName.split(model)
@@ -20,19 +22,19 @@ struct MuseumLabelView: View {
                 .foregroundStyle(DuckTheme.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-            if !small, !split.detail.isEmpty {
+            if !card, !small, !split.detail.isEmpty {
                 Text(split.detail.replacingOccurrences(of: " · ", with: ", "))
                     .font(DuckTheme.sans(12))
                     .foregroundStyle(DuckTheme.ink)
                     .lineLimit(1)
             }
-            Text(referenceLine)
+            Text(card ? "Ref. \(model.reference)" : referenceLine)
                 .font(DuckTheme.sans(11))
                 .foregroundStyle(DuckTheme.ink2)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
-            if let market = model.market {
+            if !card, let market = model.market {
                 Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")")
                     .font(DuckTheme.sans(11))
                     .foregroundStyle(DuckTheme.ink2)
@@ -168,7 +170,8 @@ struct WatchCardView: View {
             MuseumLabelView(
                 model: model,
                 small: compactLabel || (compact && !framed),
-                minHeight: equalHeight ? ((compactLabel || (compact && !framed)) ? 96 : 118) : nil
+                minHeight: equalHeight ? ((compactLabel || (compact && !framed)) ? 68 : 78) : nil,
+                card: true
             )
             .padding(.horizontal, framed ? 14 : 6)
         }

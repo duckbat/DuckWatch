@@ -131,9 +131,9 @@ struct WatchDetailView: View {
                 DuckGlassIconButton(
                     systemName: app.isFavorite(current.id) ? "heart.fill" : "heart",
                     label: app.isFavorite(current.id) ? "Remove favourite" : "Add favourite",
-                    symbolSize: 15,
-                    circleSize: 36,
-                    touchSize: 44
+                    symbolSize: 18,
+                    circleSize: 45,
+                    touchSize: 45
                 ) {
                     app.toggleFavorite(current.id)
                 }

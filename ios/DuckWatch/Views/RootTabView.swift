@@ -7,11 +7,15 @@ enum AppTab: Hashable {
 struct RootTabView: View {
     @Environment(AppModel.self) private var app
     @State private var safeAreaTop: CGFloat = 59
+    @State private var homePath = NavigationPath()
+    @State private var searchPath = NavigationPath()
+    @FocusState private var searchFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.selectedTab) {
-            NavigationStack {
+            NavigationStack(path: $homePath) {
                 HomeView()
                     .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
                     .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
@@ -23,7 +27,7 @@ struct RootTabView: View {
             .tabItem { Label("Home", systemImage: "house") }
             .tag(AppTab.home)
 
-            NavigationStack {
+            NavigationStack(path: $searchPath) {
                 SearchView()
                     .navigationBarTitleDisplayMode(.inline)
             }
@@ -50,6 +54,86 @@ struct RootTabView: View {
         .background(DuckTheme.page.ignoresSafeArea())
         .background(DuckSafeAreaReader(top: $safeAreaTop))
         .environment(\.duckSafeAreaTop, safeAreaTop)
+        .overlay {
+            if showsSearchChrome && app.searchPresented && app.searchQuery.isEmpty {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .padding(.bottom, 88)
+                    .onTapGesture { closeSearch() }
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .top) {
+            if showsSearchChrome {
+                DuckSearchChrome(
+                    query: $app.searchQuery,
+                    isPresented: $app.searchPresented,
+                    focused: $searchFocused,
+                    onSubmit: { app.searchSubmitCount += 1 },
+                    onCancel: closeSearch
+                )
+                .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
+                .padding(.horizontal, DuckChrome.buttonTrailing)
+                .ignoresSafeArea(edges: .top)
+                .id("duck-search-chrome")
+            }
+        }
+        .background(DismissSearchKeyboard(isActive: showsSearchChrome && searchFocused))
+        .onChange(of: app.searchPresented) { _, presented in
+            searchFocused = presented
+        }
+        .onChange(of: searchFocused) { _, focused in
+            if !focused && app.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                app.searchPresented = false
+            }
+        }
+        .onChange(of: app.searchQuery) { _, value in
+            // First character, paste, or dictation moves the same field onto Search.
+            guard app.selectedTab == .home, !value.isEmpty else { return }
+            app.handingSearchToTab = true
+            app.selectedTab = .search
+            app.searchPresented = true
+            searchFocused = true
+            DuckSearchFieldStore.focus()
+            DispatchQueue.main.async {
+                searchFocused = true
+                DuckSearchFieldStore.focus()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                DuckSearchFieldStore.focus()
+                app.handingSearchToTab = false
+                searchFocused = true
+            }
+        }
+        .onChange(of: app.selectedTab) { _, tab in
+            if tab == .search, app.handingSearchToTab {
+                searchFocused = true
+                return
+            }
+            if tab == .home || tab == .favorites || tab == .settings {
+                closeSearch()
+            }
+        }
+        .onChange(of: homePath.count) { _, count in
+            if count > 0 { closeSearch() }
+        }
+        .onChange(of: searchPath.count) { _, count in
+            if count > 0 { closeSearch() }
+        }
         .task { await app.loadLaunchData() }
+    }
+
+    private var showsSearchChrome: Bool {
+        switch app.selectedTab {
+        case .home: return homePath.isEmpty
+        case .search: return searchPath.isEmpty
+        case .favorites, .settings: return false
+        }
+    }
+
+    private func closeSearch() {
+        app.closeSearchChrome()
+        searchFocused = false
     }
 }
