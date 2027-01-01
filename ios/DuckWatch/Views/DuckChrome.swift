@@ -3,7 +3,7 @@ import UIKit
 
 enum DuckChrome {
     static let logoSize: CGFloat = 36
-    static let buttonSize: CGFloat = 54
+    static let buttonSize: CGFloat = 44
     static let brandLeading: CGFloat = 20
     static let buttonTrailing: CGFloat = 16
     static let islandGap: CGFloat = 12

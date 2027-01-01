@@ -18,9 +18,10 @@ final class DuckSearchGlassView: UIView {
 
     private static let button = DuckChrome.buttonSize
     private static let restGap: CGFloat = 12
-    /// Must stay under `restGap`, or the field and the close button stay joined when open.
-    private static let blendDistance: CGFloat = 6
-    private static let textLeading: CGFloat = 48
+    /// Under `restGap`, so the open field and close button rest apart, but close enough that a held close button,
+    /// which grows by 8 pt on each side, reaches the field with a neck.
+    private static let blendDistance: CGFloat = 10
+    private static let textLeading: CGFloat = 42
     private static let placeholder = "Brand, model or reference"
 
     private let stage: UIVisualEffectView
@@ -98,6 +99,8 @@ final class DuckSearchGlassView: UIView {
             isOpen ? onClose() : onOpen()
         }, for: .touchUpInside)
 
+
+
         for view in [pillIcon, words, field, clearButton, openButton] { clip.addSubview(view) }
         for view in [circleIcon, cross, circleButton] { circle.contentView.addSubview(view) }
         settle()
@@ -119,8 +122,8 @@ final class DuckSearchGlassView: UIView {
         cross.frame = pillIcon.frame
         circleButton.frame = pillIcon.frame
         words.frame = CGRect(x: Self.textLeading, y: 0, width: max(0, fieldWidth - Self.textLeading - 16), height: button)
-        field.frame = CGRect(x: Self.textLeading, y: 0, width: max(0, fieldWidth - 2 * Self.textLeading), height: button)
-        clearButton.frame = CGRect(x: fieldWidth - 48, y: (button - 44) / 2, width: 44, height: 44)
+        field.frame = CGRect(x: Self.textLeading, y: 0, width: max(0, fieldWidth - Self.textLeading - button), height: button)
+        clearButton.frame = CGRect(x: fieldWidth - button, y: 0, width: button, height: button)
         circle.place(CGRect(x: max(0, bounds.width - button), y: 0, width: button, height: button))
         drawWords()
         settle()
@@ -142,6 +145,13 @@ final class DuckSearchGlassView: UIView {
     }
 
     // MARK: Motion
+
+    /// For a bar that appears already open. It has nothing to open from, so it only takes its place.
+    func appear(open: Bool) {
+        isOpen = open
+        drawWords()
+        settle()
+    }
 
     func move(open: Bool) {
         guard open != isOpen else { return }
@@ -212,7 +222,6 @@ final class DuckSearchGlassView: UIView {
     private func updateControls() {
         openButton.isHidden = isOpen || reduceMotion
         pill.isUserInteractionEnabled = isOpen || !reduceMotion
-        field.isUserInteractionEnabled = isOpen
         field.accessibilityElementsHidden = !isOpen
         field.isAccessibilityElement = isOpen
         circleButton.accessibilityLabel = isOpen ? "Close search" : "Search"

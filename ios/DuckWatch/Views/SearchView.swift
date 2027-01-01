@@ -425,7 +425,10 @@ private struct DuckSearchGlass: UIViewRepresentable {
         let glass = DuckSearchGlassView()
         DuckSearchFieldStore.glass = glass
         coordinator.glass = glass
+        coordinator.presented = isPresented
         glass.reduceMotion = reduceMotion
+        glass.field.text = query
+        glass.appear(open: isPresented)
         glass.field.delegate = coordinator
         glass.field.addTarget(coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         glass.onOpen = { [weak coordinator] in
