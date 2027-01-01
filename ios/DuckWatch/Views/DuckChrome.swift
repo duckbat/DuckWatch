@@ -24,7 +24,7 @@ enum DuckChrome {
     }
 }
 
-/// Switches and pull to refresh already have system haptics, so they must not call these.
+/// Switches already have system haptics, so they must not call these.
 @MainActor
 enum DuckHaptics {
     private static let impact = UIImpactFeedbackGenerator(style: .light)
@@ -38,6 +38,84 @@ enum DuckHaptics {
     static func select() {
         selection.selectionChanged()
         selection.prepare()
+    }
+}
+
+extension View {
+    /// Pulling down at the top of the page opens search. iOS 17 has no scroll phases, so there only the button opens it.
+    @ViewBuilder
+    func duckPullToSearch() -> some View {
+        if #available(iOS 18, *) {
+            modifier(DuckPullToSearch())
+        } else {
+            self
+        }
+    }
+}
+
+@available(iOS 18, *)
+private struct DuckPullToSearch: ViewModifier {
+    @Environment(AppModel.self) private var app
+    /// False while the page coasts or bounces, so catching a fast scroll or its bounce is not a new pull.
+    @State private var resting = true
+    /// True only while a finger drags a page that was resting at the top. Opening search uses it up.
+    @State private var armed = false
+
+    /// How far the page moves, not the finger. The page lags behind, so the finger travels about twice as far.
+    private static let threshold: CGFloat = 64
+    /// A page left this close to the top still looks like it is at the top.
+    private static let slack: CGFloat = 12
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollPhaseChange { _, phase, context in
+                switch phase {
+                case .interacting:
+                    let pulled = Self.pulled(context.geometry)
+                    armed = resting && pulled >= -Self.slack && !app.searchPresented
+                    app.pullingSearchOpen = armed
+                    // A very fast pull can pass the threshold in its first step.
+                    if pulled >= Self.threshold { open() }
+                case .idle:
+                    // A touch that catches the bounce also reports idle, with the page still pulled down.
+                    resting = Self.pulled(context.geometry) <= 0.5
+                    endPull()
+                case .decelerating:
+                    resting = false
+                    endPull()
+                case .animating:
+                    // Tapping the tab of a page that is already at the top reports this and never goes idle again.
+                    resting = true
+                    endPull()
+                default:
+                    break
+                }
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                Self.pulled(geometry) >= Self.threshold
+            } action: { _, passed in
+                if passed { open() }
+            }
+            .onChange(of: app.searchPresented) { _, _ in
+                // Starting a drag can close search by dropping the keyboard. That drag must not open it again.
+                armed = false
+            }
+    }
+
+    private func endPull() {
+        armed = false
+        if app.pullingSearchOpen { app.pullingSearchOpen = false }
+    }
+
+    private func open() {
+        guard armed else { return }
+        armed = false
+        @Bindable var app = app
+        DuckSearchFieldStore.open($app.searchPresented)
+    }
+
+    private static func pulled(_ geometry: ScrollGeometry) -> CGFloat {
+        -(geometry.contentOffset.y + geometry.contentInsets.top)
     }
 }
 
