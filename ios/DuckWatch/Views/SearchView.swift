@@ -22,6 +22,7 @@ struct SearchView: View {
     @State private var suppressFilterSearch = false
     @FocusState private var searchFocused: Bool
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -212,6 +213,9 @@ struct SearchView: View {
 
     private var searchBrandRow: some View {
         DuckLogoMark()
+            .opacity(searchPresented ? 0 : 1)
+            .accessibilityHidden(searchPresented)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: searchPresented)
             .listRowBackground(DuckTheme.page)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: DuckChrome.brandTop(safeAreaTop: safeAreaTop), leading: DuckChrome.brandLeading, bottom: 12, trailing: 20))

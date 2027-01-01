@@ -117,7 +117,7 @@ struct SettingsView: View {
                     .padding(.vertical, 14)
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 14) {
                     Text("Catalog: Timepiecepedia (CC0). Prices are observations, not appraisals. Not affiliated with any watch brand. Names, logos and photos belong to their owners.")
                     HStack(alignment: .center, spacing: 5) {
                         Text("Made by")
@@ -127,8 +127,8 @@ struct SettingsView: View {
                         }
                         Text("🇫🇮")
                             .font(.system(size: 12))
-                        Text(", with love and sleepless nights.")
                     }
+                    .frame(maxWidth: .infinity)
                 }
                 .font(DuckTheme.sans(12))
                 .foregroundStyle(DuckTheme.muted)
@@ -168,7 +168,8 @@ struct SettingsView: View {
                     .foregroundStyle(DuckTheme.ink2)
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.leading, 18)
+        .padding(.trailing, 20)
         .padding(.vertical, 14)
     }
 
@@ -339,13 +340,6 @@ struct CurrencyPickerView: View {
                             app.setCurrency(currency)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(PhosphorCurrency.assetName(for: currency))
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .foregroundStyle(SettingsBrand.rowIcon)
-                                    .frame(width: 22, height: 22)
-                                    .frame(width: 30, height: 30)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(currency)
                                         .font(DuckTheme.sans(14))
@@ -361,7 +355,7 @@ struct CurrencyPickerView: View {
                                         .foregroundStyle(DuckTheme.accentText)
                                 }
                             }
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 20)
                             .frame(minHeight: 58)
                             .contentShape(Rectangle())
                         }
@@ -414,10 +408,6 @@ struct RegionPickerView: View {
     private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "globe")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(SettingsBrand.rowIcon)
-                    .frame(width: 30, height: 30)
                 Text(title)
                     .font(DuckTheme.sans(14))
                     .foregroundStyle(DuckTheme.ink)
@@ -428,7 +418,7 @@ struct RegionPickerView: View {
                         .foregroundStyle(DuckTheme.accentText)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 20)
             .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
@@ -441,30 +431,11 @@ private var pickerDivider: some View {
     Rectangle()
         .fill(DuckTheme.line)
         .frame(height: 1)
-        .padding(.leading, 56)
+        .padding(.leading, 20)
 }
 
 private func pickerCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
     VStack(spacing: 0, content: content)
         .duckCard()
         .padding(.horizontal, 16)
-}
-
-private enum SettingsBrand {
-    static let rowIcon = DuckTheme.accentText.opacity(0.6)
-}
-
-private enum PhosphorCurrency {
-    static func assetName(for code: String) -> String {
-        switch code.uppercased() {
-        case "EUR": return "PhosphorCurrencyEur"
-        case "GBP": return "PhosphorCurrencyGbp"
-        case "JPY": return "PhosphorCurrencyJpy"
-        case "CNY": return "PhosphorCurrencyCny"
-        case "INR": return "PhosphorCurrencyInr"
-        case "KRW": return "PhosphorCurrencyKrw"
-        case "USD": return "PhosphorCurrencyDollar"
-        default: return "PhosphorMoney"
-        }
-    }
 }

@@ -127,18 +127,23 @@ struct DuckGlassIconButton: View {
     var label: String
     var active: Bool = false
     var disabled: Bool = false
+    var symbolSize: CGFloat = 20
+    var circleSize: CGFloat = DuckChrome.buttonSize
+    var touchSize: CGFloat? = nil
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 20, weight: .medium))
+                .font(.system(size: symbolSize, weight: .medium))
                 .foregroundStyle(active ? DuckTheme.accentText : DuckTheme.ink)
-                .frame(width: DuckChrome.buttonSize, height: DuckChrome.buttonSize)
+                .frame(width: circleSize, height: circleSize)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .duckGlassCircle()
+        .frame(width: touchSize ?? circleSize, height: touchSize ?? circleSize)
+        .contentShape(Rectangle())
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
         .accessibilityLabel(label)
