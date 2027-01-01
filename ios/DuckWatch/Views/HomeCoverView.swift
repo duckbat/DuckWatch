@@ -29,8 +29,7 @@ struct HomeCoverView: View {
                     .padding(.top, 58)
 
                 NavigationLink {
-                    SearchView()
-                        .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
+                    SearchView(focusOnAppear: true)
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "magnifyingglass")

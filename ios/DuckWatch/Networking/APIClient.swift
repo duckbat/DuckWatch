@@ -109,12 +109,6 @@ struct APIClient {
         return components?.url
     }
 
-    func modelFileURL(_ path: String) -> URL {
-        var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
-        components?.path = path.hasPrefix("/") ? path : "/\(path)"
-        return components?.url ?? baseURL
-    }
-
     private func scope(currency: String, regions: [String], extra: [String: String]) -> [String: String] {
         var query = extra
         query["currency"] = currency

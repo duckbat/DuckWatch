@@ -12,7 +12,6 @@ enum DuckTheme {
     static let accentText = Color(red: 138 / 255, green: 98 / 255, blue: 0 / 255)
     static let live = Color(red: 47 / 255, green: 125 / 255, blue: 87 / 255)
     static let danger = Color(red: 176 / 255, green: 71 / 255, blue: 47 / 255)
-    static let paperEdge = Color(red: 211 / 255, green: 208 / 255, blue: 200 / 255)
 
     static let currencies = [
         "EUR", "USD", "GBP", "CHF", "NOK", "SEK", "DKK", "PLN", "CAD", "AUD",
@@ -55,10 +54,6 @@ extension View {
 
     func duckPaper(cornerRadius: CGFloat = 4) -> some View {
         background(DuckTheme.paper, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(alignment: .top) {
-                Rectangle().fill(Color.white).frame(height: 1)
-            }
-            .shadow(color: DuckTheme.paperEdge, radius: 0, y: 1)
             .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.3), radius: 4.5, y: 5)
     }
 

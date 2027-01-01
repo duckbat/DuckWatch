@@ -17,7 +17,7 @@ struct MuseumLabelView: View {
                 .font(DuckTheme.sans(small ? 12 : 13.5, weight: .bold))
                 .italic()
                 .foregroundStyle(DuckTheme.ink)
-                .lineLimit(3)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if !small, !split.detail.isEmpty {
                 Text(split.detail.replacingOccurrences(of: " · ", with: ", "))
@@ -28,13 +28,15 @@ struct MuseumLabelView: View {
             Text(referenceLine)
                 .font(DuckTheme.sans(11))
                 .foregroundStyle(DuckTheme.ink2)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
             if let market = model.market {
                 Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")")
                     .font(DuckTheme.sans(11))
                     .foregroundStyle(DuckTheme.ink2)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             } else if !small {
                 Text("See market price")
                     .font(DuckTheme.sans(11, weight: .medium))
@@ -182,22 +184,27 @@ struct WatchRowLink: View {
     var body: some View {
         NavigationLink(value: model) {
             HStack(spacing: 12) {
-                WatchCanvasView(model: model, height: 64)
-                    .frame(width: 64)
+                WatchPhotoView(model: model, height: 48)
+                    .frame(width: 48)
+                    .background(Color(red: 243 / 255, green: 242 / 255, blue: 241 / 255), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.brand).font(DuckTheme.sans(14, weight: .semibold)).foregroundStyle(DuckTheme.ink)
-                    Text(WatchName.split(model).title).font(DuckTheme.sans(14)).foregroundStyle(DuckTheme.ink2)
-                    Text("Ref. \(model.reference)").font(DuckTheme.sans(12)).foregroundStyle(DuckTheme.muted)
+                    Text("\(model.brand) \(WatchName.split(model).title)")
+                        .font(DuckTheme.sans(15))
+                        .foregroundStyle(DuckTheme.ink)
+                        .lineLimit(1)
+                    Text("Ref. \(model.reference)")
+                        .font(DuckTheme.sans(12))
+                        .foregroundStyle(DuckTheme.muted)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 if let market = model.market {
                     Text(money(market.price, currency: market.currency))
-                        .font(DuckTheme.sans(14, weight: .medium))
+                        .font(DuckTheme.sans(13, weight: .semibold))
                         .foregroundStyle(DuckTheme.ink)
                 }
             }
-            .padding(10)
-            .duckPaper(cornerRadius: 8)
+            .padding(.vertical, 6)
         }
     }
 }

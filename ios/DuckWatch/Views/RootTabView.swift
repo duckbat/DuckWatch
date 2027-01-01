@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case home, search, museum, favorites, menu
+    case home, search, favorites, settings
 }
 
 struct RootTabView: View {
@@ -13,7 +13,10 @@ struct RootTabView: View {
             NavigationStack {
                 HomeView()
                     .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
-                    .navigationDestination(for: Exhibit.self) { ExhibitDetailView(exhibit: $0) }
+                    .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
+                    .navigationDestination(for: ModelLine.self) { line in
+                        BrandFamilyView(brand: line.model.brand, family: line.family)
+                    }
             }
             .duckPageScreen()
             .tabItem { Label("Home", systemImage: "house") }
@@ -21,20 +24,10 @@ struct RootTabView: View {
 
             NavigationStack {
                 SearchView()
-                    .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
             }
             .duckPageScreen()
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(AppTab.search)
-
-            NavigationStack {
-                MuseumView()
-                    .navigationDestination(for: Exhibit.self) { ExhibitDetailView(exhibit: $0) }
-                    .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
-            }
-            .duckPageScreen()
-            .tabItem { Label("Museum", systemImage: "building.columns") }
-            .tag(AppTab.museum)
 
             NavigationStack {
                 FavoritesView()
@@ -46,13 +39,11 @@ struct RootTabView: View {
             .tag(AppTab.favorites)
 
             NavigationStack {
-                MenuView()
-                    .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
-                    .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
+                SettingsView()
             }
             .duckPageScreen()
-            .tabItem { Label("Menu", systemImage: "line.3.horizontal") }
-            .tag(AppTab.menu)
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+            .tag(AppTab.settings)
         }
         .background(DuckTheme.page.ignoresSafeArea())
         .toolbarBackground(.ultraThinMaterial, for: .tabBar)

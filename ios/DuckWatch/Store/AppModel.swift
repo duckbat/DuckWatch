@@ -43,6 +43,11 @@ final class AppModel {
         DeviceStore.recentSearches = recentSearches
     }
 
+    func clearRecentSearches() {
+        recentSearches = []
+        DeviceStore.recentSearches = []
+    }
+
     func setCurrency(_ value: String) {
         currency = value
         DeviceStore.currency = value
