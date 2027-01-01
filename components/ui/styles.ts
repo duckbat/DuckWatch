@@ -47,14 +47,14 @@ export const errorView = {
 };
 
 export const filterMenu = {
-  check: 'flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-[14px] text-ink-2',
+  check: 'flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-[14px] text-ink-2 min-[761px]:min-h-9',
   amount: 'w-full px-3 py-2.5 text-[14px] max-[760px]:text-[16px]',
   group: 'm-0 border-0 p-0',
   amounts: 'grid grid-cols-2 gap-2',
   panel:
     'absolute top-[calc(100%+4px)] right-0 z-20 max-h-[min(560px,70dvh)] overflow-y-auto border border-line bg-white p-5 shadow-[0_18px_50px_#25242026]',
-  menu: '-mr-3 min-[761px]:relative',
-  menuPanel: 'w-[min(380px,calc(100vw-32px))] min-[761px]:right-3',
+  menu: '-mr-3 max-[760px]:relative max-[760px]:mr-0 max-[760px]:w-full min-[761px]:relative',
+  menuPanel: 'w-[min(380px,calc(100vw-24px))] max-[760px]:inset-x-3 max-[760px]:w-auto min-[761px]:right-3',
   count: 'grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink px-1 text-[11px] text-white',
 };
 

@@ -56,11 +56,21 @@ type DropdownProps = {
   buttonClassName?: string;
   className?: string;
   panelClassName?: string;
+  /** Accessible name when the button shows only an icon. */
+  buttonLabel?: string;
   children: ReactNode;
 };
 
 /** A button and the panel it opens, until a click elsewhere or Escape. */
-export function Dropdown({ label, button, buttonClassName, className, panelClassName, children }: DropdownProps) {
+export function Dropdown({
+  label,
+  button,
+  buttonClassName,
+  className,
+  panelClassName,
+  buttonLabel,
+  children,
+}: DropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -73,6 +83,9 @@ export function Dropdown({ label, button, buttonClassName, className, panelClass
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // Keep Escape from also closing a dialog that holds this menu.
+      e.preventDefault();
+      e.stopPropagation();
       setOpen(false);
       ref.current?.querySelector('button')?.focus();
     };
@@ -89,6 +102,7 @@ export function Dropdown({ label, button, buttonClassName, className, panelClass
         type="button"
         className={cn(ui.button, buttonClassName)}
         aria-expanded={open}
+        aria-label={buttonLabel}
         onClick={() => setOpen((v) => !v)}
       >
         {button}
@@ -102,21 +116,50 @@ export function Dropdown({ label, button, buttonClassName, className, panelClass
   );
 }
 
-type FilterMenuProps = { active: number; panelClassName?: string; children: ReactNode };
+type FilterMenuProps = {
+  active: number;
+  panelClassName?: string;
+  /** On phones, makes the trigger button easier to reach. */
+  buttonClassName?: string;
+  className?: string;
+  /** Show only the filter icon, with Filter as the accessible name. */
+  iconOnly?: boolean;
+  children: ReactNode;
+};
 
 /** A Filter button with the number of active filters, and their panel. On phones the panel spans its toolbar. */
-export default function FilterMenu({ active, panelClassName, children }: FilterMenuProps) {
+export default function FilterMenu({
+  active,
+  panelClassName,
+  buttonClassName,
+  className,
+  iconOnly,
+  children,
+}: FilterMenuProps) {
   return (
     <Dropdown
       label="Filters"
-      className={s.menu}
+      className={cn(s.menu, className)}
       panelClassName={cn(s.menuPanel, panelClassName)}
+      buttonLabel={iconOnly ? 'Filter' : undefined}
+      buttonClassName={cn(
+        !iconOnly && 'max-[760px]:w-full max-[760px]:rounded-full max-[760px]:border max-[760px]:border-line',
+        iconOnly && 'relative',
+        buttonClassName,
+      )}
       button={
-        <>
-          <SlidersHorizontal size={18} strokeWidth={2.2} aria-hidden />
-          Filter
-          {active > 0 && <span className={s.count}>{active}</span>}
-        </>
+        iconOnly ? (
+          <>
+            <SlidersHorizontal size={16} strokeWidth={2.2} aria-hidden />
+            {active > 0 && <span className={cn(s.count, 'absolute -top-0.5 -right-0.5')}>{active}</span>}
+          </>
+        ) : (
+          <>
+            <SlidersHorizontal size={18} strokeWidth={2.2} aria-hidden />
+            Filter
+            {active > 0 && <span className={s.count}>{active}</span>}
+          </>
+        )
       }
     >
       {children}

@@ -30,10 +30,9 @@ const arrows: Record<string, [x: number, y: number]> = {
   ArrowDown: [0, KEY_TURN],
 };
 const HINTS = {
-  // One finger on a touchscreen turns it, so there is nothing to scroll with.
   whole: (
     <>
-      <span className="pointer-coarse:hidden">Scroll to take it apart. </span>Drag to flip it, or press a part.
+      <span className="pointer-coarse:hidden">Scroll to take it apart. </span>Drag to flip, or press a part.
     </>
   ),
   apart: '',

@@ -1,5 +1,5 @@
 @theme static {
-  --animate-float: float 5s ease-in-out infinite alternate;
+  --animate-float: float 7.5s ease-in-out infinite alternate;
 
   @keyframes float {
     from {

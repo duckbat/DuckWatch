@@ -8,12 +8,12 @@ const ROOMS: { kind: Kind; title: string; about: string }[] = [
   {
     kind: 'movement',
     title: 'Movements',
-    about: 'Everything it takes to keep time, from the winding weight to the hands.',
+    about: 'From the winding weight to the hands.',
   },
   {
     kind: 'tourbillon',
     title: 'Tourbillons',
-    about: 'The balance rides in a cage that never stops turning, so gravity pulls at it from every side in turn.',
+    about: 'A turning cage, so gravity pulls from every side.',
   },
 ];
 
@@ -23,7 +23,7 @@ export default function MuseumView({ onNavigate }: { onNavigate: (r: Route) => v
     <div>
       <header className={s.head}>
         <h1>Museum</h1>
-        <p className={s.intro}>Press one to take it apart, down to the last screw. Drag it to look around it.</p>
+        <p className={s.intro}>Press one to take it apart. Drag to look around.</p>
       </header>
       {ROOMS.map(({ kind, title, about }) => {
         const small = kind !== 'movement';

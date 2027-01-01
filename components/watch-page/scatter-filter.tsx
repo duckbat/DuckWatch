@@ -26,7 +26,13 @@ type Props = {
 /** The sources and types of price to show in the chart. */
 export default function ScatterFilter({ hidden, onChange, sources, kinds }: Props) {
   return (
-    <FilterMenu active={Number(hidden.sources.size > 0) + Number(hidden.kinds.size > 0)} panelClassName={s.panel}>
+    <FilterMenu
+      active={Number(hidden.sources.size > 0) + Number(hidden.kinds.size > 0)}
+      iconOnly
+      className={s.menu}
+      buttonClassName={s.trigger}
+      panelClassName={s.panel}
+    >
       <button
         type="button"
         className={cn(ui.textBtn, s.reset)}
@@ -52,7 +58,7 @@ export default function ScatterFilter({ hidden, onChange, sources, kinds }: Prop
             {sources.length > 1 && (
               <button
                 type="button"
-                className={ui.textBtn}
+                className={cn(ui.textBtn, 'shrink-0')}
                 aria-label={`Show only ${name}`}
                 onClick={() =>
                   onChange({ ...hidden, sources: new Set(sources.map((x) => x.name).filter((n) => n !== name)) })

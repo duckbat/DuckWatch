@@ -2,6 +2,7 @@ import { cn } from '../ui/styles';
 
 export const favoritesView = {
   head: 'mt-3 mb-[18px] flex items-baseline justify-between gap-5',
+  stackWord: 'relative inline-block text-left',
   stacks: 'mt-8 grid gap-10 max-[760px]:gap-6',
   pack: 'relative min-w-0 origin-[50%_36%]',
   emptyDuck: 'mb-4 h-auto w-44 max-[760px]:w-36',

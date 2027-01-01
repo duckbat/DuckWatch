@@ -65,7 +65,7 @@ export default function HistoryCard({ prices, state, empty, atOnce, prefs, onPre
         </Dropdown>
         <InfoTip label="How to use the price history" className="-mr-3">
           Each dot is the median price of one {prefs.period === '36500' ? 'month' : 'week'}. Hold and drag from one dot
-          to another to see how much the price changed between them.
+          to another to see how much the price changed between them. Pinch to zoom the dates.
         </InfoTip>
       </div>
       <Tabs

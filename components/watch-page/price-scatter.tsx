@@ -1,17 +1,18 @@
 'use client';
-import { useRef, useState } from 'react';
-import { ArrowUpRight, RotateCcw } from 'lucide-react';
+import { useId, useRef, useState, useLayoutEffect } from 'react';
+import { ArrowUpRight, Calendar, RotateCcw, Maximize2, Minimize2 } from 'lucide-react';
 import { yearChoices, yearColumns, yearRange } from '../../lib/chart-years';
 import { money } from '../../lib/market';
 import { KindIcon, kindStyle, Mark, type ChartKind } from '../paint/mark';
 import InfoTip from '../ui/info-tip';
-import { cn, ui } from '../ui/styles';
+import { cn } from '../ui/styles';
 import { Tabs } from '../ui/tabs';
 import { holds, niceTicks, place, scale, span, type Range } from './chart-range';
 import ScatterFilter, { nothingHidden } from './scatter-filter';
 import { chart, priceScatter as s } from './styles';
-import { useWheelZoom } from './use-wheel-zoom';
+import { chartPoint, useWheelZoom } from './use-wheel-zoom';
 import ZoomControl from './zoom-control';
+import { Modal } from '../ui/modal';
 
 export type ChartPoint = {
   id: string;
@@ -44,7 +45,10 @@ const sourceColors = (names: string[]) =>
   Object.fromEntries(names.map((n, i) => [n, SOURCE_PALETTE[i % SOURCE_PALETTE.length]]));
 
 const W = 900,
-  H = 330,
+  WIDE_H = 330,
+  PHONE_H = 540,
+  WIDE_OPEN_H = 520,
+  PHONE_OPEN_H = 250,
   L = 74,
   R = 18,
   T = 18,
@@ -95,8 +99,29 @@ export default function PriceScatter({ title, titleId, points, currency, period,
   const [hidden, setHidden] = useState(nothingHidden);
   const [hover, setHover] = useState<ChartPoint | null>(null);
   const [zoom, setZoom] = useState<(Zoom & { period: string }) | null>(null);
+  const [phone, setPhone] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [turned, setTurned] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; dates: Range; price: Range; moved: boolean } | null>(null);
+  const yearId = useId();
+  const H = open ? (phone ? PHONE_OPEN_H : WIDE_OPEN_H) : phone ? PHONE_H : WIDE_H;
+
+  useLayoutEffect(() => {
+    const phoneMq = matchMedia('(max-width: 760px)');
+    const turnMq = matchMedia('(orientation: portrait)');
+    const apply = () => {
+      setPhone(phoneMq.matches);
+      setTurned(open && phoneMq.matches && turnMq.matches);
+    };
+    apply();
+    phoneMq.addEventListener('change', apply);
+    turnMq.addEventListener('change', apply);
+    return () => {
+      phoneMq.removeEventListener('change', apply);
+      turnMq.removeEventListener('change', apply);
+    };
+  }, [open]);
 
   // Only listings without a known listing date go in the "For sale now" column beside the timeline.
   const inBand = (p: ChartPoint) => (p.kind === 'live' || p.kind === 'similar') && (p.undated || p.date > isoDay(now));
@@ -211,64 +236,118 @@ export default function PriceScatter({ title, titleId, points, currency, period,
   });
   const hovered = hover && placed.find((d) => d.p.id === hover.id);
 
-  return (
+  const reset = (
+    <button
+      type="button"
+      className={s.reset}
+      aria-label="Reset"
+      disabled={!zoomed}
+      onClick={() => {
+        setHover(null);
+        setZoom(null);
+      }}
+    >
+      <RotateCcw size={16} strokeWidth={2.2} aria-hidden />
+    </button>
+  );
+  const zooms = (
+    <>
+      <ZoomControl
+        label="Date"
+        onZoom={(factor) => change({ dates: zoomDates(factor) })}
+        canZoomIn={span(dates) > MIN_SPAN}
+        canZoomOut={span(dates) < span(allDates)}
+      />
+      <ZoomControl
+        label="Price"
+        onZoom={(factor) => change({ price: zoomPrice(factor) })}
+        canZoomIn={span(price) > minPrices}
+        canZoomOut={span(price) < span(allPrices)}
+      />
+    </>
+  );
+  const yearPhone = years.length > 0 && (
+    <div className={s.yearPhone}>
+      <label className={s.yearIcon}>
+        <span className="sr-only">Year</span>
+        <Calendar size={16} strokeWidth={2.2} aria-hidden />
+        <select
+          id={yearId}
+          className={s.yearSelect}
+          aria-label="Year"
+          value={shownYear}
+          onChange={(e) => {
+            const year = e.target.value;
+            if (!year) return;
+            change({ dates: datesOf(year), price: undefined, pastYear: datesOf(year).end < now });
+          }}
+        >
+          {!shownYear && <option value="">Year</option>}
+          {yearTabs.map(([year, label]) => (
+            <option key={year} value={year}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+  const filter = (
+    <ScatterFilter
+      hidden={hidden}
+      onChange={setHidden}
+      sources={sources.map((name) => ({ name, color: colors[name], count: perSource.get(name) || 0 }))}
+      kinds={allKinds.map((kind) => ({ kind, count: perKind.get(kind) || 0 }))}
+    />
+  );
+  const tip = (
+    <InfoTip label="How to use the graph" className="">
+      Click a dot to open that listing. Drag to move around, pinch to zoom the dates
+      <span className="pointer-coarse:hidden">
+        , scroll left or right for older or newer dates, and hold Ctrl while you pinch or scroll to zoom the price
+      </span>
+      .
+    </InfoTip>
+  );
+
+  const view = (
     <div onMouseLeave={() => setHover(null)}>
       <div className={s.toolbar}>
-        <h2 id={titleId} className={s.title}>
+        <h2 id={open ? undefined : titleId} className={s.title}>
           {title}
         </h2>
-        <div className={s.tools}>
-          <button
-            type="button"
-            className={ui.button}
-            disabled={!zoomed}
-            onClick={() => {
-              setHover(null);
-              setZoom(null);
-            }}
-          >
-            <RotateCcw size={17} strokeWidth={2.2} aria-hidden />
-            Reset
-          </button>
-          <ZoomControl
-            label="Date"
-            onZoom={(factor) => change({ dates: zoomDates(factor) })}
-            canZoomIn={span(dates) > MIN_SPAN}
-            canZoomOut={span(dates) < span(allDates)}
-          />
-          <ZoomControl
-            label="Price"
-            onZoom={(factor) => change({ price: zoomPrice(factor) })}
-            canZoomIn={span(price) > minPrices}
-            canZoomOut={span(price) < span(allPrices)}
-          />
+        <div className={s.corner}>
+          {filter}
+          {open ? (
+            <button type="button" className={s.expand} aria-label="Close larger graph" onClick={() => setOpen(false)}>
+              <Minimize2 size={16} strokeWidth={2.2} aria-hidden />
+            </button>
+          ) : (
+            <button type="button" className={s.expand} aria-label="Open larger graph" onClick={() => setOpen(true)}>
+              <Maximize2 size={16} strokeWidth={2.2} aria-hidden />
+            </button>
+          )}
+          {tip}
         </div>
-        <ScatterFilter
-          hidden={hidden}
-          onChange={setHidden}
-          sources={sources.map((name) => ({ name, color: colors[name], count: perSource.get(name) || 0 }))}
-          kinds={allKinds.map((kind) => ({ kind, count: perKind.get(kind) || 0 }))}
-        />
-        <InfoTip label="How to use the graph" className="-mr-2">
-          Click a dot to open that listing. Drag to move around
-          <span className="pointer-coarse:hidden">
-            , scroll left or right for older or newer dates, pinch to zoom the dates, and hold Ctrl while you pinch or
-            scroll to zoom the price
-          </span>
-          .
-        </InfoTip>
       </div>
-      {years.length > 0 && (
-        <Tabs
-          label="Year"
-          size="sm"
-          items={yearTabs}
-          value={shownYear}
-          // The price scale fits itself to the chosen year.
-          onChange={(year) => change({ dates: datesOf(year), price: undefined, pastYear: datesOf(year).end < now })}
-          className={s.years}
-        />
-      )}
+      <div className={s.yearRow}>
+        {years.length > 0 && (
+          <Tabs
+            label="Year"
+            size="sm"
+            items={yearTabs}
+            value={shownYear}
+            // The price scale fits itself to the chosen year.
+            onChange={(year) => change({ dates: datesOf(year), price: undefined, pastYear: datesOf(year).end < now })}
+            className={s.years}
+          />
+        )}
+        {yearPhone}
+        <div className={s.zooms}>
+          {reset}
+          {zooms}
+        </div>
+      </div>
       <div className={s.chart}>
         <svg
           ref={svgRef}
@@ -277,19 +356,20 @@ export default function PriceScatter({ title, titleId, points, currency, period,
           className={s.svg}
           onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
-            drag.current = { x: e.clientX, y: e.clientY, dates, price, moved: false };
+            const at = chartPoint(e.currentTarget, e.clientX, e.clientY, W, H);
+            drag.current = { x: at.x, y: at.y, dates, price, moved: false };
           }}
           onPointerMove={(e) => {
             const d = drag.current;
-            if (!d || !e.buttons) return;
-            const dx = e.clientX - d.x,
-              dy = e.clientY - d.y;
+            if (!d || !e.buttons || e.currentTarget.dataset.pinch) return;
+            const at = chartPoint(e.currentTarget, e.clientX, e.clientY, W, H);
+            const dx = at.x - d.x,
+              dy = at.y - d.y;
             if (!d.moved && Math.hypot(dx, dy) < 5) return;
             if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
             d.moved = true;
-            const unit = W / e.currentTarget.getBoundingClientRect().width;
-            const left = d.dates.start - ((dx * unit) / (plotEnd - L)) * span(d.dates);
-            const bottom = d.price.start + ((dy * unit) / (H - T - B)) * span(d.price);
+            const left = d.dates.start - (dx / (plotEnd - L)) * span(d.dates);
+            const bottom = d.price.start + (dy / (H - T - B)) * span(d.price);
             change({
               dates: place(left, span(d.dates), allDates, MIN_SPAN),
               // A price scale that still fits itself to the dots only moves sideways.
@@ -426,5 +506,26 @@ export default function PriceScatter({ title, titleId, points, currency, period,
         )}
       </div>
     </div>
+  );
+
+  if (!open) return view;
+  return (
+    <>
+      <div>
+        <div className={s.toolbar}>
+          <h2 id={titleId} className={s.title}>
+            {title}
+          </h2>
+        </div>
+        <div className={s.opened} style={{ aspectRatio: `${W} / ${phone ? PHONE_H : WIDE_H}` }} />
+      </div>
+      <Modal
+        label={title}
+        className={cn(s.dialog, phone && !turned && s.dialogPhone, turned && s.dialogTurn)}
+        onClose={() => setOpen(false)}
+      >
+        {view}
+      </Modal>
+    </>
   );
 }

@@ -19,6 +19,8 @@ export const siteMenu = {
   sectionNote: 'ml-2 text-[15px] text-muted',
   region: 'mt-8 flex w-full items-center gap-2 py-2 text-left text-[15px] hover:text-accent-text',
   duck: 'mx-auto mt-auto pt-8',
+  socials: 'mt-3 flex items-center justify-center gap-1',
+  social: 'grid size-11 place-items-center rounded-full text-ink-2 hover:text-accent-text',
   pane: 'w-[min(534px,58%)] shrink-0 overflow-y-auto overscroll-contain bg-[#f7f6f3]/95 px-7 pt-[88px] pb-10 max-[760px]:w-full max-[760px]:border-t-[64px] max-[760px]:border-transparent max-[760px]:px-4 max-[760px]:pt-[18px]',
 };
 

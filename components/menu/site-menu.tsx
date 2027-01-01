@@ -12,6 +12,7 @@ import { MarketPane } from './market-pane';
 import { ModelsPane } from './models-pane';
 import { PopularPane } from './popular-pane';
 import { menuPane, siteMenu as s } from './styles';
+import { socials } from '../ui/socials';
 
 export type MenuPane = 'brands' | 'popular' | 'about' | 'sources' | 'privacy' | 'market';
 
@@ -93,6 +94,15 @@ export default function SiteMenu({
               {arrow}
             </button>
             <img className={s.duck} src="/logo.webp" width={52} height={84} alt="" />
+            <div className={s.socials}>
+              {socials.map(({ label, href, icon }) => (
+                <a key={label} className={s.social} href={href} target="_blank" rel="noreferrer" aria-label={label}>
+                  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
+                    <path d={icon} />
+                  </svg>
+                </a>
+              ))}
+            </div>
           </nav>
 
           <div key={`${pane}-${brand}`} className={cn(s.pane, !chosen && 'max-[760px]:hidden')}>

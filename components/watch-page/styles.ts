@@ -15,6 +15,7 @@ export const watchPage = {
   /** The photo on the left, the prices on the right. */
   top: 'mb-5 grid grid-cols-[minmax(260px,0.85fr)_minmax(0,1.15fr)] items-start gap-[clamp(24px,3vw,40px)] max-[760px]:grid-cols-[minmax(0,1fr)] max-[760px]:gap-6',
   canvas: 'mx-auto aspect-square w-full max-[760px]:max-w-[320px]',
+  underPhoto: 'mx-auto mt-4 w-full max-[760px]:max-w-[320px]',
   photo: 'absolute inset-0 m-auto size-[86%] animate-fade-in p-0 motion-reduce:animate-none',
   photoShadow: 'drop-shadow-[0_12px_16px_rgba(30,28,20,0.2)]',
   fullName: 'mt-2.5 mb-0 text-center text-[13px] text-muted',
@@ -24,8 +25,8 @@ export const watchPage = {
    * 8 px over the edge for its shadow, and its corners are longer than its rails are wide.
    */
   graph: cn(
-    'border-[26px] border-transparent [border-image:url(/frames/molding.avif)_307/72.6px/8px_stretch] max-[760px]:border-[16px] max-[760px]:[border-image-width:44.7px] max-[760px]:[border-image-outset:4.9px]',
-    'relative mt-11 mb-5 p-[22px] max-[760px]:p-3',
+    'border-[26px] border-transparent [border-image:url(/frames/molding.avif)_307/72.6px/8px_stretch] max-[760px]:border-[12px] max-[760px]:[border-image-width:33.5px] max-[760px]:[border-image-outset:3.7px]',
+    'relative mt-11 mb-5 p-[22px] max-[760px]:px-2 max-[760px]:py-2.5',
   ),
   back: '-mt-2 mb-2 -ml-3',
   loader: 'absolute inset-0 min-h-0',
@@ -61,8 +62,9 @@ export const status = {
 
 export const listingsCard = {
   card: 'relative mt-11 mb-5 px-5 pt-2.5',
-  head: 'relative flex flex-wrap items-center justify-between gap-x-4 pb-2',
+  head: 'relative flex items-center justify-between gap-x-2 pb-2',
   title: 'text-[15px] font-bold whitespace-nowrap',
+  tools: 'ml-auto flex shrink-0 items-center',
   similar: 'border-t border-line-2 pt-3.5 pb-[18px]',
   threads:
     'm-0 mb-1.5 list-none p-0 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-[3px] [&_a]:text-accent-text [&_li]:flex [&_li]:flex-wrap [&_li]:justify-between [&_li]:gap-3 [&_li]:border-t [&_li]:border-line-2 [&_li]:py-1.5 [&_li]:text-[13px] [&_small]:text-muted',
@@ -81,32 +83,43 @@ export const offers = {
 
 export const listingTable = {
   small: 'block text-xs leading-[1.5] text-ink-2',
-  /** On phones the next column shows a little, so it is clear that the table goes on to the right. */
-  grid: 'grid grid-cols-[56px_minmax(210px,1fr)_104px_96px_84px_104px_120px] gap-x-5 max-[760px]:grid-cols-[44px_110px_94px_92px_84px_104px_120px] max-[760px]:gap-x-2.5',
-  filter: 'w-auto max-[760px]:inset-x-4 min-[761px]:w-[340px]',
+  /** Column layout of the listings table on a wide screen. */
+  grid: 'grid grid-cols-[56px_minmax(210px,1fr)_104px_96px_84px_104px_120px] gap-x-5',
+  filter: 'w-auto max-[760px]:inset-x-3 max-[760px]:max-h-[min(70dvh,520px)] min-[761px]:w-[340px]',
+  filterMenu: 'relative mr-0 w-auto max-[760px]:static max-[760px]:w-auto',
+  filterBtn:
+    'max-w-full px-2 max-[760px]:size-11 max-[760px]:min-h-11 max-[760px]:w-11 max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0',
   filterGroup: 'm-0 mt-5 border-0 p-0',
   photo: 'grid aspect-square place-items-center self-start overflow-hidden text-muted',
   photoImage: 'size-full object-cover mix-blend-multiply',
   scroller: 'max-h-[min(720px,76dvh)] overflow-auto overscroll-x-contain border-t border-line-2',
-  table: 'min-w-[894px] max-[760px]:w-max max-[760px]:min-w-0',
+  table: 'min-w-[894px]',
   head: 'sticky top-0 z-1 border-b border-line bg-page',
   sort: 'inline-flex h-11 items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent-text focus-visible:-outline-offset-2',
   row: 'group relative items-center border-b border-line-2 py-2.5 text-[13px]',
   item: 'col-span-2 grid grid-cols-subgrid items-center',
   title:
-    'line-clamp-2 text-[14px] leading-[1.4] max-[760px]:line-clamp-3 max-[760px]:text-[13px] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-strong',
+    'line-clamp-2 text-[14px] leading-[1.4] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-strong',
   price: 'text-right whitespace-nowrap tabular-nums',
   amount: 'text-[15px] leading-tight font-semibold',
   deal: 'font-semibold text-[#a65a1f]',
   nowrap: 'whitespace-nowrap tabular-nums',
+  desktop: 'max-[760px]:hidden',
+  phone: 'min-[761px]:hidden',
+  phoneSort: 'relative grid size-11 shrink-0 place-items-center text-ink min-[761px]:hidden',
+  phoneSortSelect: 'absolute inset-0 cursor-pointer opacity-0',
+  cards: 'm-0 list-none divide-y divide-line-2 p-0',
+  card: 'relative grid grid-cols-[56px_minmax(0,1fr)_auto] items-start gap-x-3 py-3',
+  cardTitle: 'line-clamp-3 text-[14px] leading-[1.35] text-ink',
+  cardMeta: 'mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-2',
 };
 
 export const modelSpecs = {
-  options: 'flex flex-wrap gap-x-2.5 gap-y-1',
-  option: 'p-0 text-[14px] text-accent-text hover:underline',
+  options: 'flex flex-wrap gap-x-2.5 gap-y-1.5',
+  option: 'min-h-11 px-0 text-[14px] text-accent-text hover:underline min-[761px]:min-h-0',
   optionOn: 'cursor-default font-semibold text-ink hover:no-underline',
   table:
-    'w-full border-collapse text-[14px] [&_td]:border [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-left [&_td]:align-top [&_th]:w-[34%] [&_th]:border [&_th]:border-line [&_th]:bg-surface-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold',
+    'w-full border-collapse text-[14px] [&_td]:border [&_td]:border-line [&_td]:px-3 [&_td]:py-2.5 [&_td]:text-left [&_td]:align-top [&_th]:w-[34%] [&_th]:border [&_th]:border-line [&_th]:bg-surface-2 [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold max-[760px]:[&_td]:block max-[760px]:[&_td]:border-t-0 max-[760px]:[&_th]:block max-[760px]:[&_th]:w-full max-[760px]:[&_tr]:block',
 };
 
 export const peel = {
@@ -147,20 +160,43 @@ export const priceLabel = {
 };
 
 export const scatterFilter = {
-  panel: 'w-full min-[761px]:w-[400px]',
-  reset: 'absolute top-[18px] right-5',
+  panel:
+    'w-auto max-[760px]:inset-x-0 max-[760px]:w-auto max-[760px]:max-h-[min(70dvh,560px)] max-[760px]:p-4 min-[761px]:w-[400px]',
+  menu: 'relative ml-auto mr-0 w-auto max-[760px]:static max-[760px]:ml-auto max-[760px]:w-auto',
+  trigger:
+    'max-[760px]:size-8 max-[760px]:min-h-8 max-[760px]:w-8 max-[760px]:rounded-none max-[760px]:border-0 max-[760px]:bg-transparent max-[760px]:p-0',
+  reset: 'absolute top-[18px] right-5 max-[760px]:top-3',
   group: 'm-0 border-0 p-0',
   nextGroup: 'm-0 mt-4 border-0 p-0',
-  source: 'flex items-center gap-3',
+  source: 'flex min-w-0 items-center gap-2 max-[760px]:min-h-11',
 };
 
 export const priceScatter = {
-  toolbar: 'relative mb-4 flex flex-wrap items-center gap-2',
-  title: 'm-0 mr-auto text-[22px]',
-  tools: 'flex gap-2 max-[640px]:order-last max-[640px]:-mr-2.5 max-[640px]:w-full max-[640px]:justify-end',
-  years: 'mb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+  toolbar: 'relative mb-2 flex items-center gap-1',
+  title: 'm-0 mr-auto text-[22px] max-[760px]:text-[20px]',
+  reset:
+    'grid size-8 shrink-0 place-items-center text-ink hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink',
+  corner: 'ml-auto flex shrink-0 items-center',
+  expand: 'grid size-8 shrink-0 place-items-center text-ink hover:text-accent-text',
+  yearRow: 'mb-3 flex items-center gap-2',
+  years: 'min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] max-[760px]:hidden [&::-webkit-scrollbar]:hidden',
+  yearPhone: 'hidden max-[760px]:block',
+  yearIcon: 'relative grid size-8 shrink-0 place-items-center text-ink',
+  yearSelect: 'absolute inset-0 cursor-pointer opacity-0',
+  zooms: 'ml-auto flex shrink-0 items-center gap-1 max-[760px]:gap-0.5',
+  opened: 'w-full',
+  dialog: cn(
+    'flex w-[min(1180px,100%)] max-h-[min(94dvh,960px)] flex-col overflow-visible p-4 pt-14',
+    'max-[600px]:px-2 max-[600px]:pt-14 max-[600px]:pb-3',
+    '[&_input]:h-auto [&_input]:w-auto [&_input]:p-0 [&_input]:text-[length:inherit]',
+    '[&_select]:h-auto [&_select]:w-auto [&_select]:p-0 [&_select]:text-[length:inherit]',
+  ),
+  dialogPhone:
+    'max-[760px]:h-[min(96dvh,920px)] max-[760px]:w-full max-[760px]:max-h-[96dvh] max-[760px]:overflow-y-auto',
+  dialogTurn:
+    'fixed top-1/2 left-1/2 flex h-[100dvw] w-[100dvh] max-h-none max-w-none flex-col overflow-hidden px-3 pt-10 pb-4 [transform:translate(-50%,-50%)_rotate(90deg)]',
   chart: 'relative [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:overflow-visible',
-  svg: 'cursor-grab touch-pan-y select-none active:cursor-grabbing',
+  svg: 'cursor-grab touch-none select-none active:cursor-grabbing',
   dot: 'cursor-pointer outline-none [&:focus-visible_path]:stroke-ink [&:focus-visible_path]:[stroke-width:14] [&:focus-visible_path]:[paint-order:stroke]',
   marketLine: 'stroke-live opacity-80 [stroke-dasharray:5_5] [stroke-width:1.5]',
   marketLabel:
@@ -173,17 +209,21 @@ export const variantPicker = {
   stroke:
     'absolute inset-y-0 -left-[21px] my-auto h-[22px] w-[38px] max-[760px]:-left-4 max-[760px]:h-[18px] max-[760px]:w-[31px]',
   thumb: 'relative grid size-12 shrink-0 place-items-center overflow-hidden',
+  currentThumb: 'relative grid size-12 shrink-0 place-items-center overflow-hidden max-[760px]:size-8',
   name: 'block text-[14px] leading-[1.3] font-semibold',
   detail: 'block text-xs leading-[1.45] text-ink-2',
   prices: 'shrink-0 text-right text-xs leading-[1.45] text-ink-2 tabular-nums',
   price: 'block text-[15px] leading-[1.3] font-semibold text-ink',
   picker: 'border border-line bg-white',
-  current: 'flex w-full items-center gap-3.5 px-4 py-3 text-left text-ink',
+  current:
+    'flex w-full items-center gap-3.5 px-4 py-3 text-left text-ink max-[760px]:gap-2.5 max-[760px]:px-3 max-[760px]:py-1.5',
   photo: 'absolute inset-0 p-0',
-  currentHint: 'block text-[13px] text-ink-2',
-  currentName: 'line-clamp-2 text-[17px] leading-[1.25] font-semibold',
-  changeHint: 'flex shrink-0 items-center gap-1 text-[14px] font-medium',
-  chevron: 'transition-transform duration-500 motion-reduce:transition-none',
+  currentHint: 'block text-[13px] text-ink-2 max-[760px]:text-[11px] max-[760px]:leading-[1.2]',
+  currentName:
+    'line-clamp-2 text-[17px] leading-[1.25] font-semibold max-[760px]:text-[14px] max-[760px]:leading-[1.2]',
+  changeHint: 'flex shrink-0 items-center gap-1 text-[14px] font-medium max-[760px]:text-[12px]',
+  chevron: 'transition-transform duration-200 motion-reduce:transition-none',
+  unfold: 'duration-200',
   search:
     'mx-4 mt-1 mb-3 flex items-center gap-2 rounded-full border border-line px-3.5 text-muted focus-within:border-ink-2',
   input:
@@ -195,6 +235,7 @@ export const variantPicker = {
 
 export const zoomControl = {
   button:
-    'grid h-full w-9 place-items-center rounded-full hover:text-accent-text disabled:opacity-40 disabled:hover:text-ink',
-  bar: 'flex h-11 flex-row-reverse items-center text-ink',
+    'grid size-7 shrink-0 place-items-center rounded-full text-ink hover:bg-white hover:text-accent-text disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-ink',
+  bar: 'inline-flex h-8 items-center rounded-full border border-line bg-[#f7f6f2] px-0.5 text-ink',
+  label: 'min-w-[2.5rem] px-0.5 text-center text-[11px] font-semibold tracking-[0.01em]',
 };

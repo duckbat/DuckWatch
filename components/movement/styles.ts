@@ -6,6 +6,7 @@ export const movementCaption = {
   title: 'm-0 max-w-[340px] animate-fade-in text-[19px] leading-tight',
   about:
     'col-start-1 mt-1.5 mb-0 max-w-[340px] animate-fade-in text-[14px] leading-[1.6] text-ink-2 max-[760px]:col-span-2 max-[760px]:mt-0.5 max-[760px]:max-w-none',
+  more: 'pointer-events-auto col-start-1 mt-1 hidden min-h-11 items-center text-[18px] leading-none text-ink-2 max-[760px]:inline-flex',
   actions:
     'pointer-events-auto col-start-2 row-span-3 row-start-1 flex items-center gap-2 self-end justify-self-end max-[760px]:row-end-2 max-[760px]:gap-0',
 };
@@ -14,6 +15,7 @@ export const movementWatches = {
   watches:
     'col-start-1 mt-2 max-w-[340px] animate-fade-in text-[13px] leading-[1.6] max-[760px]:col-span-2 max-[760px]:mt-1 max-[760px]:max-w-none',
   title: 'm-0 text-[13px] font-semibold',
+  toggle: 'pointer-events-auto hidden min-h-11 items-center text-[13px] font-semibold max-[760px]:inline-flex',
   list: 'm-0 flex list-none flex-wrap gap-x-3 p-0 text-ink-2',
   link: 'pointer-events-auto underline decoration-line underline-offset-3 hover:text-accent-text',
 };

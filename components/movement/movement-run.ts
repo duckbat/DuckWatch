@@ -410,7 +410,7 @@ export async function runMovement({ canvas, track, exhibit, settings, from, list
       over = { x, y };
     }
     if (press?.id !== e.pointerId) return;
-    const swipes = track && e.pointerType === 'touch';
+    const swipes = e.pointerType === 'touch';
     if (!press.dragged) {
       if (Math.hypot(x - press.x, y - press.y) < STILL) return;
       // Up or down, the finger scrolls the page.
@@ -448,8 +448,8 @@ export async function runMovement({ canvas, track, exhibit, settings, from, list
     if (!track) return view(part);
     if (part) pick(part);
   };
-  // Where the page scrolls, one finger up or down has to go on scrolling it.
-  canvas.style.touchAction = track ? 'pan-y pinch-zoom' : 'none';
+  // One finger up or down has to go on scrolling the page.
+  canvas.style.touchAction = 'pan-y pinch-zoom';
   canvas.addEventListener(
     'webglcontextrestored',
     () => {
@@ -499,6 +499,9 @@ export async function runMovement({ canvas, track, exhibit, settings, from, list
       e.preventDefault();
       const at = placeOf(e);
       enlarge(Math.exp(-Math.max(-40, Math.min(40, y)) * 0.01), at.x, at.y, true);
+      return;
+    } else if (!sideways && e.cancelable && (scrollY > 1 || (wanted >= 1 && y > 0))) {
+      // Laid out, or already on the way to the footer: up and down scroll the page.
       return;
     }
     e.preventDefault();

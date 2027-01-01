@@ -16,21 +16,23 @@ export default function ZoomControl({
   return (
     <div role="group" aria-label={`Zoom ${label.toLowerCase()}`} className={s.bar}>
       <button
-        className={s.button}
-        aria-label={`Zoom in on ${label.toLowerCase()}`}
-        disabled={!canZoomIn}
-        onClick={() => onZoom(0.5)}
-      >
-        <Plus size={18} strokeWidth={2.2} />
-      </button>
-      <span className="text-[14px] font-medium">{label}</span>
-      <button
+        type="button"
         className={s.button}
         aria-label={`Zoom out on ${label.toLowerCase()}`}
         disabled={!canZoomOut}
         onClick={() => onZoom(2)}
       >
-        <Minus size={18} strokeWidth={2.2} />
+        <Minus size={13} strokeWidth={2.2} />
+      </button>
+      <span className={s.label}>{label}</span>
+      <button
+        type="button"
+        className={s.button}
+        aria-label={`Zoom in on ${label.toLowerCase()}`}
+        disabled={!canZoomIn}
+        onClick={() => onZoom(0.5)}
+      >
+        <Plus size={13} strokeWidth={2.2} />
       </button>
     </div>
   );

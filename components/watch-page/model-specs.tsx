@@ -56,7 +56,7 @@ export default function ModelSpecs({
   ];
 
   return (
-    <Modal label="Model specifications" className="w-[560px]" onClose={onClose}>
+    <Modal label="Model specifications" className="w-[min(560px,100%)]" onClose={onClose}>
       <h2 className="mb-[18px]">Model specifications</h2>
       <table className={s.table}>
         <tbody>

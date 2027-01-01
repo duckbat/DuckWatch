@@ -3,19 +3,19 @@ import { cardShadow, cn } from '../ui/styles';
 /** They keep clear of the search field: beside it on wide screens, above and below it on phones. */
 export const emblemPlaces = {
   rolex:
-    'w-[54px] left-[calc(50%-27px)] bottom-[5%] max-[760px]:bottom-[8%] max-[760px]:left-[calc(50%-21px)] max-[760px]:w-[42px]',
+    'w-[44px] left-[calc(50%-22px)] bottom-[5%] max-[760px]:bottom-[8%] max-[760px]:left-[calc(50%-17px)] max-[760px]:w-[34px]',
   omega:
-    'w-[52px] right-[calc(50%-350px)] top-[15%] max-[1000px]:right-[14%] max-[760px]:right-[6%] max-[760px]:top-[7%] max-[760px]:w-[40px]',
+    'w-[42px] right-[calc(50%-350px)] top-[15%] max-[1000px]:right-[14%] max-[760px]:right-[6%] max-[760px]:top-[7%] max-[760px]:w-[32px]',
   cartier:
-    'w-[31px] left-[calc(50%-450px)] top-[42%] max-[1000px]:left-[3%] max-[760px]:top-[5%] max-[760px]:left-[34%] max-[760px]:w-[23px]',
+    'w-[25px] left-[calc(50%-450px)] top-[42%] max-[1000px]:left-[3%] max-[760px]:top-[5%] max-[760px]:left-[34%] max-[760px]:w-[19px]',
   'grand-seiko':
-    'w-[58px] right-[calc(50%-462px)] top-[43%] max-[1000px]:right-[1%] max-[760px]:top-[5%] max-[760px]:right-[30%] max-[760px]:w-[44px]',
+    'w-[47px] right-[calc(50%-462px)] top-[43%] max-[1000px]:right-[1%] max-[760px]:top-[5%] max-[760px]:right-[30%] max-[760px]:w-[36px]',
   'vacheron-constantin':
-    'w-[50px] left-[calc(50%-300px)] bottom-[12%] max-[1000px]:left-[18%] max-[760px]:bottom-[8%] max-[760px]:left-[5%] max-[760px]:w-[40px]',
+    'w-[41px] left-[calc(50%-300px)] bottom-[12%] max-[1000px]:left-[18%] max-[760px]:bottom-[8%] max-[760px]:left-[5%] max-[760px]:w-[32px]',
   'audemars-piguet':
-    'w-[54px] left-[calc(50%-350px)] top-[14%] max-[1000px]:left-[14%] max-[760px]:left-[6%] max-[760px]:top-[6%] max-[760px]:w-[42px]',
+    'w-[44px] left-[calc(50%-350px)] top-[14%] max-[1000px]:left-[14%] max-[760px]:left-[6%] max-[760px]:top-[6%] max-[760px]:w-[34px]',
   'patek-philippe':
-    'w-[56px] right-[calc(50%-300px)] bottom-[11%] max-[1000px]:right-[18%] max-[760px]:right-[5%] max-[760px]:bottom-[7%] max-[760px]:w-[44px]',
+    'w-[45px] right-[calc(50%-300px)] bottom-[11%] max-[1000px]:right-[18%] max-[760px]:right-[5%] max-[760px]:bottom-[7%] max-[760px]:w-[36px]',
 };
 
 export const homeCover = {
@@ -52,7 +52,7 @@ export const searchResults = {
 
 export const watchCarousel = {
   stage:
-    'relative left-1/2 m-0 h-[585px] w-screen -translate-x-1/2 cursor-grab touch-pan-y list-none p-0 select-none active:cursor-grabbing max-[760px]:h-[490px]',
+    'relative left-1/2 m-0 h-[585px] w-screen -translate-x-1/2 cursor-grab touch-pan-y list-none overflow-x-clip p-0 select-none active:cursor-grabbing max-[760px]:h-[490px]',
   slide: 'absolute top-8 left-1/2 w-[300px] origin-[50%_80%] will-change-transform max-[760px]:w-[232px]',
   watch: 'group block w-full rounded-xl p-0 text-left focus-visible:outline-offset-[14px]',
   canvas:

@@ -106,7 +106,10 @@ export default function VariantPicker({
     prices: prices?.[v === 'all' ? 'all' : v.id],
     currency,
   });
-  const choose = (v: Model | 'all') => onChoose(v === 'all' ? 'all' : 'dial', v === 'all' ? current : v);
+  const choose = (v: Model | 'all') => {
+    onChoose(v === 'all' ? 'all' : 'dial', v === 'all' ? current : v);
+    onOpen(false);
+  };
 
   return (
     <div className={cn(s.picker, cardShadow)}>
@@ -117,9 +120,9 @@ export default function VariantPicker({
         aria-controls="variants"
         onClick={() => onOpen(!open)}
       >
-        <span className={s.thumb}>
+        <span className={s.currentThumb}>
           {all ? (
-            <DialDabs variants={variants} className="size-11" />
+            <DialDabs variants={variants} className="size-11 max-[760px]:size-8" />
           ) : (
             <WatchPhoto key={listed.id} model={listed} credit={false} className={s.photo} />
           )}
@@ -134,7 +137,7 @@ export default function VariantPicker({
           Change <ChevronDown size={16} className={cn(s.chevron, open && 'rotate-180')} aria-hidden />
         </span>
       </button>
-      <Unfold id="variants" open={Boolean(open)}>
+      <Unfold id="variants" open={Boolean(open)} className={s.unfold}>
         {open !== null && (
           <>
             {variants.length > MANY && (

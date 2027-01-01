@@ -19,6 +19,13 @@ import WatchCarousel from './watch-carousel';
 // Enough to fill the carousel from edge to edge on a wide screen.
 const TRACKED = 12;
 
+/** The most tracked watches, filled from the starter list when there are too few to show the sides. */
+function carouselWatches(tracked: Model[]) {
+  if (tracked.length >= TRACKED) return tracked.slice(0, TRACKED);
+  const seen = new Set(tracked.map((m) => m.id));
+  return [...tracked, ...catalog.filter((m) => !seen.has(m.id))].slice(0, TRACKED);
+}
+
 type Props = {
   prefs: Prefs;
   onNavigate: (r: Route) => void;
@@ -63,7 +70,7 @@ export default function HomeView({ prefs, onNavigate, onSearch, onBrands, recent
   const open = (m: Model) => onNavigate({ view: 'watch', id: m.id });
 
   if (trackedLoading && !tracked.length) return <BalanceSpring label="Loading watches…" />;
-  const title = tracked.length ? 'Most tracked watches' : 'Popular references';
+  const title = tracked.length >= TRACKED ? 'Most tracked watches' : 'Popular references';
   return (
     <div>
       <h1 className="sr-only">Watch market prices</h1>
@@ -99,7 +106,7 @@ export default function HomeView({ prefs, onNavigate, onSearch, onBrands, recent
             View all brands
           </button>
         </div>
-        <WatchCarousel label={title} models={tracked.length ? tracked : catalog.slice(0, TRACKED)} onOpen={open} />
+        <WatchCarousel label={title} models={carouselWatches(tracked)} onOpen={open} />
       </section>
       <Movement onOpen={(from) => onNavigate({ view: 'movement', from })} />
     </div>

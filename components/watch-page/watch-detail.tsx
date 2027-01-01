@@ -94,7 +94,7 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
   // ---- Changing to another variant ----
   const [chosenBefore, setBefore] = useState<Before | null>(null);
   const before = chosenBefore?.to === modelId ? chosenBefore : null;
-  /** While the brush marks the chosen variant, loaders show even if its prices are quicker, so all changes together. */
+  /** On a wide screen, the photo stays in the loader while the chosen variant is painted. */
   const [painting, setPainting] = useState<Before | null>(null);
   useEffect(() => {
     if (!painting) return;
@@ -108,8 +108,8 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
 
   // Without the variants and the exchange rates, the price would be a median of only some of the listings.
   const settled = fx !== undefined && variantsState !== 'loading';
-  const live = settled && !painting ? found.received : null;
-  const state = !painting && (settled || found.state === 'error') ? found.state : 'loading';
+  const live = settled ? found.received : null;
+  const state = settled || found.state === 'error' ? found.state : 'loading';
   const { others, loadingOthers } = useOtherSimilar(modelId, showSimilar && (live?.otherSimilar ?? 0) > 0);
 
   if ((lookup === 'failed' || lookup === 'missing') && !model) {
@@ -135,11 +135,15 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
   /** Prices all variants together, or only this one. */
   const showVariant = (dialScope: Prefs['dialScope'], v: Model = model) => {
     if (v.id === model.id && dialScope === prefs.dialScope) return;
-    const old = Array.from(labels.current!.children, (label) => copyOf(label as HTMLElement));
+    const phone = matchMedia('(max-width: 760px)').matches;
     peeling.current.forEach((stop) => stop());
-    peeling.current = old.map((label, i) =>
-      peelOff(label, labels.current!.children[i] as HTMLElement, i * NEXT_LABEL_MS),
-    );
+    peeling.current = [];
+    if (!phone) {
+      const old = Array.from(labels.current!.children, (label) => copyOf(label as HTMLElement));
+      peeling.current = old.map((label, i) =>
+        peelOff(label, labels.current!.children[i] as HTMLElement, i * NEXT_LABEL_MS),
+      );
+    }
     const shown: Before = {
       to: v.id,
       photo: v.id !== model.id,
@@ -154,7 +158,7 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
       prices: live ? listPrices : (before?.prices ?? null),
     };
     setBefore(shown);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPainting(shown);
+    if (!phone && !matchMedia('(prefers-reduced-motion: reduce)').matches) setPainting(shown);
     if (dialScope !== prefs.dialScope) onPrefs({ ...prefs, dialScope });
     if (v.id === model.id) return;
     photosLoaded([v]);
@@ -182,7 +186,7 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
       <section className={s.top}>
         <div className="min-w-0">
           <Canvas className={s.canvas}>
-            {painting?.photo ? (
+            {painting?.photo && !matchMedia('(max-width: 760px)').matches ? (
               photoLoader
             ) : (
               <WatchPhoto
@@ -197,7 +201,7 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
             )}
           </Canvas>
           {hasVariants ? (
-            <div className="mt-4">
+            <div className={s.underPhoto}>
               <VariantPicker
                 variants={variants}
                 current={model}

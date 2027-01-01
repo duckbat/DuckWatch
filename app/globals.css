@@ -43,6 +43,8 @@
 @layer base {
   html {
     font-synthesis: none;
+    /* Clip sideways overflow here so the sticky header is not inside a nested overflow container. */
+    overflow-x: clip;
   }
   /* The page behind an open menu or search does not scroll. */
   html:has(dialog[open]) {

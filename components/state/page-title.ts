@@ -4,7 +4,7 @@ import { findExhibit } from '../museum/exhibits';
 import type { Route } from './route';
 
 const SITE = 'DuckWatch';
-export const HOME_TITLE = `${SITE}: what is a watch worth today?`;
+export const HOME_TITLE = SITE;
 
 /** "Rolex Datejust 41, ref. 126334-0001" */
 export const watchTitle = (m: Pick<Model, 'brand' | 'name' | 'reference'>) =>

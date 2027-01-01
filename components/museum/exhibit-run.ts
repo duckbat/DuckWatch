@@ -65,6 +65,9 @@ export async function runExhibit(exhibit: Exhibit, canvas: HTMLCanvasElement, on
     }
     scene.root.rotation.set(high - Math.PI / 2, 0, turned);
     scene.root.position.y = -exhibit.middle * scene.root.scale.x;
+    // The crown sticks out to one side, so on a narrow card the round movement sits left of centre.
+    const across = canvas.clientWidth < 420 && exhibit.kind === 'movement' ? 0.85 : 0;
+    scene.root.position.x = across * scene.root.scale.x;
     scene.render();
   };
   const resize = () => {

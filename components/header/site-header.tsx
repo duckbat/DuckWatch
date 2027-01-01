@@ -47,18 +47,29 @@ export default function SiteHeader({
   // Over the painting, the glass fades in with the scroll position instead of all at once.
   // Set before the first paint: the bar must not flash white over the painting.
   useLayoutEffect(() => {
-    const onScroll = () => {
-      bar.current!.style.setProperty('--glass', overCover ? String(Math.min(1, scrollY / GLASS_DISTANCE)) : '1');
-      setScrolled(scrollY > GLASS_DISTANCE / 2);
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      const y = scrollY;
+      bar.current!.style.setProperty('--glass', overCover ? String(Math.min(1, y / GLASS_DISTANCE)) : '1');
+      const next = y > GLASS_DISTANCE / 2;
+      setScrolled((was) => (was === next ? was : next));
     };
-    onScroll();
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    apply();
     addEventListener('scroll', onScroll, { passive: true });
-    return () => removeEventListener('scroll', onScroll);
+    return () => {
+      removeEventListener('scroll', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [overCover]);
   const clear = overCover && !scrolled;
   return (
     <>
       <header ref={bar} className={cn(s.header, clear && 'text-white')}>
+        <div aria-hidden className={s.glass} />
         <div className={ui.topBar}>
           <button
             type="button"

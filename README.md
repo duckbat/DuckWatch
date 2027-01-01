@@ -4,7 +4,6 @@
 
 # DuckWatch
 
-**What is a watch worth today?**<br>
 Market prices for 40,757 watch references, gathered from classifieds, forums, shops and auction houses.
 
 [Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Deploy](#deploy) · [Price data and API](PRICE-DATA.md)

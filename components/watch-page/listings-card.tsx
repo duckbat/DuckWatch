@@ -1,4 +1,5 @@
-import type { Ref } from 'react';
+'use client';
+import { useState, type Ref } from 'react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import BalanceSpring from '../loader/balance-spring';
 import { fmtDate } from '../state/dates';
@@ -11,7 +12,10 @@ import ListingTable, {
   everyListing,
   filtersOn,
   ListingFilter,
+  ListingSortMenu,
+  newestFirst,
   type ListingChoice,
+  type ListingSort,
 } from './listing-table';
 import { listingDate, sourceName } from './listings';
 import { listingsCard as s, loaderAtOnce, refreshing } from './styles';
@@ -55,6 +59,7 @@ export default function ListingsCard({
   const { exactIn, similarIn, hasVariants, allDials, dialKnown } = prices;
   const chosen = chosenListings(exactIn, choice);
   const threads = live?.threads ?? [];
+  const [sort, setSort] = useState<ListingSort>(newestFirst);
   const noteOf = (l: LiveListing) =>
     l.match === 'reference' && hasVariants && !allDials && !dialKnown ? 'Dial not stated' : null;
   const table = (label: string, rows: LiveListing[], filters?: ListingChoice) => (
@@ -65,6 +70,9 @@ export default function ListingsCard({
       dateOf={listingDate}
       noteOf={noteOf}
       filters={filters}
+      sort={filters ? sort : undefined}
+      onSort={filters ? setSort : undefined}
+      sortInHead={Boolean(filters)}
     />
   );
   return (
@@ -84,7 +92,10 @@ export default function ListingsCard({
           )}
         </h2>
         {exactIn.length > 0 && (
-          <ListingFilter listings={exactIn} value={choice} onChange={onChoice} currency={prefs.currency} />
+          <div className={s.tools}>
+            <ListingFilter listings={exactIn} value={choice} onChange={onChoice} currency={prefs.currency} />
+            {chosen.length > 0 && <ListingSortMenu label="Listings" value={sort} onChange={setSort} />}
+          </div>
         )}
       </div>
       {state === 'loading' && !live ? (

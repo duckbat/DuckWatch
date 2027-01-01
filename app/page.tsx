@@ -178,7 +178,7 @@ export default function Home() {
 
   return (
     <FavoritesContext.Provider value={favorites}>
-      <div className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-page text-[14px] text-ink transition-[background-color] duration-700 motion-reduce:transition-none">
+      <div className="relative isolate flex min-h-screen flex-col bg-page text-[14px] text-ink transition-[background-color] duration-700 motion-reduce:transition-none">
         {cover && <CoverPainting />}
         <SiteHeader
           overCover={cover}
@@ -252,8 +252,7 @@ export default function Home() {
             />
           )}
         </main>
-        {/* An exhibit fills the screen: there is nothing to scroll down to. */}
-        {!alone && <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />}
+        <SiteFooter prefs={prefs} onNavigate={navigate} onMenu={(pane) => setMenu({ pane })} />
       </div>
     </FavoritesContext.Provider>
   );

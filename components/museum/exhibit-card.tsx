@@ -48,7 +48,15 @@ export default function ExhibitCard({ exhibit, onOpen, small }: Props) {
         onClick={shown === 'running' ? undefined : onOpen}
         className={cn(s.canvas, shown === 'running' ? s.running : 'opacity-0')}
       />
-      {shown === 'failed' && <p className={s.failed}>This one does not show here.</p>}
+      {shown === 'failed' && (
+        <img
+          src="/duck-sad.webp"
+          width={624}
+          height={577}
+          alt="This one does not show here."
+          className={cn(s.failed, small && s.failedSmall)}
+        />
+      )}
       <div className={cn(s.text, small && s.textSmall)}>
         <h3 className={cn(s.name, small && s.nameSmall)}>
           <a

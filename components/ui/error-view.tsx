@@ -11,7 +11,7 @@ type Props = { title: string; children: ReactNode; onHome?: () => void };
 export default function ErrorView({ title, children, onHome = () => location.assign('/') }: Props) {
   return (
     <div className={s.view} role="alert">
-      <img src="/duck-sad.svg" width={208} height={192} alt="" className={s.duck} />
+      <img src="/duck-sad.webp" width={208} height={192} alt="" className={s.duck} />
       <h1 className="mt-9 mb-2.5">{title}</h1>
       <p className={s.text}>{children}</p>
       <button type="button" className={`${ui.button} mt-4`} onClick={onHome}>

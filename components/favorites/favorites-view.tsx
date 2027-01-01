@@ -94,9 +94,14 @@ export default function FavoritesView({ models, state, onRetry, prefs, onPrefs, 
               onPrefs({ ...prefs, favorites: stacked ? 'spread' : 'stacked' });
             }}
           >
-            {stacked ? 'Unstack' : 'Stack'}
-            {/* After the word, so it stays in place when the word changes. */}
             <StackIcon stacked={!stacked} />
+            {/* As wide as Unstack, so the icon stays in place when the word changes. */}
+            <span className={s.stackWord}>
+              <span aria-hidden className="invisible">
+                Unstack
+              </span>
+              <span className="absolute inset-y-0 left-0">{stacked ? 'Unstack' : 'Stack'}</span>
+            </span>
           </button>
         )}
       </div>
@@ -122,7 +127,7 @@ export default function FavoritesView({ models, state, onRetry, prefs, onPrefs, 
           })
         ) : (
           <div className={ui.empty}>
-            <img src="/duck-love.svg" width={176} height={163} alt="" className={s.emptyDuck} />
+            <img src="/duck-love.webp" width={176} height={163} alt="" className={s.emptyDuck} />
             <h3>No favourites yet</h3>
             <button className={ui.button} onClick={() => onNavigate({ view: 'home' })}>
               Browse watches
