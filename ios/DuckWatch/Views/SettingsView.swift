@@ -364,23 +364,63 @@ struct CurrencyPickerView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        List(DuckTheme.currencies, id: \.self) { currency in
-            Button {
-                app.setCurrency(currency)
-            } label: {
-                HStack {
-                    Text(currency)
-                    Spacer()
-                    if app.currency == currency {
-                        Image(systemName: "checkmark")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Prices are shown in this currency.")
+                    .font(DuckTheme.sans(13))
+                    .foregroundStyle(DuckTheme.ink2)
+                    .padding(.horizontal, 20)
+
+                pickerCard {
+                    ForEach(Array(DuckTheme.currencies.enumerated()), id: \.element) { index, currency in
+                        if index > 0 { pickerDivider }
+                        Button {
+                            app.setCurrency(currency)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(PhosphorCurrency.assetName(for: currency))
+                                    .renderingMode(.template)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .foregroundStyle(DuckTheme.accentText)
+                                    .frame(width: 22, height: 22)
+                                    .frame(width: 30, height: 30)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(currency)
+                                        .font(DuckTheme.sans(16, weight: .medium))
+                                        .foregroundStyle(DuckTheme.ink)
+                                    Text(currencyName(currency))
+                                        .font(DuckTheme.sans(13))
+                                        .foregroundStyle(DuckTheme.ink2)
+                                }
+                                Spacer(minLength: 8)
+                                if app.currency == currency {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(DuckTheme.accentText)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 58)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(app.currency == currency ? .isSelected : [])
                     }
                 }
             }
-            .foregroundStyle(DuckTheme.ink)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
         }
-        .scrollContentBackground(.hidden)
         .duckPageScreen()
         .navigationTitle("Currency")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(DuckTheme.page, for: .navigationBar)
+    }
+
+    private func currencyName(_ code: String) -> String {
+        Locale.current.localizedString(forCurrencyCode: code) ?? code
     }
 }
 
@@ -388,27 +428,75 @@ struct RegionPickerView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        List {
-            Button("All world") { app.clearRegions() }
-            ForEach(RegionCatalog.choices, id: \.id) { region in
-                Button {
-                    app.toggleRegion(region.id)
-                } label: {
-                    HStack {
-                        Text(region.name)
-                        Spacer()
-                        if app.regions.contains(region.id) {
-                            Image(systemName: "checkmark")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Choose where the sellers are. You can pick more than one.")
+                    .font(DuckTheme.sans(13))
+                    .foregroundStyle(DuckTheme.ink2)
+                    .padding(.horizontal, 20)
+
+                pickerCard {
+                    regionRow(title: "All world", selected: app.regions.isEmpty) {
+                        app.clearRegions()
+                    }
+                    ForEach(RegionCatalog.choices, id: \.id) { region in
+                        pickerDivider
+                        regionRow(title: region.name, selected: app.regions.contains(region.id)) {
+                            app.toggleRegion(region.id)
                         }
                     }
                 }
-                .foregroundStyle(DuckTheme.ink)
             }
+            .padding(.top, 8)
+            .padding(.bottom, 28)
         }
-        .scrollContentBackground(.hidden)
         .duckPageScreen()
         .navigationTitle("Region")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(DuckTheme.page, for: .navigationBar)
     }
+
+    private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "globe")
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(DuckTheme.accentText)
+                    .frame(width: 30, height: 30)
+                Text(title)
+                    .font(DuckTheme.sans(16, weight: .medium))
+                    .foregroundStyle(DuckTheme.ink)
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DuckTheme.accentText)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private var pickerDivider: some View {
+    Rectangle()
+        .fill(DuckTheme.line)
+        .frame(height: 1)
+}
+
+private func pickerCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    VStack(spacing: 0, content: content)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(DuckTheme.line, lineWidth: 1)
+        )
+        .padding(.horizontal, 16)
 }
 
 private enum SettingsBrand {
