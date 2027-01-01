@@ -17,6 +17,7 @@ struct SearchView: View {
     @State private var error: String?
     @State private var loadGeneration = 0
     @State private var suppressFilterSearch = false
+    @State private var markHidden = false
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -56,7 +57,14 @@ struct SearchView: View {
         .onChange(of: app.searchSubmitCount) { _, _ in
             runSearch()
         }
-        .onChange(of: app.searchPresented) { _, presented in
+        .onChange(of: app.searchPresented, initial: true) { _, presented in
+            if presented {
+                markHidden = true
+            } else {
+                // Closing also drops the keyboard and swaps the rows, and the list applies all of that without animation.
+                // The duck waits one turn so its fade is not swallowed.
+                DispatchQueue.main.async { markHidden = app.searchPresented }
+            }
             if !presented && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 clearResults()
             }
@@ -183,7 +191,7 @@ struct SearchView: View {
 
     private var searchBrandRow: some View {
         DuckLogoMark()
-            .modifier(DuckSearchMarkFade(presented: searchPresented, reduceMotion: reduceMotion))
+            .modifier(DuckSearchMarkFade(presented: searchPresented || markHidden, reduceMotion: reduceMotion))
             .accessibilityHidden(searchPresented)
             .listRowBackground(DuckTheme.page)
             .listRowSeparator(.hidden)
