@@ -170,7 +170,10 @@ struct FilterSheet: View {
     }
 
     private func checkRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            DuckHaptics.select()
+            action()
+        } label: {
             HStack {
                 Text(title)
                     .font(DuckTheme.sans(14))

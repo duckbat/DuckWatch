@@ -143,6 +143,7 @@ struct SettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Settings")
+        .sensoryFeedback(.impact(weight: .light), trigger: [pricesOpen, sourcesOpen, privacyOpen])
         .onAppear { apiDraft = app.apiBaseURL }
     }
 

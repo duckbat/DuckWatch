@@ -71,7 +71,10 @@ struct RootTabView: View {
                     isPresented: $app.searchPresented,
                     focused: $searchFocused,
                     onSubmit: { app.searchSubmitCount += 1 },
-                    onCancel: closeSearch
+                    onCancel: {
+                        DuckHaptics.tap()
+                        closeSearch()
+                    }
                 )
                 .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
                 .padding(.horizontal, DuckChrome.buttonTrailing)
@@ -120,6 +123,13 @@ struct RootTabView: View {
         }
         .onChange(of: searchPath.count) { _, count in
             if count > 0 { closeSearch() }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: app.favoriteIDs)
+        .sensoryFeedback(.selection, trigger: app.currency)
+        .sensoryFeedback(.selection, trigger: app.regions)
+        .sensoryFeedback(.selection, trigger: app.selectedTab) { _, _ in
+            // Typing on Home also changes the tab, and that is not a tap.
+            !app.handingSearchToTab
         }
         .task { await app.loadLaunchData() }
     }

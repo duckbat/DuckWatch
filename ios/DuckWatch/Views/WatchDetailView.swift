@@ -143,6 +143,9 @@ struct WatchDetailView: View {
         .sheet(isPresented: $showSpecs) {
             specsSheet
         }
+        .sensoryFeedback(.selection, trigger: priceMode)
+        .sensoryFeedback(.selection, trigger: storeMode)
+        .sensoryFeedback(.selection, trigger: current.id)
         .task(id: current.id) {
             app.rememberWatch(current.id)
             await loadAll()

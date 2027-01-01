@@ -121,11 +121,14 @@ struct SearchView: View {
                             .font(DuckTheme.sans(13, weight: .semibold))
                             .foregroundStyle(DuckTheme.muted)
                         Spacer(minLength: 16)
-                        Button("Clear") { app.clearRecentSearches() }
-                            .font(DuckTheme.sans(12, weight: .regular))
-                            .foregroundStyle(DuckTheme.accentText)
-                            .padding(.leading, 20)
-                            .padding(.vertical, 10)
+                        Button("Clear") {
+                            DuckHaptics.tap()
+                            app.clearRecentSearches()
+                        }
+                        .font(DuckTheme.sans(12, weight: .regular))
+                        .foregroundStyle(DuckTheme.accentText)
+                        .padding(.leading, 20)
+                        .padding(.vertical, 10)
                     }
                     .listRowBackground(DuckTheme.page)
                     .listRowSeparator(.hidden)
@@ -284,6 +287,7 @@ struct SearchView: View {
     }
 
     private func pickSearch(_ item: String) {
+        DuckHaptics.tap()
         app.searchQuery = item
         app.searchPresented = true
         runSearch()
@@ -537,6 +541,7 @@ struct DuckSearchChrome: View {
         HStack {
             Spacer(minLength: 0)
             Button {
+                DuckHaptics.tap()
                 isPresented = true
             } label: {
                 searchIcon
@@ -553,6 +558,7 @@ struct DuckSearchChrome: View {
             if isPresented {
                 onCancel()
             } else {
+                DuckHaptics.tap()
                 isPresented = true
             }
         } label: {
@@ -605,6 +611,7 @@ struct DuckSearchChrome: View {
             }
             if !query.isEmpty {
                 Button {
+                    DuckHaptics.tap()
                     query = ""
                     focused.wrappedValue = true
                     DispatchQueue.main.async { focused.wrappedValue = true }

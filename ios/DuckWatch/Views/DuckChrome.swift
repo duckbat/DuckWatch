@@ -24,6 +24,23 @@ enum DuckChrome {
     }
 }
 
+/// Switches and pull to refresh already have system haptics, so they must not call these.
+@MainActor
+enum DuckHaptics {
+    private static let impact = UIImpactFeedbackGenerator(style: .light)
+    private static let selection = UISelectionFeedbackGenerator()
+
+    static func tap() {
+        impact.impactOccurred()
+        impact.prepare()
+    }
+
+    static func select() {
+        selection.selectionChanged()
+        selection.prepare()
+    }
+}
+
 private struct DuckSafeAreaTopKey: EnvironmentKey {
     static let defaultValue: CGFloat = 59
 }
@@ -159,7 +176,10 @@ struct DuckGlassChip: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            DuckHaptics.tap()
+            action()
+        } label: {
             HStack(spacing: 6) {
                 Image(systemName: systemName)
                     .font(.system(size: 13, weight: .medium))
@@ -190,7 +210,10 @@ struct DuckGlassTextButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            DuckHaptics.tap()
+            action()
+        } label: {
             Text(title)
                 .font(DuckTheme.sans(16, weight: .medium))
                 .foregroundStyle(emphasized ? DuckTheme.ink : DuckTheme.ink2)
