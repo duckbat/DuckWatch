@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { lib } from './helpers/lib.mjs';
 
-const { searchCatalog, materialOf, filterDial, modelLines, mostTracked, allModels, variantsOf, variantLabel, dialOf } =
-  await lib('catalog');
+const {
+  searchCatalog,
+  materialOf,
+  filterDial,
+  sizeRangeOf,
+  modelLines,
+  mostTracked,
+  allModels,
+  variantsOf,
+  variantLabel,
+  dialOf,
+} = await lib('catalog');
 
 // Grouping: one result per base reference; the 126200 Datejust's dials collapse into one card with a variant count.
 const dj = allModels.filter((m) => m.reference.startsWith('126200-'));
@@ -86,6 +96,42 @@ const ids = (range) => searchCatalog({ ...line, ...range, priceOf }).items.map((
 assert.deepEqual(ids({ max: 10000 }), [all.items[0].id]); // Watches without a price are left out.
 assert.deepEqual(ids({ min: 9000, max: 15000 }).length, 2);
 assert.equal(searchCatalog({ ...line, priceOf }).total, all.total);
+
+// Several values of one filter widen it, other filters narrow it; each count is the total that choice gives.
+const sized = (size) => sizeRangeOf({ name: 'Test', size });
+assert.deepEqual(['33.9 mm', '36.50 mm', '40.00 mm', '46 mm', '400.00 mm', 'N/A mm', '', undefined].map(sized), [
+  'under-34',
+  '34-36',
+  '40-42',
+  'over-45',
+  null,
+  null,
+  null,
+  null,
+]);
+{
+  const priceOf = (m) => (m.reference.length % 3 ? 1000 * m.reference.length : undefined);
+  const popularity = new Map(allModels.filter((_, i) => i % 7 === 0).map((m, i) => [m.id, i % 50]));
+  const search = (more) => searchCatalog({ q: 'diver', priceOf, popularity, counts: true, ...more });
+  const params = { brands: 'brand', families: 'family', sizes: 'size', dials: 'dial', materials: 'material' };
+  for (const chosen of [
+    {},
+    { brand: ['Omega', 'Seiko'], dial: ['blue', 'black'] },
+    { brand: 'Omega', size: ['40-42', '43-45'], min: 9000, max: 20000 },
+  ]) {
+    const { facets } = search(chosen);
+    for (const [facet, param] of Object.entries(params))
+      for (const { value, count } of facets[facet])
+        assert.equal(count, search({ ...chosen, [param]: value }).total, `${param} ${value}`);
+    const { min, max, ...unpriced } = chosen;
+    assert.equal(facets.prices.count, search({ ...unpriced, min: 0 }).total);
+  }
+  assert.equal(search({}).facets.families.length, 0);
+  assert.ok(search({ brand: 'Omega' }).facets.families.length > 1);
+  const totals = [['blue'], ['black'], ['blue', 'black']].map((dial) => search({ dial, group: false }).total);
+  assert.equal(totals[0] + totals[1], totals[2]);
+  assert.equal(searchCatalog({ q: 'diver' }).facets, undefined);
+}
 
 // Brand browsing without a query also puts watches with data first.
 const tudor = allModels.filter((m) => m.brand === 'Tudor' && m.id.startsWith('ref-'));
