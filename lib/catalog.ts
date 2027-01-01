@@ -217,7 +217,7 @@ type FacetOption = { value: string; count: number };
 /** What each filter can still be set to, with the results each value gives next to the other filters. */
 export type Facets = {
   brands: FacetOption[];
-  /** Model lines; empty while the watches are of more than one brand, because lines of different brands share names. */
+  /** Model lines; empty while the results are of more than one brand, because lines of different brands share names. */
   families: FacetOption[];
   sizes: FacetOption[];
   dials: FacetOption[];
@@ -349,12 +349,13 @@ export function searchCatalog({
         .filter((o) => o.count)
         .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
     };
-    const oneBrand = new Set(found.filter((m) => passes(m, ['brand'])).map((m) => m.brand)).size === 1;
+    const brands = facet('brand');
+    const brandsLeft = brands.filter((o) => !chosen.brand.size || chosen.brand.has(o.value));
     const sizeOrder = sizeRanges.map(([value]) => value);
     const prices = matching.flatMap((m) => priceOf?.(m) ?? []).sort((a, b) => a - b);
     return {
-      brands: facet('brand'),
-      families: oneBrand ? facet('family') : [],
+      brands,
+      families: brandsLeft.length === 1 ? facet('family') : [],
       sizes: facet('size').sort((a, b) => sizeOrder.indexOf(a.value) - sizeOrder.indexOf(b.value)),
       dials: facet('dial'),
       materials: facet('material'),
