@@ -383,9 +383,16 @@ struct DuckSearchChrome: View {
             let fieldWidth = max(button, full - button - Self.restGap)
             let edges = pillEdges(full: full)
             ZStack(alignment: .topLeading) {
-                glass(edges: edges)
-                slidingLabel(fieldWidth: fieldWidth)
-                    .padding(edges)
+                AnimatedLength(value: edges.leading) { leading in
+                    AnimatedLength(value: edges.trailing) { trailing in
+                        let current = EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: trailing)
+                        ZStack(alignment: .topLeading) {
+                            glass(edges: current)
+                            slidingLabel(fieldWidth: fieldWidth)
+                                .padding(current)
+                        }
+                    }
+                }
                 field
                     .frame(width: fieldWidth, height: button)
                 trailingButton
@@ -549,6 +556,23 @@ struct DuckSearchChrome: View {
             .font(.system(size: 20, weight: .medium))
             .foregroundStyle(DuckTheme.ink)
             .frame(width: DuckChrome.buttonSize, height: DuckChrome.buttonSize)
+    }
+}
+
+/// Hands its content the in-between value on every frame.
+/// `.padding(EdgeInsets)` animates all its edges as one value, so a second spring would take over the first edge too.
+/// It also lets a child's own `.animation` move that child on a different curve from the glass.
+private struct AnimatedLength<Content: View>: View, Animatable {
+    var value: CGFloat
+    @ViewBuilder var content: (CGFloat) -> Content
+
+    var animatableData: CGFloat {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        content(value)
     }
 }
 
