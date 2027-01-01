@@ -81,12 +81,6 @@ struct HomeView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .duckHideScrollEdge()
-        .overlay(alignment: .top) {
-            DuckPinnedSearchButton {
-                app.openSearchTab()
-            }
-            .ignoresSafeArea(edges: .top)
-        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Home")
         .task(id: scopeKey) {

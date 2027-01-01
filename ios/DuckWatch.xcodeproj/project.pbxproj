@@ -351,7 +351,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				DUCKWATCH_API_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = DuckWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DuckWatch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
@@ -381,7 +383,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				DUCKWATCH_API_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = DuckWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DuckWatch;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";

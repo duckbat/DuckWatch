@@ -1,8 +1,16 @@
 import Foundation
 
 enum APIConfig {
-    static let defaultBaseURL = "http://127.0.0.1:5173"
+    static let localDefaultBaseURL = "http://127.0.0.1:5173"
     static let overrideKey = "duckwatch.apiBaseURL"
+
+    /// Phone builds can bake in the Mac address. A saved Settings address still wins.
+    static var defaultBaseURL: String {
+        let raw = Bundle.main.object(forInfoDictionaryKey: "DuckWatchAPIBaseURL") as? String
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if trimmed.isEmpty || trimmed.hasPrefix("$(") { return localDefaultBaseURL }
+        return trimmed
+    }
 
     static var baseURL: URL {
         let raw = UserDefaults.standard.string(forKey: overrideKey)?.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -109,7 +109,7 @@ struct SettingsView: View {
                         }
                         .font(DuckTheme.sans(14))
                         .foregroundStyle(DuckTheme.accentText)
-                        Text("Simulator uses \(APIConfig.defaultBaseURL). On a phone, run npm run dev on the Mac and enter that Mac’s Wi-Fi address with port 5173.")
+                        Text("The default address is \(APIConfig.defaultBaseURL). On a phone, run npm run dev on the Mac. If this build has no Mac address, enter that Mac’s Wi-Fi address with port 5173.")
                             .font(DuckTheme.sans(12))
                             .foregroundStyle(DuckTheme.muted)
                     }

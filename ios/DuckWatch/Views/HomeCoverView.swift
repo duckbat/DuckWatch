@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct HomeCoverView: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var coverHeight: CGFloat {
         max(168, DuckChrome.brandTop(safeAreaTop: safeAreaTop) + DuckChrome.logoSize + 70)
@@ -30,6 +32,8 @@ struct HomeCoverView: View {
         .frame(height: coverHeight)
         .overlay(alignment: .topLeading) {
             DuckLogoMark()
+                .modifier(DuckSearchMarkFade(presented: app.searchPresented, reduceMotion: reduceMotion))
+                .accessibilityHidden(app.searchPresented)
                 .padding(.leading, DuckChrome.brandLeading)
                 .padding(.top, DuckChrome.brandTop(safeAreaTop: safeAreaTop))
         }

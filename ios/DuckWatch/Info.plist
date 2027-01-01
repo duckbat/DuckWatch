@@ -38,6 +38,8 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter-Light.ttf</string>
@@ -46,6 +48,8 @@
 		<string>Inter-SemiBold.ttf</string>
 		<string>Inter-Bold.ttf</string>
 	</array>
+	<key>DuckWatchAPIBaseURL</key>
+	<string>$(DUCKWATCH_API_BASE_URL)</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>DuckWatch uses the local network to reach the Mac API while developing.</string>
 	<key>NSAppTransportSecurity</key>
