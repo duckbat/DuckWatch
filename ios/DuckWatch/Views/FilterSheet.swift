@@ -701,7 +701,6 @@ private struct OptionChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(group.label(option.value))
         .accessibilityValue(option.count.map { "\($0) \($0 == 1 ? "watch" : "watches")" } ?? "")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
