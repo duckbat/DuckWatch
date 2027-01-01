@@ -12,6 +12,22 @@ enum RegionCatalog {
         ("Latin", "Latin America"),
     ]
 
+    static func flag(for chosen: [String]) -> String {
+        if chosen.isEmpty { return "🌍" }
+        if chosen.count > 1 { return "🌍" }
+        switch chosen[0] {
+        case "EU": return "🇪🇺"
+        case "Nordic": return "🇫🇮🇸🇪🇳🇴🇩🇰🇮🇸"
+        case "GB": return "🇬🇧"
+        case "US": return "🇺🇸"
+        case "Asia": return "🌏"
+        case "JP": return "🇯🇵"
+        case "HK": return "🇭🇰"
+        case "Latin": return "🌎"
+        default: return "🌍"
+        }
+    }
+
     static func names(_ chosen: [String]) -> String {
         let names = choices.filter { chosen.contains($0.id) }.map(\.name)
         if names.isEmpty { return "All world" }

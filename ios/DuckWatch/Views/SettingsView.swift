@@ -20,14 +20,20 @@ struct SettingsView: View {
                     NavigationLink {
                         CurrencyPickerView()
                     } label: {
-                        SettingsRow(icon: "banknote", title: "Currency", value: app.currency, logo: .phosphorCurrency)
+                        SettingsRow(icon: "banknote", title: "Currency", value: app.currency, logo: .currencySymbol)
                     }
                     .buttonStyle(.plain)
                     settingsDivider
                     NavigationLink {
                         RegionPickerView()
                     } label: {
-                        SettingsRow(icon: "globe", title: "Region", value: RegionCatalog.names(app.regions))
+                        SettingsRow(
+                            icon: "globe",
+                            title: "Region",
+                            value: RegionCatalog.names(app.regions),
+                            logo: .regionFlag,
+                            regions: app.regions
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -239,7 +245,8 @@ enum SettingsLogo {
     case symbol
     case linkedIn
     case gitHub
-    case phosphorCurrency
+    case currencySymbol
+    case regionFlag
 }
 
 enum SettingsDisclosure {
@@ -253,6 +260,7 @@ struct SettingsRow: View {
     var value: String? = nil
     var logo: SettingsLogo = .symbol
     var disclosure: SettingsDisclosure = .arrow
+    var regions: [String] = []
 
     var body: some View {
         HStack(spacing: 12) {
@@ -273,14 +281,10 @@ struct SettingsRow: View {
                         .fill(SettingsBrand.gitHub, style: FillStyle(eoFill: false))
                         .frame(width: 22, height: 22)
                         .frame(width: 30, height: 30)
-                case .phosphorCurrency:
-                    Image(PhosphorCurrency.assetName(for: value ?? "EUR"))
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(DuckTheme.accentText)
-                        .frame(width: 22, height: 22)
-                        .frame(width: 30, height: 30)
+                case .currencySymbol:
+                    CurrencySymbolMark(code: value ?? "EUR")
+                case .regionFlag:
+                    RegionFlagMark(regions: regions)
                 }
             }
             Text(title)
@@ -378,13 +382,7 @@ struct CurrencyPickerView: View {
                             app.setCurrency(currency)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(PhosphorCurrency.assetName(for: currency))
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .foregroundStyle(DuckTheme.accentText)
-                                    .frame(width: 22, height: 22)
-                                    .frame(width: 30, height: 30)
+                                CurrencySymbolMark(code: currency)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(currency)
                                         .font(DuckTheme.sans(16, weight: .medium))
@@ -436,12 +434,12 @@ struct RegionPickerView: View {
                     .padding(.horizontal, 20)
 
                 pickerCard {
-                    regionRow(title: "All world", selected: app.regions.isEmpty) {
+                    regionRow(id: nil, title: "All world", selected: app.regions.isEmpty) {
                         app.clearRegions()
                     }
                     ForEach(RegionCatalog.choices, id: \.id) { region in
                         pickerDivider
-                        regionRow(title: region.name, selected: app.regions.contains(region.id)) {
+                        regionRow(id: region.id, title: region.name, selected: app.regions.contains(region.id)) {
                             app.toggleRegion(region.id)
                         }
                     }
@@ -457,13 +455,10 @@ struct RegionPickerView: View {
         .toolbarBackground(DuckTheme.page, for: .navigationBar)
     }
 
-    private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func regionRow(id: String?, title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "globe")
-                    .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(DuckTheme.accentText)
-                    .frame(width: 30, height: 30)
+                RegionFlagMark(regions: id.map { [$0] } ?? [])
                 Text(title)
                     .font(DuckTheme.sans(16, weight: .medium))
                     .foregroundStyle(DuckTheme.ink)
@@ -504,18 +499,57 @@ private enum SettingsBrand {
     static let gitHub = Color(red: 24 / 255, green: 23 / 255, blue: 23 / 255)
 }
 
-private enum PhosphorCurrency {
-    static func assetName(for code: String) -> String {
+private struct CurrencySymbolMark: View {
+    var code: String
+
+    var body: some View {
+        let symbol = CurrencySymbols.symbol(for: code)
+        Text(symbol)
+            .font(DuckTheme.sans(symbol.count > 2 ? 11 : 16, weight: .semibold))
+            .foregroundStyle(DuckTheme.accentText)
+            .minimumScaleFactor(0.5)
+            .lineLimit(1)
+            .frame(width: 30, height: 30)
+    }
+}
+
+private enum CurrencySymbols {
+    static func symbol(for code: String) -> String {
         switch code.uppercased() {
-        case "EUR": return "PhosphorCurrencyEur"
-        case "GBP": return "PhosphorCurrencyGbp"
-        case "JPY": return "PhosphorCurrencyJpy"
-        case "CNY": return "PhosphorCurrencyCny"
-        case "INR": return "PhosphorCurrencyInr"
-        case "KRW": return "PhosphorCurrencyKrw"
-        case "USD": return "PhosphorCurrencyDollar"
-        default: return "PhosphorMoney"
+        case "EUR": return "€"
+        case "USD": return "$"
+        case "GBP": return "£"
+        case "CHF": return "Fr"
+        case "NOK", "SEK", "DKK": return "kr"
+        case "PLN": return "zł"
+        case "CAD": return "C$"
+        case "AUD": return "A$"
+        case "JPY", "CNY": return "¥"
+        case "HKD": return "HK$"
+        case "SGD": return "S$"
+        case "KRW": return "₩"
+        case "TWD": return "NT$"
+        case "INR": return "₹"
+        case "AED": return "د.إ"
+        case "THB": return "฿"
+        case "MYR": return "RM"
+        case "IDR": return "Rp"
+        case "VND": return "₫"
+        case "PHP": return "₱"
+        default: return code
         }
+    }
+}
+
+private struct RegionFlagMark: View {
+    var regions: [String]
+
+    var body: some View {
+        Text(RegionCatalog.flag(for: regions))
+            .font(.system(size: regions == ["Nordic"] ? 12 : 22))
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .frame(width: regions == ["Nordic"] ? 58 : 30, height: 30)
     }
 }
 
