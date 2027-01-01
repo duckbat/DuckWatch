@@ -9,6 +9,8 @@ struct DuckWatchApp: App {
         let page = UIColor(red: 253 / 255, green: 252 / 255, blue: 249 / 255, alpha: 1)
         UIWindow.appearance().backgroundColor = page
         UIScrollView.appearance().backgroundColor = page
+        // A text field's editor is a scroll view, and would paint the page colour over the search glass.
+        UIScrollView.appearance(whenContainedInInstancesOf: [UITextField.self]).backgroundColor = .clear
         UITableView.appearance().backgroundColor = page
         UICollectionView.appearance().backgroundColor = page
     }

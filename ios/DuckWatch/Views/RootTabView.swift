@@ -9,7 +9,7 @@ struct RootTabView: View {
     @State private var safeAreaTop: CGFloat = 59
     @State private var homePath = NavigationPath()
     @State private var searchPath = NavigationPath()
-    @FocusState private var searchFocused: Bool
+    @State private var searchFocused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -24,6 +24,7 @@ struct RootTabView: View {
                     }
             }
             .duckPageScreen()
+            .ignoresSafeArea(.keyboard, edges: .bottom)
             .tabItem { Label("Home", systemImage: "house") }
             .tag(AppTab.home)
 
@@ -32,6 +33,7 @@ struct RootTabView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .duckPageScreen()
+            .ignoresSafeArea(.keyboard, edges: .bottom)
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(AppTab.search)
 
@@ -83,10 +85,11 @@ struct RootTabView: View {
             }
         }
         .background(DismissSearchKeyboard(isActive: showsSearchChrome && searchFocused))
-        .onChange(of: app.searchPresented) { _, presented in
-            searchFocused = presented
-        }
         .onChange(of: searchFocused) { _, focused in
+            if !focused && app.handingSearchToTab {
+                keepSearchFocus()
+                return
+            }
             if !focused && app.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 app.searchPresented = false
             }
@@ -95,25 +98,16 @@ struct RootTabView: View {
             // First character, paste, or dictation moves the same field onto Search.
             guard app.selectedTab == .home, !value.isEmpty else { return }
             app.handingSearchToTab = true
+            // A watch left open on Search would hide the field that is being typed in.
+            searchPath = NavigationPath()
             app.selectedTab = .search
-            app.searchPresented = true
-            searchFocused = true
-            DuckSearchFieldStore.focus()
-            DispatchQueue.main.async {
-                searchFocused = true
-                DuckSearchFieldStore.focus()
-            }
+            DispatchQueue.main.async { keepSearchFocus() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                DuckSearchFieldStore.focus()
+                keepSearchFocus()
                 app.handingSearchToTab = false
-                searchFocused = true
             }
         }
         .onChange(of: app.selectedTab) { _, tab in
-            if tab == .search, app.handingSearchToTab {
-                searchFocused = true
-                return
-            }
             if tab == .home || tab == .favorites || tab == .settings {
                 closeSearch()
             }
@@ -144,6 +138,10 @@ struct RootTabView: View {
 
     private func closeSearch() {
         app.closeSearchChrome()
-        searchFocused = false
+    }
+
+    private func keepSearchFocus() {
+        // Search may have been closed while the tab was changing.
+        if app.searchPresented { DuckSearchFieldStore.focus() }
     }
 }
