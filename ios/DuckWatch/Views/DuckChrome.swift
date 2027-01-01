@@ -215,10 +215,13 @@ struct DuckGlassTextButton: View {
             action()
         } label: {
             Text(title)
-                .font(DuckTheme.sans(16, weight: .medium))
-                .foregroundStyle(emphasized ? DuckTheme.ink : DuckTheme.ink2)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 36)
+                .font(DuckTheme.sans(17, weight: emphasized ? .semibold : .medium))
+                .foregroundStyle(DuckTheme.ink)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 20)
+                .frame(minHeight: 48)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .duckGlassCapsule()

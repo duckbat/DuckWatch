@@ -31,10 +31,8 @@ struct APIClient {
         q: String = "",
         brand: String = "",
         family: String = "",
-        dial: String = "",
-        material: String = "",
-        min: Double? = nil,
-        max: Double? = nil,
+        filters: [String: String] = [:],
+        counts: Bool = false,
         page: Int = 1,
         limit: Int = 24,
         currency: String,
@@ -44,13 +42,11 @@ struct APIClient {
             "q": q,
             "brand": brand,
             "family": family,
-            "dial": dial,
-            "material": material,
             "page": String(page),
             "limit": String(Swift.min(limit, 24)),
         ]
-        if let min { extra["min"] = String(Int(min)) }
-        if let max { extra["max"] = String(Int(max)) }
+        if counts { extra["counts"] = "1" }
+        extra.merge(filters) { _, filter in filter }
         return try await get("/api/catalog", query: scope(currency: currency, regions: regions, extra: extra))
     }
 
