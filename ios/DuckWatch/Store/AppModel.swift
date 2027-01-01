@@ -11,10 +11,24 @@ final class AppModel {
     var fx: FXRates?
     var brands: [BrandFacet] = []
     var apiBaseURL: String = APIConfig.baseURL.absoluteString
+    var homePopular: [WatchModel] = []
+    var homeRecent: [WatchModel] = []
+    var homeMore: [WatchModel] = []
+    var homeMorePage = 1
+    var homeMorePages = 1
+    var homeScope = ""
+    var homeRecentKey = ""
+    var selectedTab: AppTab = .home
+    var focusSearchField = false
 
     var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }
 
     var favoriteCount: Int { favoriteIDs.count }
+
+    func openSearchTab() {
+        selectedTab = .search
+        focusSearchField = true
+    }
 
     func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }
 

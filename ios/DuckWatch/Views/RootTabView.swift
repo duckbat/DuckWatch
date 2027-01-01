@@ -6,10 +6,11 @@ enum AppTab: Hashable {
 
 struct RootTabView: View {
     @Environment(AppModel.self) private var app
-    @State private var tab: AppTab = .home
+    @State private var safeAreaTop: CGFloat = 59
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var app = app
+        TabView(selection: $app.selectedTab) {
             NavigationStack {
                 HomeView()
                     .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
@@ -24,6 +25,7 @@ struct RootTabView: View {
 
             NavigationStack {
                 SearchView()
+                    .navigationBarTitleDisplayMode(.inline)
             }
             .duckPageScreen()
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
@@ -46,8 +48,8 @@ struct RootTabView: View {
             .tag(AppTab.settings)
         }
         .background(DuckTheme.page.ignoresSafeArea())
-        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
-        .toolbarBackground(DuckTheme.page, for: .navigationBar)
+        .background(DuckSafeAreaReader(top: $safeAreaTop))
+        .environment(\.duckSafeAreaTop, safeAreaTop)
         .task { await app.loadLaunchData() }
     }
 }

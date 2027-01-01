@@ -8,4 +8,8 @@ export default defineConfig({
     vinext(),
     cloudflare({ viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] }, inspectorPort: false }),
   ],
+  server: {
+    host: true,
+    port: 5173,
+  },
 });

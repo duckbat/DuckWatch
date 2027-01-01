@@ -8,10 +8,13 @@ enum DuckTheme {
     static let page = Color(red: 253 / 255, green: 252 / 255, blue: 249 / 255)
     static let surface = Color(red: 255 / 255, green: 252 / 255, blue: 241 / 255)
     static let paper = Color(red: 244 / 255, green: 243 / 255, blue: 239 / 255)
+    static let card = Color.white
     static let accent = Color(red: 255 / 255, green: 201 / 255, blue: 40 / 255)
     static let accentText = Color(red: 138 / 255, green: 98 / 255, blue: 0 / 255)
     static let live = Color(red: 47 / 255, green: 125 / 255, blue: 87 / 255)
     static let danger = Color(red: 176 / 255, green: 71 / 255, blue: 47 / 255)
+    static let cardRadius: CGFloat = 25
+    static let duckGrey = Color(red: 186 / 255, green: 182 / 255, blue: 177 / 255)
 
     static let currencies = [
         "EUR", "USD", "GBP", "CHF", "NOK", "SEK", "DKK", "PLN", "CAD", "AUD",
@@ -36,11 +39,16 @@ enum DuckTheme {
         .custom("Inter-SemiBold", size: size)
     }
 
+    static func title(_ size: CGFloat) -> Font {
+        .custom("Inter-Bold", size: size)
+    }
+
     private static func face(_ weight: Font.Weight) -> String {
         switch weight {
         case .bold, .heavy, .black: return "Inter-Bold"
         case .semibold: return "Inter-SemiBold"
         case .medium: return "Inter-Medium"
+        case .light, .thin, .ultraLight: return "Inter-Light"
         default: return "Inter-Regular"
         }
     }
@@ -48,8 +56,39 @@ enum DuckTheme {
 
 extension View {
     /// Frosted material for floating chrome. iOS 26 tab bars already use liquid glass.
+    @ViewBuilder
     func duckGlass(cornerRadius: CGFloat = 22) -> some View {
-        background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        if #available(iOS 26, *) {
+            glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else {
+            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
+
+    @ViewBuilder
+    func duckGlassCircle() -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.interactive(), in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
+        } else {
+            background(.ultraThinMaterial, in: Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
+        }
+    }
+
+    @ViewBuilder
+    func duckGlassCapsule() -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.interactive(), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
+        } else {
+            background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
+        }
     }
 
     func duckPaper(cornerRadius: CGFloat = 4) -> some View {
@@ -57,12 +96,74 @@ extension View {
             .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.3), radius: 4.5, y: 5)
     }
 
+    func duckCard(cornerRadius: CGFloat = DuckTheme.cardRadius) -> some View {
+        background(DuckTheme.card, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .shadow(color: Color.black.opacity(0.06), radius: 18, y: 6)
+    }
+
     func duckHeading(_ size: CGFloat, tracking: CGFloat) -> some View {
         font(DuckTheme.heading(size)).tracking(tracking).foregroundStyle(DuckTheme.ink)
     }
 
+    func duckPageTitle(_ size: CGFloat = 34) -> some View {
+        font(DuckTheme.title(size)).tracking(-0.8).foregroundStyle(DuckTheme.ink)
+    }
+
     func duckPageScreen() -> some View {
         background(DuckTheme.page.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    func duckHideScrollEdge() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectHidden()
+        } else {
+            self
+        }
+    }
+}
+
+struct DuckStatusView: View {
+    enum Kind {
+        case love
+        case offline
+    }
+
+    var kind: Kind
+    var title: String
+    var detail: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ZStack(alignment: .top) {
+                Image(kind == .love ? "DuckLove" : "DuckSad")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 148, height: 136)
+                if kind == .offline {
+                    Image(systemName: "wifi.slash")
+                        .font(.system(size: 28, weight: .semibold))
+                        .foregroundStyle(
+                            DuckTheme.duckGrey.shadow(.inner(color: .black.opacity(0.55), radius: 1.1, y: 1))
+                        )
+                        .offset(y: -22)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.top, 8)
+            Text(title)
+                .font(DuckTheme.sans(17, weight: .semibold))
+                .foregroundStyle(DuckTheme.ink)
+                .multilineTextAlignment(.center)
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(DuckTheme.sans(14))
+                    .foregroundStyle(DuckTheme.ink2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 28)
     }
 }
 

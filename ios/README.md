@@ -4,11 +4,11 @@ Native SwiftUI app for DuckWatch. It talks to the same public APIs as the websit
 
 ## Open and run
 
-1. Start the website locally (`npm run dev`, default `http://127.0.0.1:5173`).
+1. Start the website locally (`npm run dev`, default `http://127.0.0.1:5173`). The dev server also listens on the Mac’s Wi-Fi address.
 2. Open `ios/DuckWatch.xcodeproj` in Xcode.
 3. Choose an iPhone simulator and run.
 
-The app defaults to `http://127.0.0.1:5173`. Change it under **Settings → Developer** if the API is elsewhere, including `http://localhost:5173` when the dev server is only on IPv6 localhost. Local HTTP is allowed in `Info.plist`.
+The app defaults to `http://127.0.0.1:5173`, which works in the simulator. A physical iPhone cannot use that address. On the phone, open **Settings → Developer**, enter `http://<Mac Wi-Fi IP>:5173`, and tap **Use this address**. The phone and the Mac must be on the same Wi-Fi, and `npm run dev` must be running. Local HTTP is allowed in `Info.plist`.
 
 This folder was written on Linux, so the project still needs an Xcode build and a simulator pass.
 

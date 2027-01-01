@@ -180,8 +180,9 @@ struct WatchCardView: View {
         } label: {
             Image(systemName: app.isFavorite(model.id) ? "heart.fill" : "heart")
                 .foregroundStyle(app.isFavorite(model.id) ? DuckTheme.ink : DuckTheme.ink2)
-                .padding(8)
-                .duckGlass(cornerRadius: 16)
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 44, height: 44)
+                .duckGlassCircle()
         }
         .buttonStyle(.plain)
     }
@@ -223,10 +224,10 @@ struct WatchRowLink: View {
                     app.toggleFavorite(model.id)
                 } label: {
                     Image(systemName: app.isFavorite(model.id) ? "heart.fill" : "heart")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(app.isFavorite(model.id) ? DuckTheme.ink : DuckTheme.ink2)
-                        .padding(8)
-                        .duckGlass(cornerRadius: 16)
+                        .frame(width: 44, height: 44)
+                        .duckGlassCircle()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(app.isFavorite(model.id) ? "Remove favourite" : "Add favourite")

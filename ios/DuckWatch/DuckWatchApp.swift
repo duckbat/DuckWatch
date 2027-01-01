@@ -19,6 +19,7 @@ struct DuckWatchApp: App {
                 .environment(app)
                 .font(DuckTheme.sans(14))
                 .tint(DuckTheme.accentText)
+                .preferredColorScheme(.light)
                 .background(DuckTheme.page.ignoresSafeArea())
         }
     }
