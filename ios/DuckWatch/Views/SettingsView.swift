@@ -116,7 +116,7 @@ struct SettingsView: View {
                         }
                         .font(DuckTheme.sans(15, weight: .medium))
                         .foregroundStyle(DuckTheme.accentText)
-                        Text("Default is \(APIConfig.defaultBaseURL). Local HTTP is allowed for the simulator.")
+                        Text("Simulator uses \(APIConfig.defaultBaseURL). On a phone, run npm run dev on the Mac and enter that Mac’s Wi-Fi address with port 5173.")
                             .font(DuckTheme.sans(12))
                             .foregroundStyle(DuckTheme.muted)
                     }

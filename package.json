@@ -6,7 +6,7 @@
     "node": ">=22.16.0"
   },
   "scripts": {
-    "dev": "vinext dev --port 5173",
+    "dev": "vinext dev --port 5173 --host 0.0.0.0",
     "build": "vinext build",
     "preview": "npm run build && wrangler dev --local",
     "deploy": "npm run build && wrangler deploy",

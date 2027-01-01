@@ -76,7 +76,10 @@ struct BrandModelsView: View {
     var body: some View {
         List {
             if let error {
-                Text(error).foregroundStyle(DuckTheme.danger)
+                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                    .frame(minHeight: 280)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             Section("Model lines") {
                 NavigationLink {
@@ -153,7 +156,10 @@ struct BrandFamilyView: View {
             if loading && watches.isEmpty {
                 ProgressView()
             } else if let error, watches.isEmpty {
-                Text(error).foregroundStyle(DuckTheme.danger)
+                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                    .frame(minHeight: 280)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
             ForEach(watches) { model in
                 WatchRowLink(model: model)
@@ -198,7 +204,7 @@ struct PopularListView: View {
             if loading && items.isEmpty {
                 ProgressView("Loading watches…")
             } else if let error, items.isEmpty {
-                ContentUnavailableView("Could not load watches", systemImage: "wifi.slash", description: Text(error))
+                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 28) {

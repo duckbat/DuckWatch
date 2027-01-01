@@ -43,7 +43,8 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 40)
                 } else if let error, app.homePopular.isEmpty {
-                    ContentUnavailableView("Could not load watches", systemImage: "wifi.slash", description: Text(error))
+                    DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                        .frame(minHeight: 420)
                 } else {
                     WatchCarouselView(models: carousel)
                 }

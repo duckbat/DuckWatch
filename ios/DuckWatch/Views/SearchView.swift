@@ -21,6 +21,14 @@ struct SearchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Image("Logo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 46, height: 46)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("DuckWatch")
+                .padding(.top, 8)
+
             searchField
 
             if submitted.isEmpty && !filters.isActive {
@@ -30,8 +38,9 @@ struct SearchView: View {
             }
         }
         .duckPageScreen()
-        .navigationTitle("Search")
-        .navigationBarTitleDisplayMode(.large)
+        .background(DismissSearchKeyboard(isFocused: $fieldFocused))
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: line.model.brand, family: line.family)
@@ -189,6 +198,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
         .background(DuckTheme.page)
         .duckHideScrollEdge()
         .font(DuckTheme.sans(15))
@@ -261,9 +271,10 @@ struct SearchView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(DuckTheme.page)
             } else if let error {
-                Text(error)
-                    .foregroundStyle(DuckTheme.danger)
+                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                    .frame(minHeight: 320)
                     .listRowBackground(DuckTheme.page)
+                    .listRowSeparator(.hidden)
             } else {
                 ForEach(results) { model in
                     WatchRowLink(model: model, showsFavorite: true)
@@ -280,6 +291,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
         .background(DuckTheme.page)
         .duckHideScrollEdge()
     }
@@ -363,6 +375,7 @@ private struct SearchTextField: UIViewRepresentable {
         field.autocapitalizationType = .none
         field.returnKeyType = .search
         field.delegate = context.coordinator
+        field.accessibilityIdentifier = "duck-search-field"
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
@@ -414,6 +427,85 @@ private struct SearchTextField: UIViewRepresentable {
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             parent.onSubmit()
             return true
+        }
+    }
+}
+
+private struct DismissSearchKeyboard: UIViewRepresentable {
+    @Binding var isFocused: Bool
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(isFocused: $isFocused)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        context.coordinator.attach(from: view)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.isFocused = $isFocused
+        context.coordinator.attach(from: uiView)
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var isFocused: Binding<Bool>
+        private weak var window: UIWindow?
+        private var recognizer: UITapGestureRecognizer?
+
+        init(isFocused: Binding<Bool>) {
+            self.isFocused = isFocused
+        }
+
+        func attach(from view: UIView) {
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let window = view?.window else { return }
+                if self.window === window, self.recognizer != nil { return }
+                self.detach()
+                let tap = UITapGestureRecognizer(target: self, action: #selector(self.handleTap(_:)))
+                tap.cancelsTouchesInView = false
+                tap.delegate = self
+                window.addGestureRecognizer(tap)
+                self.window = window
+                self.recognizer = tap
+            }
+        }
+
+        func detach() {
+            if let recognizer, let window {
+                window.removeGestureRecognizer(recognizer)
+            }
+            recognizer = nil
+            window = nil
+        }
+
+        @objc func handleTap(_ gesture: UITapGestureRecognizer) {
+            guard isFocused.wrappedValue, let window = gesture.view else { return }
+            let point = gesture.location(in: window)
+            if let field = searchField(in: window) {
+                let frame = field.convert(field.bounds, to: window).insetBy(dx: -140, dy: -20)
+                if frame.contains(point) { return }
+            }
+            isFocused.wrappedValue = false
+            window.endEditing(true)
+        }
+
+        private func searchField(in view: UIView) -> UIView? {
+            if view.accessibilityIdentifier == "duck-search-field" { return view }
+            for child in view.subviews {
+                if let found = searchField(in: child) { return found }
+            }
+            return nil
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
+
+        deinit {
+            detach()
         }
     }
 }

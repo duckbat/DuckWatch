@@ -6,7 +6,7 @@ struct HomeCoverView: View {
     var body: some View {
         ZStack(alignment: .top) {
             painting
-                .offset(y: -268)
+                .offset(y: -284)
 
             painting
                 .mask(
@@ -22,7 +22,7 @@ struct HomeCoverView: View {
                     )
                 )
 
-            VStack(spacing: 18) {
+            VStack(spacing: 34) {
                 Image("Logo")
                     .resizable()
                     .scaledToFit()
@@ -52,13 +52,13 @@ struct HomeCoverView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 268)
+        .frame(height: 284)
     }
 
     private var painting: some View {
         Color.clear
             .frame(maxWidth: .infinity)
-            .frame(height: 268)
+            .frame(height: 284)
             .overlay {
                 Image("Painting")
                     .resizable()

@@ -9,11 +9,11 @@ struct FavoritesView: View {
     var body: some View {
         Group {
             if app.favoriteIDs.isEmpty {
-                ContentUnavailableView("No favourites yet", systemImage: "heart", description: Text("Save a watch from its card or page. Favourites stay on this iPhone."))
+                DuckStatusView(kind: .love, title: "No favourites yet", detail: "Save a watch from its card or page. Favourites stay on this iPhone.")
             } else if loading && watches.isEmpty {
                 ProgressView("Loading favourites…")
             } else if let error, watches.isEmpty {
-                ContentUnavailableView("Could not load favourites", systemImage: "wifi.slash", description: Text(error))
+                DuckStatusView(kind: .offline, title: "Could not load favourites", detail: error)
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {

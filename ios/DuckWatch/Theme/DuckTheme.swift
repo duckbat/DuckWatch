@@ -82,6 +82,47 @@ extension View {
     }
 }
 
+struct DuckStatusView: View {
+    enum Kind {
+        case love
+        case offline
+    }
+
+    var kind: Kind
+    var title: String
+    var detail: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ZStack(alignment: .top) {
+                Image(kind == .love ? "DuckLove" : "DuckSad")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 148, height: 136)
+                if kind == .offline {
+                    Image(systemName: "wifi.slash")
+                        .font(.system(size: 26, weight: .semibold))
+                        .foregroundStyle(DuckTheme.ink)
+                        .offset(y: -10)
+                }
+            }
+            .padding(.top, 8)
+            Text(title)
+                .font(DuckTheme.sans(17, weight: .semibold))
+                .foregroundStyle(DuckTheme.ink)
+                .multilineTextAlignment(.center)
+            if let detail, !detail.isEmpty {
+                Text(detail)
+                    .font(DuckTheme.sans(14))
+                    .foregroundStyle(DuckTheme.ink2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 28)
+    }
+}
+
 func money(_ value: Double?, currency: String) -> String {
     guard let value else { return "—" }
     let formatter = NumberFormatter()

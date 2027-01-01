@@ -83,7 +83,7 @@ Needs Node.js 22.16 or newer.
 npm ci
 cp .env.example .dev.vars      # optional locally: eBay keys
 npm run db:migrate:local
-npm run dev                    # http://localhost:5173
+npm run dev                    # http://localhost:5173, and the Mac Wi-Fi address for a phone
 ```
 
 <details>
