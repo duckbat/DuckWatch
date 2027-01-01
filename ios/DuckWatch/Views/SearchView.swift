@@ -313,7 +313,7 @@ private struct SearchTextField: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
+        let field = ClearSearchField()
         field.borderStyle = .none
         field.backgroundColor = .clear
         field.textColor = UIColor(red: 31 / 255, green: 30 / 255, blue: 27 / 255, alpha: 1)
@@ -339,6 +339,7 @@ private struct SearchTextField: UIViewRepresentable {
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
         field.backgroundColor = .clear
+        field.subviews.forEach { $0.backgroundColor = .clear }
         if field.text != text {
             field.text = text
         }
@@ -362,6 +363,15 @@ private struct SearchTextField: UIViewRepresentable {
 
         func textFieldDidBeginEditing(_ textField: UITextField) {
             parent.isFocused = true
+            textField.backgroundColor = .clear
+            textField.subviews.forEach { $0.backgroundColor = .clear }
+            DispatchQueue.main.async {
+                textField.backgroundColor = .clear
+                textField.subviews.forEach { subview in
+                    subview.backgroundColor = .clear
+                    subview.subviews.forEach { $0.backgroundColor = .clear }
+                }
+            }
         }
 
         func textFieldDidEndEditing(_ textField: UITextField) {
@@ -371,6 +381,18 @@ private struct SearchTextField: UIViewRepresentable {
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             parent.onSubmit()
             return true
+        }
+    }
+}
+
+private final class ClearSearchField: UITextField {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        backgroundColor = .clear
+        layer.backgroundColor = UIColor.clear.cgColor
+        subviews.forEach { subview in
+            subview.backgroundColor = .clear
+            subview.layer.backgroundColor = UIColor.clear.cgColor
         }
     }
 }
