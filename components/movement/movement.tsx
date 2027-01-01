@@ -33,7 +33,7 @@ export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void 
   if (failed) return null;
   return (
     <section ref={track} aria-label="Inside the calibre 3235" className={s.story}>
-      <div data-movement-stage="" className={s.stage}>
+      <div className={s.stage}>
         <canvas
           ref={canvas}
           role="img"
@@ -52,7 +52,6 @@ export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void 
                 e.preventDefault();
                 onOpen();
               }}
-              data-glass-control=""
               className={cn(ui.button, s.open)}
             >
               <Maximize2 size={16} aria-hidden />
@@ -66,7 +65,6 @@ export default function Movement({ onOpen }: { onOpen: (from?: Arrival) => void 
           onClick={() =>
             scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
           }
-          data-glass-control=""
           className={cn(ui.button, s.up)}
         >
           <ArrowUp size={20} aria-hidden />

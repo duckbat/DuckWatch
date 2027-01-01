@@ -156,7 +156,7 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
       </ErrorView>
     );
   return (
-    <section aria-label={name} data-night={night || undefined} data-movement-view="" className={s.view}>
+    <section aria-label={name} data-night={night || undefined} className={s.view}>
       <h1 tabIndex={-1} className="sr-only">
         {name}
       </h1>
@@ -178,12 +178,7 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
       <div className={cn(s.inset, s.toolbar)}>
         {viewed ? (
           <span ref={closer} className={s.close}>
-            <CloseButton
-              label="Close, put the part back"
-              onClick={putBack}
-              className={s.closeButton}
-              data-glass-control=""
-            />
+            <CloseButton label="Close, put the part back" onClick={putBack} className={s.closeButton} />
           </span>
         ) : (
           <button
@@ -191,7 +186,6 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
             aria-label="Back"
             // Close was here a moment ago: the second click of a double click on it must not leave the page.
             onClick={(e) => e.detail < 2 && onBack()}
-            data-glass-control=""
             className={cn(ui.button, s.back)}
           >
             <ArrowLeft size={18} strokeWidth={2.2} aria-hidden /> <span className="max-[760px]:hidden">Back</span>
@@ -211,7 +205,6 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
             type="button"
             aria-label={night ? 'Day light' : 'Night, to see the dial glow'}
             onClick={toggleNight}
-            data-glass-control=""
             className={cn(ui.button, s.night)}
           >
             {night ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
@@ -233,18 +226,12 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
           }
         >
           {(viewed || stage !== 'laid') && (
-            <button
-              type="button"
-              aria-label={otherSide}
-              onClick={() => controls.face(!dial)}
-              data-glass-control=""
-              className={s.tool}
-            >
+            <button type="button" aria-label={otherSide} onClick={() => controls.face(!dial)} className={s.tool}>
               <FlipVertical2 className={s.toolIcon} aria-hidden />
               <span className="max-[1040px]:hidden">{otherSide}</span>
             </button>
           )}
-          <span data-glass-control="" className={s.jump}>
+          <span className={s.jump}>
             <List size={20} aria-hidden className="min-[761px]:hidden" />
             <select
               ref={chooser}
@@ -264,13 +251,7 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
             </select>
             <ChevronDown aria-hidden className={s.jumpArrow} />
           </span>
-          <button
-            type="button"
-            aria-label="Reset position"
-            onClick={controls.reset}
-            data-glass-control=""
-            className={s.tool}
-          >
+          <button type="button" aria-label="Reset position" onClick={controls.reset} className={s.tool}>
             <RotateCcw className={s.toolIcon} aria-hidden />
             <span className="max-[1040px]:hidden">Reset position</span>
           </button>
@@ -281,7 +262,6 @@ export default function MovementView({ exhibit, from, onBack, onHome, onNavigate
             aria-expanded={open}
             aria-controls={open ? panel : undefined}
             onClick={() => setOpen(!open)}
-            data-glass-control=""
             className={cn(s.tool, open && 'text-accent-text')}
           >
             <SlidersHorizontal className={s.toolIcon} aria-hidden />

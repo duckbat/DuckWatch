@@ -55,7 +55,7 @@ export default function SiteFooter({ prefs, onNavigate, onMenu }: Props) {
   );
   const region = regionNames(prefs.regions);
   return (
-    <footer data-phone-footer="" className={s.footer}>
+    <footer className={s.footer}>
       <FloatingToy name="sailboat" className="-z-10" />
       <Water rise={backWave.rise} shift={backWave.shift} />
       {/* Between the two waves, so the front one covers its belly. */}

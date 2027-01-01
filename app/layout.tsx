@@ -1,14 +1,7 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { HOME_TITLE } from '../components/state/page-title';
 import { siteUrl } from '../lib/server/site-url';
 import './globals.css';
-
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  viewportFit: 'cover',
-  themeColor: '#fdfcf9',
-};
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

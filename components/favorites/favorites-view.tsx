@@ -129,7 +129,7 @@ export default function FavoritesView({ models, state, onRetry, prefs, onPrefs, 
           <div className={ui.empty}>
             <img src="/duck-love.webp" width={176} height={163} alt="" className={s.emptyDuck} />
             <h3>No favourites yet</h3>
-            <button data-glass-control="" className={ui.button} onClick={() => onNavigate({ view: 'home' })}>
+            <button className={ui.button} onClick={() => onNavigate({ view: 'home' })}>
               Browse watches
             </button>
           </div>

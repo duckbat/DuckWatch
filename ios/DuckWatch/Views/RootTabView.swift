@@ -1,0 +1,53 @@
+import SwiftUI
+
+enum AppTab: Hashable {
+    case home, search, favorites, settings
+}
+
+struct RootTabView: View {
+    @Environment(AppModel.self) private var app
+    @State private var tab: AppTab = .home
+
+    var body: some View {
+        TabView(selection: $tab) {
+            NavigationStack {
+                HomeView()
+                    .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
+                    .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
+                    .navigationDestination(for: ModelLine.self) { line in
+                        BrandFamilyView(brand: line.model.brand, family: line.family)
+                    }
+            }
+            .duckPageScreen()
+            .tabItem { Label("Home", systemImage: "house") }
+            .tag(AppTab.home)
+
+            NavigationStack {
+                SearchView()
+            }
+            .duckPageScreen()
+            .tabItem { Label("Search", systemImage: "magnifyingglass") }
+            .tag(AppTab.search)
+
+            NavigationStack {
+                FavoritesView()
+                    .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
+            }
+            .duckPageScreen()
+            .tabItem { Label("Favourites", systemImage: "heart") }
+            .badge(app.favoriteCount)
+            .tag(AppTab.favorites)
+
+            NavigationStack {
+                SettingsView()
+            }
+            .duckPageScreen()
+            .tabItem { Label("Settings", systemImage: "gearshape") }
+            .tag(AppTab.settings)
+        }
+        .background(DuckTheme.page.ignoresSafeArea())
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(DuckTheme.page, for: .navigationBar)
+        .task { await app.loadLaunchData() }
+    }
+}

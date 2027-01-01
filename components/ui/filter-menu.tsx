@@ -100,7 +100,6 @@ export function Dropdown({
     <div className={className} ref={ref}>
       <button
         type="button"
-        data-filter-button=""
         className={cn(ui.button, buttonClassName)}
         aria-expanded={open}
         aria-label={buttonLabel}
@@ -109,7 +108,7 @@ export function Dropdown({
         {button}
       </button>
       {open && (
-        <div data-filter-panel="" className={cn(s.panel, panelClassName)} role="group" aria-label={label}>
+        <div className={cn(s.panel, panelClassName)} role="group" aria-label={label}>
           {children}
         </div>
       )}
