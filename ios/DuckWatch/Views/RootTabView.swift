@@ -15,6 +15,7 @@ struct RootTabView: View {
     @State private var tabBackStack: [AppTab] = []
     @State private var suppressTabHistory = false
     @State private var tabBeforeSwipe: AppTab?
+    @State private var tabSwipeInProgress = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -26,6 +27,12 @@ struct RootTabView: View {
                     .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
                     .navigationDestination(for: ModelLine.self) { line in
                         BrandFamilyView(brand: line.model.brand, family: line.family)
+                    }
+                    .navigationDestination(for: PopularListRoute.self) { _ in
+                        PopularListView()
+                    }
+                    .navigationDestination(for: AllBrandWatches.self) { route in
+                        BrandFamilyView(brand: route.brand, family: "")
                     }
             }
             .background { DuckInteractivePopEnabler() }
@@ -56,6 +63,12 @@ struct RootTabView: View {
 
             NavigationStack(path: $settingsPath) {
                 SettingsView()
+                    .navigationDestination(for: SettingsRoute.self) { route in
+                        switch route {
+                        case .currency: CurrencyPickerView()
+                        case .region: RegionPickerView()
+                        }
+                    }
             }
             .background { DuckInteractivePopEnabler() }
             .duckPageScreen()
@@ -155,7 +168,8 @@ struct RootTabView: View {
         .sensoryFeedback(.selection, trigger: app.regions)
         .sensoryFeedback(.selection, trigger: app.selectedTab) { _, _ in
             // Typing on Home also changes the tab, and that is not a tap.
-            !app.handingSearchToTab
+            // A tab swipe changes the tab while the finger is still down.
+            !app.handingSearchToTab && !tabSwipeInProgress
         }
         .task { await app.loadLaunchData() }
     }
@@ -205,6 +219,7 @@ struct RootTabView: View {
     private func beginTabBack() {
         guard let previous = tabBackStack.last, previous != app.selectedTab else { return }
         tabBeforeSwipe = app.selectedTab
+        tabSwipeInProgress = true
         suppressTabHistory = true
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -219,9 +234,14 @@ struct RootTabView: View {
                 tabBackStack.removeLast()
             }
             tabBeforeSwipe = nil
+            tabSwipeInProgress = false
+            DuckHaptics.select()
             return
         }
-        guard let original = tabBeforeSwipe else { return }
+        guard let original = tabBeforeSwipe else {
+            tabSwipeInProgress = false
+            return
+        }
         suppressTabHistory = true
         var transaction = Transaction()
         transaction.disablesAnimations = true
@@ -229,6 +249,10 @@ struct RootTabView: View {
             app.selectedTab = original
         }
         tabBeforeSwipe = nil
+        // Keep the swipe flag up until the restored tab has been observed, so letting go stays silent.
+        DispatchQueue.main.async {
+            tabSwipeInProgress = false
+        }
     }
 
     private func keepSearchFocus() {

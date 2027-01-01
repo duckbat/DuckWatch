@@ -90,7 +90,7 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
             guard let window else { return false }
             if DuckInteractivePop.isPresenting(window.rootViewController) { return false }
             if searchOpen { return true }
-            if stackOpen {
+            if stackIsOpen(in: window) {
                 // The system edge pop owns a pushed page when that gesture is alive.
                 return !DuckInteractivePop.frontStackCanPop(in: window)
             }
@@ -114,7 +114,7 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
             case .began:
                 if searchOpen {
                     mode = .closeSearch
-                } else if stackOpen {
+                } else if stackIsOpen(in: window) {
                     mode = .popStack
                 } else if canPopTab {
                     mode = .tabBack
@@ -148,7 +148,10 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
             case .popStack:
                 overlay?.removeFromSuperview()
                 overlay = nil
-                if commit { onPopStack() }
+                if commit {
+                    if let window, DuckInteractivePop.popFront(in: window) { return }
+                    onPopStack()
+                }
             case .tabBack:
                 let slide = overlay
                 overlay = nil
@@ -163,6 +166,10 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
                 overlay?.removeFromSuperview()
                 overlay = nil
             }
+        }
+
+        private func stackIsOpen(in window: UIWindow) -> Bool {
+            DuckInteractivePop.frontStackCount(in: window) > 1 || stackOpen
         }
 
         deinit {
@@ -199,11 +206,22 @@ enum DuckInteractivePop {
         }
     }
 
+    static func frontStackCount(in window: UIWindow) -> Int {
+        frontNavigation(in: window)?.viewControllers.count ?? 0
+    }
+
     static func frontStackCanPop(in window: UIWindow) -> Bool {
         guard let navigation = frontNavigation(in: window) else { return false }
         guard navigation.viewControllers.count > 1 else { return false }
         guard let pop = navigation.interactivePopGestureRecognizer else { return false }
         return pop.isEnabled
+    }
+
+    @discardableResult
+    static func popFront(in window: UIWindow) -> Bool {
+        guard let navigation = frontNavigation(in: window), navigation.viewControllers.count > 1 else { return false }
+        navigation.popViewController(animated: true)
+        return true
     }
 
     private static func frontNavigation(in window: UIWindow) -> UINavigationController? {

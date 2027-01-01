@@ -42,6 +42,9 @@ struct SearchView: View {
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: line.model.brand, family: line.family)
         }
+        .navigationDestination(for: AllBrandWatches.self) { route in
+            BrandFamilyView(brand: route.brand, family: "")
+        }
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .sheet(isPresented: $showFilters) {
             FilterSheet(dials: available.dials, materials: available.materials, currency: app.currency, filters: $filters)
