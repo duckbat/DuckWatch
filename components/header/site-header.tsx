@@ -68,7 +68,7 @@ export default function SiteHeader({
   const clear = overCover && !scrolled;
   return (
     <>
-      <header ref={bar} className={cn(s.header, clear && 'text-white')}>
+      <header ref={bar} data-desktop-header="" className={cn(s.header, clear && 'text-white')}>
         <div aria-hidden className={s.glass} />
         <div className={ui.topBar}>
           <button

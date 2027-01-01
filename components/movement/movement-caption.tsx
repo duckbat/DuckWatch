@@ -39,7 +39,7 @@ export default function MovementCaption({ title, text, short, more, children }: 
   }, [text, short, open, title]);
 
   return (
-    <div className={s.caption}>
+    <div data-movement-caption="" className={s.caption}>
       <h2 key={title} className={s.title}>
         {title}
       </h2>

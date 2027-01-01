@@ -11,6 +11,7 @@ import { cn, ui } from '../ui/styles';
 import WatchPhoto from '../watch-card/watch-photo';
 import { Highlight } from './highlight';
 import { searchPanel as s } from './styles';
+import MobileSearchHead from '../mobile/search-head';
 
 type Option = { type: 'query'; label: string } | { type: 'brand'; label: string } | { type: 'model'; model: Model };
 
@@ -147,17 +148,19 @@ export default function SearchPanel({ initial = '', brands, scope, onNavigate, o
   return (
     <Overlay dialog={dialog} label="Search" onClose={onClose}>
       {/* Stays exactly over the page's own bar while the panel unrolls under it. */}
-      <div className={s.top}>
+      <div className={s.top} data-search-top="">
         <div className={ui.topBar}>
           <CloseButton label="Close search" className="-ml-3 justify-self-start" onClick={close} />
           <img src="/logo.webp" width={46} height={46} alt="" />
         </div>
       </div>
-      <div className={s.panel}>
+      <div className={s.panel} data-search-panel="">
+        <MobileSearchHead onClose={close} />
         <div className={s.scroller}>
-          <div className={s.content}>
+          <div className={s.content} data-search-content="">
             <form
               role="search"
+              data-search-form=""
               className={s.form}
               onSubmit={(e) => {
                 e.preventDefault();

@@ -66,9 +66,9 @@ export default function SiteMenu({
     <Overlay dialog={dialog} label="Menu" onClose={onClose}>
       {/* --edge is the header's own left margin, so Close lands exactly on Menu and the list lines up below it. */}
       <div className={s.menu}>
-        <CloseButton label="Close menu" className={s.close} onClick={close} />
+        <CloseButton label="Close menu" className={s.close} data-menu-close="" onClick={close} />
         <div className={s.panels}>
-          <nav aria-label="Main" className={cn(s.sections, chosen && 'max-[760px]:hidden')}>
+          <nav aria-label="Main" data-menu-sections="" className={cn(s.sections, chosen && 'max-[760px]:hidden')}>
             {paneButton('brands', 'Brands and models')}
             {paneButton('popular', 'Popular watches')}
             <button type="button" className={section()} onClick={() => go({ view: 'favorites' })}>
@@ -105,7 +105,7 @@ export default function SiteMenu({
             </div>
           </nav>
 
-          <div key={`${pane}-${brand}`} className={cn(s.pane, !chosen && 'max-[760px]:hidden')}>
+          <div key={`${pane}-${brand}`} data-menu-pane="" className={cn(s.pane, !chosen && 'max-[760px]:hidden')}>
             {!(pane === 'brands' && brand) && (
               <button
                 type="button"

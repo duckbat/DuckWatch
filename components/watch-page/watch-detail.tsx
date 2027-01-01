@@ -169,7 +169,7 @@ export default function WatchDetail({ modelId, model, prefs, onPrefs, onNavigate
   const photoLoader = <BalanceSpring label="Loading photo…" className={cn(s.loader, before && loaderAtOnce)} />;
   return (
     <div>
-      <button type="button" className={cn(ui.button, s.back)} onClick={onBack}>
+      <button type="button" data-glass-control="" className={cn(ui.button, s.back)} onClick={onBack}>
         <ArrowLeft size={18} strokeWidth={2.2} aria-hidden /> Back
       </button>
       <header className={s.header}>
