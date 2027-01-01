@@ -15,17 +15,26 @@ import { convertPrice, currencies, type Model } from '../../../lib/market';
 import { marketPopularity, marketSummaries } from '../../../lib/market-archive/popularity';
 import { regionalPrice } from '../../../lib/market-archive/summary';
 
+/** One value, or several with | between them; no brand or model line has one in its name. */
+const choice = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .default('')
+    .transform((values) => values.split('|').filter(Boolean));
 const query = z.object({
   q: z.string().max(200).default(''),
-  brand: z.string().max(160).default(''),
-  family: z.string().max(160).default(''),
-  dial: z.string().max(40).default(''),
-  material: z.string().max(40).default(''),
+  brand: choice(4000),
+  family: choice(4000),
+  size: choice(100),
+  dial: choice(400),
+  material: choice(400),
   min: z.coerce.number().min(0).optional(),
   max: z.coerce.number().min(0).optional(),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   limit: z.coerce.number().int().min(1).max(24).default(24),
   group: z.enum(['0', '1']).default('1'),
+  counts: z.enum(['0', '1']).default('0'),
 });
 const clamp = (fallback: number, min: number, max: number) =>
   z.coerce
@@ -137,7 +146,7 @@ export async function GET(req: Request) {
 
   const input = query.safeParse(Object.fromEntries(params));
   if (!input.success) return Response.json({ error: 'Invalid catalog query.' }, { status: 400 });
-  const { group, limit, ...search } = input.data;
+  const { group, counts, limit, ...search } = input.data;
   const marketOf = await cardMarket(scope);
   const result = searchCatalog({
     ...search,
@@ -145,6 +154,7 @@ export async function GET(req: Request) {
     pageSize: limit,
     popularity: await marketPopularity(),
     group: group === '1',
+    counts: counts === '1',
   });
   return Response.json(
     { ...result, items: await withMarket<SearchItem>(result.items, scope) },
