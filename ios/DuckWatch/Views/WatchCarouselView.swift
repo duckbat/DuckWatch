@@ -1,42 +1,211 @@
 import SwiftUI
+import UIKit
 
 struct WatchCarouselView: View {
     var models: [WatchModel]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var centeredID: String?
+    @State private var placed = false
 
     private let cardWidth: CGFloat = 248
     private let canvasHeight: CGFloat = 292
-    private let stageHeight: CGFloat = 520
+    /// Fits the framed card and the shorter label, with room for the side-card tilt.
+    private let stageHeight: CGFloat = 430
     private let spacing: CGFloat = 30
+    private let copies = 5
 
     var body: some View {
         GeometryReader { geo in
             let side = max(16, (geo.size.width - cardWidth) / 2)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .center, spacing: spacing) {
-                    ForEach(Array(models.enumerated()), id: \.element.id) { index, model in
-                        NavigationLink(value: model) {
-                            WatchCardView(model: model, framed: true, frameIndex: index, canvasHeight: canvasHeight)
-                                .frame(width: cardWidth)
-                        }
-                        .buttonStyle(.plain)
-                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                            let d = reduceMotion ? 0 : phase.value
-                            return content
-                                .rotationEffect(.degrees(d * 1.1))
-                                .offset(y: CGFloat(d * d) * 4)
-                                .opacity(reduceMotion ? 1 : min(1, max(0.35, 1 - abs(d) * 0.28)))
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    let motionOff = reduceMotion
+                    LazyHStack(alignment: .center, spacing: spacing) {
+                        ForEach(loopItems) { item in
+                            NavigationLink(value: item.model) {
+                                WatchCardView(model: item.model, framed: true, frameIndex: item.frameIndex, canvasHeight: canvasHeight)
+                                    .frame(width: cardWidth)
+                            }
+                            .buttonStyle(.plain)
+                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                let d = motionOff ? 0 : phase.value
+                                return content
+                                    .rotationEffect(.degrees(d * 1.1))
+                                    .offset(y: CGFloat(d * d) * 4)
+                                    .opacity(motionOff ? 1 : min(1, max(0.35, 1 - abs(d) * 0.28)))
+                            }
+                            .accessibilityHidden(item.copy != middleCopy)
+                            .id(item.id)
                         }
                     }
+                    .scrollTargetLayout()
+                    .padding(.vertical, 18)
                 }
-                .scrollTargetLayout()
-                .padding(.vertical, 18)
+                .contentMargins(.horizontal, side, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollClipDisabled()
+                .scrollPosition(id: $centeredID, anchor: .center)
+                .background {
+                    HorizontalScrollIdle {
+                        recenter(proxy: proxy)
+                    }
+                }
+                .opacity(placed || models.count < 2 ? 1 : 0)
+                .onAppear { placeInMiddle(proxy: proxy) }
+                .onChange(of: models.map(\.id).joined(separator: ",")) { _, _ in
+                    placed = false
+                    placeInMiddle(proxy: proxy)
+                }
             }
-            .contentMargins(.horizontal, side, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollClipDisabled()
         }
         .frame(height: stageHeight)
         .padding(.bottom, 28)
+    }
+
+    private var middleCopy: Int { copies / 2 }
+
+    private var loopItems: [CarouselLoopItem] {
+        guard models.count > 1 else {
+            return models.enumerated().map { index, model in
+                CarouselLoopItem(id: model.id, model: model, frameIndex: index, copy: 0, index: index)
+            }
+        }
+        return (0..<copies).flatMap { copy in
+            models.enumerated().map { index, model in
+                CarouselLoopItem(
+                    id: "\(copy)-\(model.id)",
+                    model: model,
+                    frameIndex: index,
+                    copy: copy,
+                    index: index
+                )
+            }
+        }
+    }
+
+    private func startID() -> String? {
+        guard let first = models.first else { return nil }
+        if models.count < 2 { return first.id }
+        return "\(middleCopy)-\(first.id)"
+    }
+
+    private func placeInMiddle(proxy: ScrollViewProxy) {
+        guard let start = startID() else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            centeredID = start
+            proxy.scrollTo(start, anchor: .center)
+        }
+        DispatchQueue.main.async {
+            withTransaction(transaction) {
+                centeredID = start
+                proxy.scrollTo(start, anchor: .center)
+            }
+            placed = true
+        }
+    }
+
+    private func recenter(proxy: ScrollViewProxy) {
+        guard models.count > 1, let centeredID else { return }
+        guard let item = loopItems.first(where: { $0.id == centeredID }) else { return }
+        guard item.copy != middleCopy else { return }
+        let target = "\(middleCopy)-\(item.model.id)"
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            self.centeredID = target
+            proxy.scrollTo(target, anchor: .center)
+        }
+    }
+}
+
+private struct CarouselLoopItem: Identifiable {
+    var id: String
+    var model: WatchModel
+    var frameIndex: Int
+    var copy: Int
+    var index: Int
+}
+
+/// Fires when the horizontal carousel stops, so a copy jump is never seen mid-scroll.
+private struct HorizontalScrollIdle: UIViewRepresentable {
+    var onIdle: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onIdle: onIdle)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        context.coordinator.attach(from: view)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.onIdle = onIdle
+        context.coordinator.attach(from: uiView)
+    }
+
+    final class Coordinator: NSObject {
+        var onIdle: () -> Void
+        private weak var scroll: UIScrollView?
+        private var link: CADisplayLink?
+        private var lastOffset: CGFloat = .nan
+        private var stableTicks = 0
+        private var wasMoving = false
+
+        init(onIdle: @escaping () -> Void) {
+            self.onIdle = onIdle
+        }
+
+        func attach(from view: UIView) {
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view else { return }
+                guard let found = view.enclosingHorizontalScrollView() else { return }
+                if self.scroll === found, self.link != nil { return }
+                self.scroll = found
+                self.link?.invalidate()
+                let link = CADisplayLink(target: self, selector: #selector(self.tick))
+                link.add(to: .main, forMode: .common)
+                self.link = link
+            }
+        }
+
+        @objc private func tick() {
+            guard let scroll else { return }
+            let moving = scroll.isDragging || scroll.isDecelerating || scroll.isTracking
+            let offset = scroll.contentOffset.x
+            if moving || lastOffset.isNaN || abs(offset - lastOffset) > 0.5 {
+                wasMoving = true
+                stableTicks = 0
+                lastOffset = offset
+                return
+            }
+            stableTicks += 1
+            if wasMoving && stableTicks >= 2 {
+                wasMoving = false
+                onIdle()
+            }
+        }
+
+        deinit {
+            link?.invalidate()
+        }
+    }
+}
+
+private extension UIView {
+    func enclosingHorizontalScrollView() -> UIScrollView? {
+        var current: UIView? = self
+        while let view = current {
+            if let scroll = view as? UIScrollView, scroll.contentSize.width > scroll.bounds.width + 1 {
+                return scroll
+            }
+            current = view.superview
+        }
+        return nil
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct MuseumLabelView: View {
     var model: WatchModel
@@ -106,25 +107,10 @@ struct WatchCanvasView: View {
             let w = geo.size.width
             let h = geo.size.height
             ZStack {
-                Image(frame.imageName)
-                    .resizable()
-                    .scaledToFill()
-                    .brightness(-0.6)
-                    .frame(width: w * 1.16, height: h * 1.11)
-                    .offset(y: h * 0.055)
-                Image("Canvas")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: w * 0.89, height: h * 0.89)
-                    .clipShape(canvasClip(frame))
+                FramedPlateView(frame: frame, size: CGSize(width: w, height: h))
                 WatchPhotoView(model: model, height: h * frame.height / 100)
                     .frame(width: w * 0.68, height: h * frame.height / 100)
                     .offset(y: h * ((frame.top + frame.height / 2) / 100 - 0.5))
-                Image(frame.imageName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: w * 1.16, height: h * 1.11)
-                    .offset(y: h * 0.055)
             }
             .frame(width: w, height: h)
         }
@@ -132,12 +118,74 @@ struct WatchCanvasView: View {
         .frame(maxWidth: .infinity)
         .padding(.bottom, frameBottomPad ?? 16)
     }
+}
+
+/// Darkened back frame, canvas and front frame, drawn once per frame and size.
+private struct FramedPlateView: View {
+    var frame: ArtFrame
+    var size: CGSize
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        if size.width > 1, size.height > 1, let image = FramedPlateCache.image(frame: frame, size: size, scale: displayScale) {
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: size.width, height: size.height)
+        } else {
+            FramedPlateArt(frame: frame, size: size)
+        }
+    }
+}
+
+private struct FramedPlateArt: View {
+    var frame: ArtFrame
+    var size: CGSize
+
+    var body: some View {
+        let w = size.width
+        let h = size.height
+        ZStack {
+            Image(frame.imageName)
+                .resizable()
+                .scaledToFill()
+                .brightness(-0.6)
+                .frame(width: w * 1.16, height: h * 1.11)
+                .offset(y: h * 0.055)
+            Image("Canvas")
+                .resizable()
+                .scaledToFill()
+                .frame(width: w * 0.89, height: h * 0.89)
+                .clipShape(canvasClip(frame))
+            Image(frame.imageName)
+                .resizable()
+                .scaledToFill()
+                .frame(width: w * 1.16, height: h * 1.11)
+                .offset(y: h * 0.055)
+        }
+        .frame(width: w, height: h)
+    }
 
     private func canvasClip(_ frame: ArtFrame) -> AnyShape {
         if frame.oval {
             return AnyShape(Ellipse())
         }
         return AnyShape(RoundedRectangle(cornerRadius: frame.radius * 80, style: .continuous))
+    }
+}
+
+@MainActor
+private enum FramedPlateCache {
+    static var images: [String: UIImage] = [:]
+
+    static func image(frame: ArtFrame, size: CGSize, scale: CGFloat) -> UIImage? {
+        let key = "\(frame.name)|\(Int((size.width * scale).rounded()))x\(Int((size.height * scale).rounded()))"
+        if let hit = images[key] { return hit }
+        let renderer = ImageRenderer(content: FramedPlateArt(frame: frame, size: size))
+        renderer.scale = scale
+        renderer.isOpaque = false
+        guard let image = renderer.uiImage else { return nil }
+        images[key] = image
+        return image
     }
 }
 
