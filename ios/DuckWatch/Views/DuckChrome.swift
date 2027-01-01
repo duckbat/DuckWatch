@@ -1,12 +1,58 @@
 import SwiftUI
+import UIKit
 
 enum DuckChrome {
     static let logoSize: CGFloat = 36
     static let buttonSize: CGFloat = 54
-    static let brandTop: CGFloat = 62
     static let brandLeading: CGFloat = 20
-    static let buttonTop: CGFloat = 53
     static let buttonTrailing: CGFloat = 16
+    static let islandGap: CGFloat = 12
+
+    static func buttonTop(safeAreaTop: CGFloat) -> CGFloat {
+        let top = safeAreaTop > 0 ? safeAreaTop : 59
+        // Island phones already clear the island with the top safe area.
+        // Status-bar phones need the extra gap under the shorter inset.
+        return top >= 54 ? top : top + islandGap
+    }
+
+    static func brandTop(safeAreaTop: CGFloat) -> CGFloat {
+        buttonTop(safeAreaTop: safeAreaTop) + (buttonSize - logoSize) / 2
+    }
+
+    static func titleTop(safeAreaTop: CGFloat) -> CGFloat {
+        buttonTop(safeAreaTop: safeAreaTop)
+    }
+}
+
+private struct DuckSafeAreaTopKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 59
+}
+
+extension EnvironmentValues {
+    var duckSafeAreaTop: CGFloat {
+        get { self[DuckSafeAreaTopKey.self] }
+        set { self[DuckSafeAreaTopKey.self] = newValue }
+    }
+}
+
+struct DuckSafeAreaReader: UIViewRepresentable {
+    @Binding var top: CGFloat
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        DispatchQueue.main.async {
+            let value = uiView.window?.safeAreaInsets.top ?? 0
+            if value > 0, abs(value - top) > 0.5 {
+                top = value
+            }
+        }
+    }
 }
 
 struct DuckLogoMark: View {
@@ -16,6 +62,21 @@ struct DuckLogoMark: View {
             .scaledToFit()
             .frame(width: DuckChrome.logoSize, height: DuckChrome.logoSize)
             .accessibilityLabel("DuckWatch")
+    }
+}
+
+struct DuckPageTitle: View {
+    var title: String
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
+
+    var body: some View {
+        Text(title)
+            .duckHeading(34, tracking: -0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: DuckChrome.buttonSize, alignment: .center)
+            .padding(.leading, 20)
+            .padding(.top, DuckChrome.titleTop(safeAreaTop: safeAreaTop))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -49,13 +110,14 @@ struct DuckSearchButton: View {
 
 struct DuckPinnedSearchButton: View {
     var action: () -> Void
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
 
     var body: some View {
         HStack {
             Spacer(minLength: 0)
             DuckSearchButton(action: action)
         }
-        .padding(.top, DuckChrome.buttonTop)
+        .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
         .padding(.trailing, DuckChrome.buttonTrailing)
     }
 }

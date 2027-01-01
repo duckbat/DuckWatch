@@ -39,26 +39,26 @@ struct FilterSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    filterGroup("Price") {
+                VStack(alignment: .leading, spacing: 18) {
+                    filterCard {
                         toggleRow("Price in \(currency)", isOn: priceBinding)
                         if filters.priceOn {
                             divider
                             TextField("Minimum", text: $filters.min)
                                 .keyboardType(.numberPad)
-                                .font(DuckTheme.sans(16))
+                                .font(DuckTheme.sans(14))
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: 48)
                             divider
                             TextField("Maximum", text: $filters.max)
                                 .keyboardType(.numberPad)
-                                .font(DuckTheme.sans(16))
+                                .font(DuckTheme.sans(14))
                                 .padding(.horizontal, 16)
                                 .frame(minHeight: 48)
                         }
                     }
                     if !dials.isEmpty {
-                        filterGroup("Dial colour") {
+                        filterCard {
                             toggleRow("Dial colour", isOn: dialBinding)
                             if filters.dialOn {
                                 ForEach(dials, id: \.self) { dial in
@@ -71,7 +71,7 @@ struct FilterSheet: View {
                         }
                     }
                     if !materials.isEmpty {
-                        filterGroup("Material") {
+                        filterCard {
                             toggleRow("Material", isOn: materialBinding)
                             if filters.materialOn {
                                 ForEach(materials, id: \.self) { material in
@@ -153,21 +153,15 @@ struct FilterSheet: View {
             .padding(.leading, 16)
     }
 
-    private func filterGroup(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(DuckTheme.sans(13, weight: .semibold))
-                .foregroundStyle(DuckTheme.muted)
-                .padding(.horizontal, 4)
-            VStack(spacing: 0, content: content)
-                .duckCard()
-        }
+    private func filterCard(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0, content: content)
+            .duckCard()
     }
 
     private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Text(title)
-                .font(DuckTheme.sans(16))
+                .font(DuckTheme.sans(14))
                 .foregroundStyle(DuckTheme.ink)
         }
         .tint(DuckTheme.accentText)
@@ -179,7 +173,7 @@ struct FilterSheet: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(DuckTheme.sans(16))
+                    .font(DuckTheme.sans(14))
                     .foregroundStyle(DuckTheme.ink)
                 Spacer()
                 if selected {

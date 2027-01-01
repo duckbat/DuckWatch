@@ -48,6 +48,7 @@ enum DuckTheme {
         case .bold, .heavy, .black: return "Inter-Bold"
         case .semibold: return "Inter-SemiBold"
         case .medium: return "Inter-Medium"
+        case .light, .thin, .ultraLight: return "Inter-Light"
         default: return "Inter-Regular"
         }
     }

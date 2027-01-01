@@ -18,18 +18,21 @@ struct SearchView: View {
     @State private var loading = false
     @State private var error: String?
     @State private var searchPresented = false
+    @State private var loadGeneration = 0
+    @State private var suppressFilterSearch = false
     @FocusState private var searchFocused: Bool
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
 
     var body: some View {
         Group {
-            if submitted.isEmpty && !filters.isActive {
+            if showingIdle {
                 idleList
             } else {
                 resultsList
             }
         }
         .duckPageScreen()
-        .background(DismissSearchKeyboard())
+        .background(DismissSearchKeyboard(isActive: searchFocused))
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
@@ -42,7 +45,7 @@ struct SearchView: View {
                 onSubmit: runSearch,
                 onCancel: cancelSearch
             )
-            .padding(.top, DuckChrome.buttonTop)
+            .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
             .padding(.horizontal, DuckChrome.buttonTrailing)
             .ignoresSafeArea(edges: .top)
         }
@@ -58,16 +61,15 @@ struct SearchView: View {
         }
         .onChange(of: query) { _, value in
             if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                submitted = ""
-                suggestions = []
+                clearResults()
+                resetFiltersQuietly()
             }
             Task { await loadSuggestions(value) }
         }
         .onChange(of: searchPresented) { _, presented in
             searchFocused = presented
             if !presented && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                submitted = ""
-                suggestions = []
+                clearResults()
             }
         }
         .onChange(of: searchFocused) { _, focused in
@@ -76,6 +78,7 @@ struct SearchView: View {
             }
         }
         .onChange(of: filters) { _, _ in
+            if suppressFilterSearch { return }
             if !submitted.isEmpty || filters.isActive { runSearch() }
         }
         .onChange(of: app.currency) { _, _ in
@@ -101,11 +104,32 @@ struct SearchView: View {
         app.focusSearchField = false
     }
 
-    private func cancelSearch() {
-        query = ""
+    private var showingIdle: Bool {
+        submitted.isEmpty && !filters.isActive
+    }
+
+    private func clearResults() {
+        loadGeneration += 1
         submitted = ""
         suggestions = []
         results = []
+        total = 0
+        page = 1
+        pages = 1
+        loading = false
+        error = nil
+    }
+
+    private func resetFiltersQuietly() {
+        suppressFilterSearch = true
+        filters = SearchFilterState()
+        suppressFilterSearch = false
+    }
+
+    private func cancelSearch() {
+        query = ""
+        clearResults()
+        resetFiltersQuietly()
         searchPresented = false
         searchFocused = false
     }
@@ -190,7 +214,7 @@ struct SearchView: View {
         DuckLogoMark()
             .listRowBackground(DuckTheme.page)
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: DuckChrome.brandTop, leading: DuckChrome.brandLeading, bottom: 12, trailing: 20))
+            .listRowInsets(EdgeInsets(top: DuckChrome.brandTop(safeAreaTop: safeAreaTop), leading: DuckChrome.brandLeading, bottom: 12, trailing: 20))
     }
 
     private func searchHeadingRow(_ title: String) -> some View {
@@ -321,6 +345,8 @@ struct SearchView: View {
 
     @MainActor
     private func loadResults(page: Int, append: Bool) async {
+        loadGeneration += 1
+        let generation = loadGeneration
         loading = true
         error = nil
         do {
@@ -335,15 +361,19 @@ struct SearchView: View {
                 currency: app.currency,
                 regions: app.regions
             )
+            guard generation == loadGeneration else { return }
             results = append ? results + response.items : response.items
             total = response.total ?? results.count
             self.page = response.page ?? page
             pages = response.pages ?? 1
             available = response.filters ?? available
         } catch {
+            guard generation == loadGeneration else { return }
             self.error = error.localizedDescription
         }
-        loading = false
+        if generation == loadGeneration {
+            loading = false
+        }
     }
 }
 
@@ -357,42 +387,26 @@ private struct DuckSearchChrome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Group {
-            if #available(iOS 26, *) {
-                GlassEffectContainer(spacing: 16) {
-                    morphingControl
-                }
-            } else {
-                morphingControl
-            }
-        }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isPresented)
+        morphingControl
+            .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: isPresented)
     }
 
     @ViewBuilder
     private var morphingControl: some View {
         if isPresented {
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(DuckTheme.muted)
-                TextField("Brand, model or reference", text: $query)
-                    .focused(focused)
-                    .submitLabel(.search)
-                    .font(DuckTheme.sans(16))
-                    .onSubmit(onSubmit)
+            HStack(spacing: 12) {
+                searchField
                 Button(action: onCancel) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 20, weight: .medium))
                         .foregroundStyle(DuckTheme.ink)
-                        .frame(width: 28, height: 28)
+                        .frame(width: DuckChrome.buttonSize, height: DuckChrome.buttonSize)
+                        .contentShape(Circle())
                 }
-                .accessibilityLabel("Cancel")
+                .buttonStyle(.plain)
+                .duckGlassCircle()
+                .accessibilityLabel("Close search")
             }
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity)
-            .frame(height: DuckChrome.buttonSize)
-            .modifier(DuckSearchGlass(id: "search", namespace: glass, capsule: true))
         } else {
             HStack {
                 Spacer(minLength: 0)
@@ -403,26 +417,54 @@ private struct DuckSearchChrome: View {
             }
         }
     }
-}
 
-private struct DuckSearchGlass: ViewModifier {
-    var id: String
-    var namespace: Namespace.ID
-    var capsule: Bool
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content
-                .glassEffect(.regular.interactive(), in: capsule ? AnyShape(Capsule()) : AnyShape(Circle()))
-                .glassEffectID(id, in: namespace)
-                .overlay((capsule ? AnyShape(Capsule()) : AnyShape(Circle())).stroke(Color.white.opacity(0.7), lineWidth: 0.5))
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
-        } else if capsule {
-            content.duckGlassCapsule()
-        } else {
-            content.duckGlassCircle()
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(DuckTheme.ink)
+            ZStack(alignment: .leading) {
+                TextField("", text: $query)
+                    .focused(focused)
+                    .submitLabel(.search)
+                    .font(DuckTheme.sans(16))
+                    .foregroundStyle(DuckTheme.ink)
+                    .tint(DuckTheme.accentText)
+                    .onSubmit(onSubmit)
+                if query.isEmpty {
+                    Text(Self.placeholder)
+                        .font(DuckTheme.sans(16))
+                        .foregroundStyle(DuckTheme.muted)
+                        .lineLimit(1)
+                        .allowsHitTesting(false)
+                }
+            }
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    focused.wrappedValue = true
+                    DispatchQueue.main.async { focused.wrappedValue = true }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 18))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, DuckTheme.ink)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear text")
+            }
         }
+        .padding(.leading, 16)
+        .padding(.trailing, query.isEmpty ? 16 : 4)
+        .frame(maxWidth: .infinity)
+        .frame(height: DuckChrome.buttonSize)
+        .duckGlassCapsule()
+        .modifier(DuckSearchGlassID(id: "search", namespace: glass))
     }
+
+    private static let placeholder = "Brand, model or reference"
 }
 
 private struct DuckSearchGlassID: ViewModifier {
@@ -439,6 +481,8 @@ private struct DuckSearchGlassID: ViewModifier {
 }
 
 private struct DismissSearchKeyboard: UIViewRepresentable {
+    var isActive: Bool
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -446,15 +490,18 @@ private struct DismissSearchKeyboard: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView(frame: .zero)
         view.isUserInteractionEnabled = false
+        context.coordinator.isActive = isActive
         context.coordinator.attach(from: view)
         return view
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
+        context.coordinator.isActive = isActive
         context.coordinator.attach(from: uiView)
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var isActive = false
         private weak var window: UIWindow?
         private var recognizer: UITapGestureRecognizer?
 
@@ -481,19 +528,24 @@ private struct DismissSearchKeyboard: UIViewRepresentable {
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
-            guard let window = gesture.view else { return }
+            guard isActive, let window = gesture.view else { return }
+            guard let field = focusedSearchField(in: window) else { return }
             let point = gesture.location(in: window)
-            if let field = searchField(in: window) {
-                let frame = field.convert(field.bounds, to: window).insetBy(dx: -24, dy: -16)
-                if frame.contains(point) { return }
-            }
+            let fieldFrame = field.convert(field.bounds, to: window)
+            let chrome = CGRect(
+                x: 0,
+                y: fieldFrame.minY - 20,
+                width: window.bounds.width,
+                height: fieldFrame.height + 40
+            )
+            if chrome.contains(point) { return }
             window.endEditing(true)
         }
 
-        private func searchField(in view: UIView) -> UIView? {
-            if view is UISearchBar || view is UITextField { return view }
+        private func focusedSearchField(in view: UIView) -> UIView? {
+            if let field = view as? UITextField, field.isFirstResponder { return field }
             for child in view.subviews {
-                if let found = searchField(in: child) { return found }
+                if let found = focusedSearchField(in: child) { return found }
             }
             return nil
         }

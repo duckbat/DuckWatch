@@ -6,6 +6,7 @@ enum AppTab: Hashable {
 
 struct RootTabView: View {
     @Environment(AppModel.self) private var app
+    @State private var safeAreaTop: CGFloat = 59
 
     var body: some View {
         @Bindable var app = app
@@ -47,6 +48,8 @@ struct RootTabView: View {
             .tag(AppTab.settings)
         }
         .background(DuckTheme.page.ignoresSafeArea())
+        .background(DuckSafeAreaReader(top: $safeAreaTop))
+        .environment(\.duckSafeAreaTop, safeAreaTop)
         .task { await app.loadLaunchData() }
     }
 }

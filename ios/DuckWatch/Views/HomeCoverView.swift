@@ -1,10 +1,16 @@
 import SwiftUI
 
 struct HomeCoverView: View {
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
+
+    private var coverHeight: CGFloat {
+        max(168, DuckChrome.brandTop(safeAreaTop: safeAreaTop) + DuckChrome.logoSize + 70)
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             painting
-                .offset(y: -168)
+                .offset(y: -coverHeight)
 
             painting
                 .mask(
@@ -21,18 +27,18 @@ struct HomeCoverView: View {
                 )
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 168)
+        .frame(height: coverHeight)
         .overlay(alignment: .topLeading) {
             DuckLogoMark()
                 .padding(.leading, DuckChrome.brandLeading)
-                .padding(.top, DuckChrome.brandTop)
+                .padding(.top, DuckChrome.brandTop(safeAreaTop: safeAreaTop))
         }
     }
 
     private var painting: some View {
         Color.clear
             .frame(maxWidth: .infinity)
-            .frame(height: 168)
+            .frame(height: coverHeight)
             .overlay {
                 Image("Painting")
                     .resizable()

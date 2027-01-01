@@ -25,9 +25,12 @@ struct WatchPhotoView: View {
     }
 
     private var placeholder: some View {
-        Image(systemName: "applewatch")
-            .font(.largeTitle)
+        Image("PhosphorWatch")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
             .foregroundStyle(DuckTheme.muted)
+            .frame(width: min(34, height * 0.7), height: min(34, height * 0.7))
     }
 }
 
