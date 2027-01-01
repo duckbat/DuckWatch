@@ -21,6 +21,9 @@ final class AppModel {
     var selectedTab: AppTab = .home
     var searchQuery = ""
     var searchPresented = false
+    /// The words of a search that waits under a page open on Search while another tab is in front.
+    /// Home uses the same field, so the words cannot stay in `searchQuery`.
+    var parkedSearch: String?
     /// Set while Home hands the open field to Search, so returning later still closes it.
     var handingSearchToTab = false
     /// Set while a finger pulls search open, because the rest of that drag would dismiss the new keyboard.
@@ -34,6 +37,22 @@ final class AppModel {
     func closeSearchChrome() {
         searchQuery = ""
         searchPresented = false
+    }
+
+    func parkSearch() {
+        if hasSearchText { parkedSearch = searchQuery }
+        closeSearchChrome()
+    }
+
+    func restoreParkedSearch() {
+        guard let parkedSearch else { return }
+        searchQuery = parkedSearch
+        searchPresented = true
+        self.parkedSearch = nil
+    }
+
+    var hasSearchText: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }

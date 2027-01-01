@@ -3,7 +3,7 @@ import UIKit
 
 enum DuckChrome {
     static let logoSize: CGFloat = 36
-    static let buttonSize: CGFloat = 54
+    static let buttonSize: CGFloat = 44
     static let brandLeading: CGFloat = 20
     static let buttonTrailing: CGFloat = 16
     static let islandGap: CGFloat = 12
@@ -147,16 +147,6 @@ struct DuckSafeAreaReader: UIViewRepresentable {
                 top = value
             }
         }
-    }
-}
-
-struct DuckLogoMark: View {
-    var body: some View {
-        Image("Logo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: DuckChrome.logoSize, height: DuckChrome.logoSize)
-            .accessibilityLabel("DuckWatch")
     }
 }
 
