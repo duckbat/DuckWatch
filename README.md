@@ -145,6 +145,7 @@ assets/       brand emblems, not shown on the site for now
 public/       logo, canvas, picture frames, paint, loader pictures, the 3D models
 scripts/      catalog import and the eBay key check
 tests/        Node tests with fixtures and an in-memory D1
+ios/          native iPhone app (SwiftUI); see ios/README.md
 ```
 
 ## Status
@@ -154,6 +155,7 @@ DuckWatch is a personal project in active development. It builds and runs locall
 - Chrono24, Phillips and Facebook block automated access, so their prices are missing.
 - eBay sold prices need eBay's approval.
 - To suggest a marketplace, use the contact address under *Menu → Marketplace sources*.
+- A native iPhone app lives in `ios/`. The website keeps its existing layout.
 
 ## Credits
 

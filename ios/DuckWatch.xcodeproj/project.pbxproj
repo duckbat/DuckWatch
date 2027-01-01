@@ -1,0 +1,417 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */; };
+		4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046A99F03FF365BF98C21A4E /* CatalogModels.swift */; };
+		AA4E1698AF230BDFBD11D2F2 /* Exhibit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802A00E8E30811E31CB37140 /* Exhibit.swift */; };
+		238D191695688BE2D34629BF /* MarketModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D57201B4AB0BEA0328D7E99B /* MarketModels.swift */; };
+		56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8219A9D2FDC71B0404951226 /* Regions.swift */; };
+		E50F2279C82916AFC1D2AF93 /* Gzip.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E02E9C7D9848C034FCE28A /* Gzip.swift */; };
+		09178634241104429691729A /* MovementDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */; };
+		CCEBE215C6B50E04CDEDCC8A /* MovementSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */; };
+		97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A634B6B24532923606BFB1 /* APIClient.swift */; };
+		A3F0A13C117BDB01E654B7D5 /* APIConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A8F95BD3BDEC5F32F012CC /* APIConfig.swift */; };
+		E55F74B52FFB4BEA95BBA268 /* PriceMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A3748BF39EA2B1E025D737 /* PriceMath.swift */; };
+		B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D30B5C9C2AC07F0C62190D /* AppModel.swift */; };
+		256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */; };
+		A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */; };
+		00504B540D82BAFD9A1E145C /* ExhibitDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF488ED7A600541BB6F970E1 /* ExhibitDetailView.swift */; };
+		0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */; };
+		339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA375F5FE8953339881FE78 /* FilterSheet.swift */; };
+		976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA7F6B171A8020E8698A6C9 /* HomeView.swift */; };
+		CF505BFDBDF9BE68CA53B45F /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 540DCCC903A61EB15B62006A /* MenuView.swift */; };
+		39963512ED14D9E1686A75C4 /* MuseumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC33C4D4839F327763F1E335 /* MuseumView.swift */; };
+		1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */; };
+		CC349025420085FF0B208245 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */; };
+		A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */; };
+		ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC95CE82258E5471BCD821D /* WatchCardView.swift */; };
+		ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469A5F9BF5074C432B139632 /* WatchDetailView.swift */; };
+		67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */; };
+		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* Assets.xcassets */; };
+		A10000000000000000000013 /* SceneKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* SceneKit.framework */; };
+		A10000000000000000000015 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* libz.tbd */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckWatchApp.swift; sourceTree = "<group>"; };
+		046A99F03FF365BF98C21A4E /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
+		802A00E8E30811E31CB37140 /* Exhibit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exhibit.swift; sourceTree = "<group>"; };
+		D57201B4AB0BEA0328D7E99B /* MarketModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketModels.swift; sourceTree = "<group>"; };
+		8219A9D2FDC71B0404951226 /* Regions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Regions.swift; sourceTree = "<group>"; };
+		D2E02E9C7D9848C034FCE28A /* Gzip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gzip.swift; sourceTree = "<group>"; };
+		DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementDecoder.swift; sourceTree = "<group>"; };
+		DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementSceneView.swift; sourceTree = "<group>"; };
+		92A634B6B24532923606BFB1 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		47A8F95BD3BDEC5F32F012CC /* APIConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIConfig.swift; sourceTree = "<group>"; };
+		91A3748BF39EA2B1E025D737 /* PriceMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceMath.swift; sourceTree = "<group>"; };
+		26D30B5C9C2AC07F0C62190D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStore.swift; sourceTree = "<group>"; };
+		CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckTheme.swift; sourceTree = "<group>"; };
+		CF488ED7A600541BB6F970E1 /* ExhibitDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExhibitDetailView.swift; sourceTree = "<group>"; };
+		6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
+		9AA375F5FE8953339881FE78 /* FilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterSheet.swift; sourceTree = "<group>"; };
+		3CA7F6B171A8020E8698A6C9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		540DCCC903A61EB15B62006A /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
+		FC33C4D4839F327763F1E335 /* MuseumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuseumView.swift; sourceTree = "<group>"; };
+		9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceChartView.swift; sourceTree = "<group>"; };
+		C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		5BC95CE82258E5471BCD821D /* WatchCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCardView.swift; sourceTree = "<group>"; };
+		469A5F9BF5074C432B139632 /* WatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDetailView.swift; sourceTree = "<group>"; };
+		A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotoView.swift; sourceTree = "<group>"; };
+		A1000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000005 /* DuckWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DuckWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000012 /* SceneKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SceneKit.framework; path = System/Library/Frameworks/SceneKit.framework; sourceTree = SDKROOT; };
+		A10000000000000000000014 /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000013 /* SceneKit.framework in Frameworks */,
+				A10000000000000000000015 /* libz.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000008 /* DuckWatch */,
+				A10000000000000000000007 /* Products */,
+				A10000000000000000000012 /* SceneKit.framework */,
+				A10000000000000000000014 /* libz.tbd */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000005 /* DuckWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000008 /* DuckWatch */ = {
+			isa = PBXGroup;
+			children = (
+				577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */,
+				BF657CFE8769AAE6C0570C29 /* Models */,
+				97D6486C2D0EB9956E2383D2 /* Museum */,
+				8BBABE581696A816F7BD4AB8 /* Networking */,
+				289A83DCC7AFB04D73DE74EE /* Pricing */,
+				9280D59085B3F544BB4B9A5D /* Store */,
+				4ACEE3D9AAF2685CA995A468 /* Theme */,
+				58492F208780FA5EF3807E8F /* Views */,
+				A1000000000000000000000F /* Assets.xcassets */,
+				A10000000000000000000011 /* Info.plist */,
+			);
+			path = DuckWatch;
+			sourceTree = "<group>";
+		};
+		BF657CFE8769AAE6C0570C29 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				046A99F03FF365BF98C21A4E /* CatalogModels.swift */,
+				802A00E8E30811E31CB37140 /* Exhibit.swift */,
+				D57201B4AB0BEA0328D7E99B /* MarketModels.swift */,
+				8219A9D2FDC71B0404951226 /* Regions.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		97D6486C2D0EB9956E2383D2 /* Museum */ = {
+			isa = PBXGroup;
+			children = (
+				D2E02E9C7D9848C034FCE28A /* Gzip.swift */,
+				DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */,
+				DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */,
+			);
+			path = Museum;
+			sourceTree = "<group>";
+		};
+		8BBABE581696A816F7BD4AB8 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				92A634B6B24532923606BFB1 /* APIClient.swift */,
+				47A8F95BD3BDEC5F32F012CC /* APIConfig.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		289A83DCC7AFB04D73DE74EE /* Pricing */ = {
+			isa = PBXGroup;
+			children = (
+				91A3748BF39EA2B1E025D737 /* PriceMath.swift */,
+			);
+			path = Pricing;
+			sourceTree = "<group>";
+		};
+		9280D59085B3F544BB4B9A5D /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				26D30B5C9C2AC07F0C62190D /* AppModel.swift */,
+				4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		4ACEE3D9AAF2685CA995A468 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		58492F208780FA5EF3807E8F /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				CF488ED7A600541BB6F970E1 /* ExhibitDetailView.swift */,
+				6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */,
+				9AA375F5FE8953339881FE78 /* FilterSheet.swift */,
+				3CA7F6B171A8020E8698A6C9 /* HomeView.swift */,
+				540DCCC903A61EB15B62006A /* MenuView.swift */,
+				FC33C4D4839F327763F1E335 /* MuseumView.swift */,
+				9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */,
+				C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */,
+				C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */,
+				5BC95CE82258E5471BCD821D /* WatchCardView.swift */,
+				469A5F9BF5074C432B139632 /* WatchDetailView.swift */,
+				A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000001 /* DuckWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000A /* Build configuration list for PBXNativeTarget "DuckWatch" */;
+			buildPhases = (
+				A10000000000000000000002 /* Sources */,
+				A10000000000000000000004 /* Frameworks */,
+				A10000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DuckWatch;
+			productName = DuckWatch;
+			productReference = A10000000000000000000005 /* DuckWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A10000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A10000000000000000000009 /* Build configuration list for PBXProject "DuckWatch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000006;
+			productRefGroup = A10000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000001 /* DuckWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000010 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */,
+				4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */,
+				AA4E1698AF230BDFBD11D2F2 /* Exhibit.swift in Sources */,
+				238D191695688BE2D34629BF /* MarketModels.swift in Sources */,
+				56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */,
+				E50F2279C82916AFC1D2AF93 /* Gzip.swift in Sources */,
+				09178634241104429691729A /* MovementDecoder.swift in Sources */,
+				CCEBE215C6B50E04CDEDCC8A /* MovementSceneView.swift in Sources */,
+				97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */,
+				A3F0A13C117BDB01E654B7D5 /* APIConfig.swift in Sources */,
+				E55F74B52FFB4BEA95BBA268 /* PriceMath.swift in Sources */,
+				B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */,
+				256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */,
+				A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */,
+				00504B540D82BAFD9A1E145C /* ExhibitDetailView.swift in Sources */,
+				0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */,
+				339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */,
+				976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */,
+				CF505BFDBDF9BE68CA53B45F /* MenuView.swift in Sources */,
+				39963512ED14D9E1686A75C4 /* MuseumView.swift in Sources */,
+				1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */,
+				CC349025420085FF0B208245 /* RootTabView.swift in Sources */,
+				A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */,
+				ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */,
+				ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */,
+				67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1000000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A1000000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DuckWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DuckWatch;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.duckwatch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DuckWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DuckWatch;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.duckwatch.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000009 /* Build configuration list for PBXProject "DuckWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000B /* Debug */,
+				A1000000000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000A /* Build configuration list for PBXNativeTarget "DuckWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000D /* Debug */,
+				A1000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000000 /* Project object */;
+}

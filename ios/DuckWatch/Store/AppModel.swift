@@ -1,0 +1,77 @@
+import Foundation
+import Observation
+
+@Observable
+final class AppModel {
+    var currency: String = DeviceStore.currency
+    var regions: [String] = DeviceStore.regions
+    var favoriteIDs: [String] = DeviceStore.favoriteIDs
+    var recentIDs: [String] = DeviceStore.recentIDs
+    var recentSearches: [String] = DeviceStore.recentSearches
+    var fx: FXRates?
+    var brands: [BrandFacet] = []
+    var apiBaseURL: String = APIConfig.baseURL.absoluteString
+
+    var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }
+
+    var favoriteCount: Int { favoriteIDs.count }
+
+    func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }
+
+    func toggleFavorite(_ id: String) {
+        if let index = favoriteIDs.firstIndex(of: id) {
+            favoriteIDs.remove(at: index)
+        } else {
+            favoriteIDs.insert(id, at: 0)
+        }
+        DeviceStore.favoriteIDs = favoriteIDs
+    }
+
+    func rememberWatch(_ id: String) {
+        recentIDs.removeAll { $0 == id }
+        recentIDs.insert(id, at: 0)
+        recentIDs = Array(recentIDs.prefix(12))
+        DeviceStore.recentIDs = recentIDs
+    }
+
+    func rememberSearch(_ query: String) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        recentSearches.removeAll { $0.caseInsensitiveCompare(trimmed) == .orderedSame }
+        recentSearches.insert(trimmed, at: 0)
+        recentSearches = Array(recentSearches.prefix(5))
+        DeviceStore.recentSearches = recentSearches
+    }
+
+    func setCurrency(_ value: String) {
+        currency = value
+        DeviceStore.currency = value
+    }
+
+    func toggleRegion(_ id: String) {
+        if let index = regions.firstIndex(of: id) {
+            regions.remove(at: index)
+        } else {
+            regions.append(id)
+        }
+        DeviceStore.regions = regions
+    }
+
+    func clearRegions() {
+        regions = []
+        DeviceStore.regions = []
+    }
+
+    func applyAPIOverride(_ value: String) {
+        APIConfig.setOverride(value)
+        apiBaseURL = APIConfig.baseURL.absoluteString
+    }
+
+    @MainActor
+    func loadLaunchData() async {
+        async let rates = try? client.fx()
+        async let brandList = try? client.brands()
+        fx = await rates
+        brands = await brandList ?? []
+    }
+}
