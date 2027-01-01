@@ -47,7 +47,7 @@ struct APIClient {
             "dial": dial,
             "material": material,
             "page": String(page),
-            "limit": String(min(limit, 24)),
+            "limit": String(Swift.min(limit, 24)),
         ]
         if let min { extra["min"] = String(Int(min)) }
         if let max { extra["max"] = String(Int(max)) }
@@ -56,7 +56,7 @@ struct APIClient {
 
     func models(ids: [String], currency: String, regions: [String]) async throws -> [WatchModel] {
         guard !ids.isEmpty else { return [] }
-        let chunks = stride(from: 0, to: ids.count, by: 200).map { Array(ids[$0..<min($0 + 200, ids.count)]) }
+        let chunks = stride(from: 0, to: ids.count, by: 200).map { Array(ids[$0..<Swift.min($0 + 200, ids.count)]) }
         var items: [WatchModel] = []
         for chunk in chunks {
             let response: CatalogItemsResponse = try await get("/api/catalog", query: scope(currency: currency, regions: regions, extra: [
