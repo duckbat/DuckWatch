@@ -32,6 +32,7 @@ struct SearchView: View {
                 resultsList
             }
         }
+        .duckPullToSearch()
         .duckPageScreen()
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
@@ -184,7 +185,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(app.handingSearchToTab ? .never : .immediately)
+        .scrollDismissesKeyboard(app.handingSearchToTab || app.pullingSearchOpen ? .never : .immediately)
         .background(DuckTheme.page)
         .font(DuckTheme.sans(15))
     }
@@ -290,7 +291,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(app.handingSearchToTab ? .never : .immediately)
+        .scrollDismissesKeyboard(app.handingSearchToTab || app.pullingSearchOpen ? .never : .immediately)
         .background(DuckTheme.page)
     }
 
@@ -431,11 +432,7 @@ struct DuckSearchChrome: View {
     }
 
     private func open() {
-        DuckHaptics.tap()
-        // The first keyboard of a session loads on the main thread. Doing it before the motion starts
-        // costs a short wait instead of dropped frames.
-        DuckSearchFieldStore.focus()
-        isPresented = true
+        DuckSearchFieldStore.open($isPresented)
     }
 
     /// With Reduce Motion the pill stays in its open place and only fades.
@@ -637,6 +634,15 @@ enum DuckSearchFieldStore {
     static func focus() {
         guard let field, field.window != nil, !field.isFirstResponder else { return }
         field.becomeFirstResponder()
+    }
+
+    /// The search button and the pull on Home and Search both open search here, so they stay the same.
+    static func open(_ isPresented: Binding<Bool>) {
+        DuckHaptics.tap()
+        // The first keyboard of a session loads on the main thread. Doing it before the motion starts
+        // costs a short wait instead of dropped frames.
+        focus()
+        isPresented.wrappedValue = true
     }
 }
 

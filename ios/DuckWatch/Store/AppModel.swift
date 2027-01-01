@@ -23,6 +23,8 @@ final class AppModel {
     var searchPresented = false
     /// Set while Home hands the open field to Search, so returning later still closes it.
     var handingSearchToTab = false
+    /// Set while a finger pulls search open, because the rest of that drag would dismiss the new keyboard.
+    var pullingSearchOpen = false
     var searchSubmitCount = 0
 
     var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }

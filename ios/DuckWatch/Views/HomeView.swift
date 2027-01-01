@@ -5,6 +5,7 @@ struct HomeView: View {
     @State private var loadingMore = false
     @State private var error: String?
     @State private var loading = true
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
@@ -43,7 +44,7 @@ struct HomeView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 40)
                 } else if let error, app.homePopular.isEmpty {
-                    DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                    DuckStatusView(kind: .offline, title: "Could not load watches", detail: error, retry: retry)
                         .frame(minHeight: 420)
                 } else {
                     WatchCarouselView(models: carousel)
@@ -72,10 +73,22 @@ struct HomeView: View {
                             .padding(.vertical, 12)
                     }
                 }
+
+                if error != nil, !loading, !app.homePopular.isEmpty {
+                    VStack(spacing: 12) {
+                        Text("Some watches could not load.")
+                            .font(DuckTheme.sans(14))
+                            .foregroundStyle(DuckTheme.ink2)
+                        DuckGlassTextButton(title: "Try again", action: retry)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                }
             }
             .padding(.bottom, 88)
             .frame(maxWidth: .infinity)
         }
+        .duckPullToSearch()
         .duckPageScreen()
         .safeAreaPadding(.bottom, 24)
         .ignoresSafeArea(edges: .top)
@@ -89,7 +102,10 @@ struct HomeView: View {
         .task(id: app.recentIDs.joined(separator: ",")) {
             await refreshRecent()
         }
-        .refreshable { await load(force: true) }
+        .onChange(of: scenePhase) { _, phase in
+            // Closing Control Center also counts, so turning the network back on there reloads by itself.
+            if phase == .active, error != nil, !loading { retry() }
+        }
     }
 
     private var scopeKey: String {
@@ -113,12 +129,16 @@ struct HomeView: View {
             .padding(.horizontal, title == "Recently viewed" || title == "More watches" ? 16 : 0)
     }
 
+    private func retry() {
+        Task { await load(force: true) }
+    }
+
     @MainActor
     private func load(force: Bool) async {
         let recentKey = app.recentIDs.joined(separator: ",")
         let scopeChanged = app.homeScope != scopeKey
         let recentChanged = app.homeRecentKey != recentKey
-        if !force && !scopeChanged && !app.homePopular.isEmpty {
+        if !force && !scopeChanged && !app.homePopular.isEmpty && error == nil {
             if recentChanged { await refreshRecent() }
             return
         }

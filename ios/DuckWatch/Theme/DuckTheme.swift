@@ -132,6 +132,7 @@ struct DuckStatusView: View {
     var kind: Kind
     var title: String
     var detail: String?
+    var retry: (() -> Void)?
 
     private let duckWidth: CGFloat = 148
     private let duckHeight: CGFloat = 136
@@ -150,6 +151,9 @@ struct DuckStatusView: View {
                     .font(DuckTheme.sans(14))
                     .foregroundStyle(DuckTheme.ink2)
                     .multilineTextAlignment(.center)
+            }
+            if let retry {
+                DuckGlassTextButton(title: "Try again", action: retry)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
