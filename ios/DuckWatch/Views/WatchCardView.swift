@@ -168,7 +168,7 @@ struct WatchCardView: View {
             MuseumLabelView(
                 model: model,
                 small: compactLabel || (compact && !framed),
-                minHeight: equalHeight ? 118 : nil
+                minHeight: equalHeight ? ((compactLabel || (compact && !framed)) ? 96 : 118) : nil
             )
             .padding(.horizontal, framed ? 14 : 6)
         }
@@ -188,32 +188,49 @@ struct WatchCardView: View {
 }
 
 struct WatchRowLink: View {
+    @Environment(AppModel.self) private var app
     var model: WatchModel
+    var showsFavorite: Bool = false
 
     var body: some View {
-        NavigationLink(value: model) {
-            HStack(spacing: 12) {
-                WatchPhotoView(model: model, height: 48)
-                    .frame(width: 48)
-                    .background(Color(red: 243 / 255, green: 242 / 255, blue: 241 / 255), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(model.brand) \(WatchName.split(model).title)")
-                        .font(DuckTheme.sans(15))
-                        .foregroundStyle(DuckTheme.ink)
-                        .lineLimit(1)
-                    Text("Ref. \(model.reference)")
-                        .font(DuckTheme.sans(12))
-                        .foregroundStyle(DuckTheme.muted)
-                        .lineLimit(1)
+        HStack(spacing: 8) {
+            NavigationLink(value: model) {
+                HStack(spacing: 12) {
+                    WatchPhotoView(model: model, height: 48)
+                        .frame(width: 48)
+                        .background(Color(red: 243 / 255, green: 242 / 255, blue: 241 / 255), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(model.brand) \(WatchName.split(model).title)")
+                            .font(DuckTheme.sans(15))
+                            .foregroundStyle(DuckTheme.ink)
+                            .lineLimit(1)
+                        Text("Ref. \(model.reference)")
+                            .font(DuckTheme.sans(12))
+                            .foregroundStyle(DuckTheme.muted)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    if let market = model.market {
+                        Text(money(market.price, currency: market.currency))
+                            .font(DuckTheme.sans(13, weight: .semibold))
+                            .foregroundStyle(DuckTheme.ink)
+                    }
                 }
-                Spacer(minLength: 8)
-                if let market = model.market {
-                    Text(money(market.price, currency: market.currency))
-                        .font(DuckTheme.sans(13, weight: .semibold))
-                        .foregroundStyle(DuckTheme.ink)
-                }
+                .padding(.vertical, 6)
             }
-            .padding(.vertical, 6)
+            if showsFavorite {
+                Button {
+                    app.toggleFavorite(model.id)
+                } label: {
+                    Image(systemName: app.isFavorite(model.id) ? "heart.fill" : "heart")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(app.isFavorite(model.id) ? DuckTheme.ink : DuckTheme.ink2)
+                        .padding(8)
+                        .duckGlass(cornerRadius: 16)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(app.isFavorite(model.id) ? "Remove favourite" : "Add favourite")
+            }
         }
     }
 }

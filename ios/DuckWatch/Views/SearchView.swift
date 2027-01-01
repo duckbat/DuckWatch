@@ -220,7 +220,7 @@ struct SearchView: View {
                     .listRowBackground(DuckTheme.page)
             } else {
                 ForEach(results) { model in
-                    WatchRowLink(model: model)
+                    WatchRowLink(model: model, showsFavorite: true)
                         .listRowBackground(DuckTheme.page)
                 }
                 if page < pages {
