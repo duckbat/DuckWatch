@@ -34,21 +34,6 @@ struct SettingsView: View {
 
                 settingsSection("About") {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { sourcesOpen.toggle() }
-                    } label: {
-                        SettingsRow(
-                            icon: "storefront",
-                            title: "Marketplace sources",
-                            disclosure: .plus(open: sourcesOpen)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    if sourcesOpen {
-                        settingsDivider
-                        sourcesList
-                    }
-                    settingsDivider
-                    Button {
                         withAnimation(.easeInOut(duration: 0.2)) { pricesOpen.toggle() }
                     } label: {
                         SettingsRow(
@@ -61,6 +46,21 @@ struct SettingsView: View {
                     if pricesOpen {
                         settingsDivider
                         pricesExplanation
+                    }
+                    settingsDivider
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { sourcesOpen.toggle() }
+                    } label: {
+                        SettingsRow(
+                            icon: "storefront",
+                            title: "Marketplace sources",
+                            disclosure: .plus(open: sourcesOpen)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    if sourcesOpen {
+                        settingsDivider
+                        sourcesList
                     }
                     settingsDivider
                     Button {
@@ -137,15 +137,6 @@ struct SettingsView: View {
                     }
                     Text("🇫🇮")
                         .font(.system(size: 12))
-                    Button {
-                        openURL(URL(string: "https://www.linkedin.com/in/dangchan/")!)
-                    } label: {
-                        LinkedInMark()
-                            .fill(SettingsBrand.linkedIn, style: FillStyle(eoFill: false))
-                            .frame(width: 13, height: 13)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("LinkedIn")
                     Text(", with love and sleepless nights.")
                 }
                 .font(DuckTheme.sans(12))
