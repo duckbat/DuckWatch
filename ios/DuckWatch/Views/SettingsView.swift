@@ -216,7 +216,6 @@ struct SettingsView: View {
         Rectangle()
             .fill(DuckTheme.line)
             .frame(height: 1)
-            .padding(.leading, 58)
     }
 
     private func settingsSection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
