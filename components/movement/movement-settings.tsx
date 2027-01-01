@@ -34,7 +34,6 @@ export function Choice({ on, label, disabled, onClick, children }: ChoiceProps) 
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      data-glass-control=""
       className={cn(ui.button, s.option, on && s.optionOn)}
     >
       {children}
@@ -71,7 +70,7 @@ export default function MovementSettings({ id, kind, controls, settings, onSetti
   const isMovement = kind === 'movement';
   const speeds = isMovement ? SPEEDS : BEATS;
   return (
-    <div id={id} role="group" aria-label={`Settings of the ${kind}`} data-modal-card="" className={cn(paper, s.panel)}>
+    <div id={id} role="group" aria-label={`Settings of the ${kind}`} className={cn(paper, s.panel)}>
       <Row title="Time" note={speeds.find((option) => option.speed === speed)?.about}>
         <button
           type="button"

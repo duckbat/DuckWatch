@@ -7,7 +7,6 @@
 @import '../components/search/animations.css';
 @import '../components/ui/animations.css';
 @import '../components/watch-page/animations.css';
-@import '../components/mobile/glass.css';
 
 @theme static {
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

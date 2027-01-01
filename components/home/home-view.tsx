@@ -76,7 +76,7 @@ export default function HomeView({ prefs, onNavigate, onSearch, onBrands, recent
       <h1 className="sr-only">Watch market prices</h1>
       <FloatingEmblems>
         {/* Looks like the search field, and opens the search panel the header icon opens. */}
-        <button type="button" data-home-search="" className={s.search} aria-haspopup="dialog" onClick={onSearch}>
+        <button type="button" className={s.search} aria-haspopup="dialog" onClick={onSearch}>
           <Search size={17} strokeWidth={1.5} className="shrink-0" aria-hidden />
           <span className="truncate">Search by brand, model or reference</span>
         </button>

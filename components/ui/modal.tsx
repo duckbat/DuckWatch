@@ -18,7 +18,7 @@ export function Modal({ label, className, onClose, children }: ModalProps) {
   return (
     <Overlay dialog={dialog} label={label} onClose={onClose}>
       <div className={s.room} onClick={(e) => e.target === e.currentTarget && close()}>
-        <section data-modal-card="" className={cn(s.modal, s.fade, className)}>
+        <section className={cn(s.modal, s.fade, className)}>
           <button type="button" className={s.close} aria-label="Close dialog" onClick={close}>
             <X size={21} />
           </button>
