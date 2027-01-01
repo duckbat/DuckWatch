@@ -13,16 +13,12 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 DuckPageTitle(title: "Settings")
                 settingsCard {
-                    NavigationLink {
-                        CurrencyPickerView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.currency) {
                         SettingsRow(title: "Currency", value: app.currency)
                     }
                     .buttonStyle(.plain)
                     settingsDivider
-                    NavigationLink {
-                        RegionPickerView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.region) {
                         SettingsRow(title: "Region", value: RegionCatalog.names(app.regions))
                     }
                     .buttonStyle(.plain)
@@ -326,6 +322,11 @@ struct MarketplaceSource: Identifiable {
     private static func source(_ id: String, _ name: String, _ detail: String, _ url: String) -> MarketplaceSource {
         MarketplaceSource(id: id, name: name, detail: detail, url: URL(string: url)!)
     }
+}
+
+enum SettingsRoute: Hashable {
+    case currency
+    case region
 }
 
 struct CurrencyPickerView: View {

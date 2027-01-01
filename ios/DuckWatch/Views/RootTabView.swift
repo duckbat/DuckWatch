@@ -9,7 +9,13 @@ struct RootTabView: View {
     @State private var safeAreaTop: CGFloat = 59
     @State private var homePath = NavigationPath()
     @State private var searchPath = NavigationPath()
+    @State private var favoritesPath = NavigationPath()
+    @State private var settingsPath = NavigationPath()
     @State private var searchFocused = false
+    @State private var tabBackStack: [AppTab] = []
+    @State private var suppressTabHistory = false
+    @State private var tabBeforeSwipe: AppTab?
+    @State private var tabSwipeInProgress = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -22,7 +28,14 @@ struct RootTabView: View {
                     .navigationDestination(for: ModelLine.self) { line in
                         BrandFamilyView(brand: line.model.brand, family: line.family)
                     }
+                    .navigationDestination(for: PopularListRoute.self) { _ in
+                        PopularListView()
+                    }
+                    .navigationDestination(for: AllBrandWatches.self) { route in
+                        BrandFamilyView(brand: route.brand, family: "")
+                    }
             }
+            .background { DuckInteractivePopEnabler() }
             .duckPageScreen()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .tabItem { Label("Home", systemImage: "house") }
@@ -32,29 +45,53 @@ struct RootTabView: View {
                 SearchView()
                     .navigationBarTitleDisplayMode(.inline)
             }
+            .background { DuckInteractivePopEnabler() }
             .duckPageScreen()
             .ignoresSafeArea(.keyboard, edges: .bottom)
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(AppTab.search)
 
-            NavigationStack {
+            NavigationStack(path: $favoritesPath) {
                 FavoritesView()
                     .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
             }
+            .background { DuckInteractivePopEnabler() }
             .duckPageScreen()
             .tabItem { Label("Favourites", systemImage: "heart") }
             .badge(app.favoriteCount)
             .tag(AppTab.favorites)
 
-            NavigationStack {
+            NavigationStack(path: $settingsPath) {
                 SettingsView()
+                    .navigationDestination(for: SettingsRoute.self) { route in
+                        switch route {
+                        case .currency: CurrencyPickerView()
+                        case .region: RegionPickerView()
+                        }
+                    }
             }
+            .background { DuckInteractivePopEnabler() }
             .duckPageScreen()
             .tabItem { Label("Settings", systemImage: "gearshape") }
             .tag(AppTab.settings)
         }
         .background(DuckTheme.page.ignoresSafeArea())
         .background(DuckSafeAreaReader(top: $safeAreaTop))
+        .background {
+            DuckSwipeBackInstaller(
+                searchOpen: searchOpenForSwipe,
+                stackOpen: !currentStackIsRoot,
+                canPopTab: canSwipeToPreviousTab,
+                reduceMotion: reduceMotion,
+                onCloseSearch: {
+                    DuckHaptics.tap()
+                    closeSearch()
+                },
+                onPopStack: popCurrentStack,
+                onBeganTabBack: beginTabBack,
+                onEndedTabBack: endTabBack
+            )
+        }
         .environment(\.duckSafeAreaTop, safeAreaTop)
         .overlay {
             if showsSearchChrome && app.searchPresented && app.searchQuery.isEmpty {
@@ -107,7 +144,15 @@ struct RootTabView: View {
                 app.handingSearchToTab = false
             }
         }
-        .onChange(of: app.selectedTab) { _, tab in
+        .onChange(of: app.selectedTab) { old, tab in
+            if suppressTabHistory {
+                suppressTabHistory = false
+            } else if old != tab {
+                tabBackStack.append(old)
+                if tabBackStack.count > 20 {
+                    tabBackStack.removeFirst()
+                }
+            }
             if tab == .home || tab == .favorites || tab == .settings {
                 closeSearch()
             }
@@ -123,7 +168,8 @@ struct RootTabView: View {
         .sensoryFeedback(.selection, trigger: app.regions)
         .sensoryFeedback(.selection, trigger: app.selectedTab) { _, _ in
             // Typing on Home also changes the tab, and that is not a tap.
-            !app.handingSearchToTab
+            // A tab swipe changes the tab while the finger is still down.
+            !app.handingSearchToTab && !tabSwipeInProgress
         }
         .task { await app.loadLaunchData() }
     }
@@ -136,8 +182,81 @@ struct RootTabView: View {
         }
     }
 
+    private var searchOpenForSwipe: Bool {
+        showsSearchChrome && app.searchPresented
+    }
+
+    private var currentStackIsRoot: Bool {
+        switch app.selectedTab {
+        case .home: return homePath.isEmpty
+        case .search: return searchPath.isEmpty
+        case .favorites: return favoritesPath.isEmpty
+        case .settings: return settingsPath.isEmpty
+        }
+    }
+
+    private var canSwipeToPreviousTab: Bool {
+        currentStackIsRoot && tabBackStack.last != nil && tabBackStack.last != app.selectedTab
+    }
+
     private func closeSearch() {
         app.closeSearchChrome()
+    }
+
+    private func popCurrentStack() {
+        switch app.selectedTab {
+        case .home:
+            if !homePath.isEmpty { homePath.removeLast() }
+        case .search:
+            if !searchPath.isEmpty { searchPath.removeLast() }
+        case .favorites:
+            if !favoritesPath.isEmpty { favoritesPath.removeLast() }
+        case .settings:
+            if !settingsPath.isEmpty { settingsPath.removeLast() }
+        }
+    }
+
+    private func beginTabBack() {
+        guard let previous = tabBackStack.last, previous != app.selectedTab else { return }
+        tabBeforeSwipe = app.selectedTab
+        tabSwipeInProgress = true
+        suppressTabHistory = true
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            app.selectedTab = previous
+        }
+    }
+
+    private func endTabBack(commit: Bool) {
+        if commit {
+            if !tabBackStack.isEmpty {
+                tabBackStack.removeLast()
+            }
+            tabBeforeSwipe = nil
+            DuckHaptics.select()
+            clearTabSwipeFlag()
+            return
+        }
+        guard let original = tabBeforeSwipe else {
+            tabSwipeInProgress = false
+            return
+        }
+        suppressTabHistory = true
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            app.selectedTab = original
+        }
+        tabBeforeSwipe = nil
+        clearTabSwipeFlag()
+    }
+
+    /// Keeps the flag up until the tab change has been observed, so the swipe adds no second haptic.
+    private func clearTabSwipeFlag() {
+        DispatchQueue.main.async {
+            tabSwipeInProgress = false
+        }
     }
 
     private func keepSearchFocus() {
