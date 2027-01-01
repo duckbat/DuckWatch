@@ -24,7 +24,7 @@ struct SearchView: View {
                 resultsGrid
             }
         }
-        .background(DuckTheme.page)
+        .duckPageScreen()
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: "Brand, model or reference")
@@ -82,8 +82,9 @@ struct SearchView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .font(DuckTheme.sans(15))
     }
 
     private var resultsGrid: some View {
@@ -107,7 +108,7 @@ struct SearchView: View {
                 } else if let error {
                     ContentUnavailableView("Search failed", systemImage: "exclamationmark.triangle", description: Text(error))
                 } else {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {
                         ForEach(results) { model in
                             NavigationLink(value: model) {
                                 WatchCardView(model: model)

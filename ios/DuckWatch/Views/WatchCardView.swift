@@ -1,50 +1,178 @@
 import SwiftUI
 
+struct MuseumLabelView: View {
+    var model: WatchModel
+    var small: Bool = false
+
+    var body: some View {
+        let split = WatchName.split(model)
+        let size = Double(model.size ?? "") ?? 0
+        let title = split.title.replacingOccurrences(of: "-", with: "\u{2011}")
+        VStack(alignment: .leading, spacing: 2) {
+            Text(model.brand)
+                .font(DuckTheme.sans(small ? 12 : 13.5, weight: .bold))
+                .foregroundStyle(DuckTheme.ink)
+                .lineLimit(1)
+            Text(titleLine(title: title, size: size))
+                .font(DuckTheme.sans(small ? 12 : 13.5, weight: .bold))
+                .italic()
+                .foregroundStyle(DuckTheme.ink)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            if !small, !split.detail.isEmpty {
+                Text(split.detail.replacingOccurrences(of: " · ", with: ", "))
+                    .font(DuckTheme.sans(12))
+                    .foregroundStyle(DuckTheme.ink)
+                    .lineLimit(1)
+            }
+            Text(referenceLine)
+                .font(DuckTheme.sans(11))
+                .foregroundStyle(DuckTheme.ink2)
+                .lineLimit(1)
+                .padding(.top, 4)
+            if let market = model.market {
+                Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")")
+                    .font(DuckTheme.sans(11))
+                    .foregroundStyle(DuckTheme.ink2)
+                    .lineLimit(1)
+            } else if !small {
+                Text("See market price")
+                    .font(DuckTheme.sans(11, weight: .medium))
+                    .foregroundStyle(DuckTheme.ink)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, small ? 8 : 10)
+        .padding(.top, small ? 6 : 8)
+        .padding(.bottom, small ? 8 : 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .duckPaper()
+    }
+
+    private func titleLine(title: String, size: Double) -> String {
+        if size > 0 && !splitTitleContainsSize(title, size: size) {
+            return "\(title), \(Int(size)) mm"
+        }
+        return title
+    }
+
+    private func splitTitleContainsSize(_ title: String, size: Double) -> Bool {
+        title.contains(String(Int(size)))
+    }
+
+    private var referenceLine: String {
+        if let nickname = model.nickname, !nickname.isEmpty {
+            return "Ref. \(model.reference) · \(nickname)"
+        }
+        return "Ref. \(model.reference)"
+    }
+}
+
+struct WatchCanvasView: View {
+    var model: WatchModel
+    var frame: ArtFrame? = nil
+    var height: CGFloat
+
+    var body: some View {
+        if let frame {
+            framed(frame)
+        } else {
+            bare
+        }
+    }
+
+    private var bare: some View {
+        ZStack {
+            Color.clear
+                .overlay {
+                    Image("Canvas")
+                        .resizable()
+                        .scaledToFill()
+                }
+            WatchPhotoView(model: model, height: height * 0.8)
+                .padding(height * 0.08)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+        .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.18), radius: 8, y: 10)
+        .padding(.bottom, 12)
+    }
+
+    private func framed(_ frame: ArtFrame) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                Image(frame.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .brightness(-0.6)
+                    .frame(width: w * 1.16, height: h * 1.11)
+                    .offset(y: h * 0.055)
+                Image("Canvas")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: w * 0.89, height: h * 0.89)
+                    .clipShape(canvasClip(frame))
+                WatchPhotoView(model: model, height: h * frame.height / 100)
+                    .frame(width: w * 0.68, height: h * frame.height / 100)
+                    .offset(y: h * ((frame.top + frame.height / 2) / 100 - 0.5))
+                Image(frame.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: w * 1.16, height: h * 1.11)
+                    .offset(y: h * 0.055)
+            }
+            .frame(width: w, height: h)
+        }
+        .aspectRatio(300 / 364, contentMode: .fit)
+        .frame(height: height)
+        .padding(.bottom, height * 0.12)
+        .padding(.horizontal, 4)
+    }
+
+    private func canvasClip(_ frame: ArtFrame) -> AnyShape {
+        if frame.oval {
+            return AnyShape(Ellipse())
+        }
+        return AnyShape(RoundedRectangle(cornerRadius: frame.radius * 80, style: .continuous))
+    }
+}
+
 struct WatchCardView: View {
     @Environment(AppModel.self) private var app
     var model: WatchModel
     var compact: Bool = false
+    var framed: Bool = false
+    var frameIndex: Int = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: framed ? 20 : 14) {
             ZStack(alignment: .topTrailing) {
-                WatchPhotoView(model: model, height: compact ? 120 : 168)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                Button {
-                    app.toggleFavorite(model.id)
-                } label: {
-                    Image(systemName: app.isFavorite(model.id) ? "heart.fill" : "heart")
-                        .foregroundStyle(app.isFavorite(model.id) ? DuckTheme.ink : DuckTheme.ink2)
-                        .padding(8)
-                        .duckGlass(cornerRadius: 16)
-                }
-                .buttonStyle(.plain)
-                .padding(8)
+                WatchCanvasView(
+                    model: model,
+                    frame: framed ? SiteArt.frame(at: frameIndex) : nil,
+                    height: framed ? (compact ? 220 : 282) : (compact ? 140 : 200)
+                )
+                favoriteButton
+                    .padding(framed ? 18 : 8)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.brand)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(DuckTheme.ink)
-                Text(model.displayName)
-                    .font(.subheadline)
-                    .foregroundStyle(DuckTheme.ink)
-                    .lineLimit(2)
-                Text("Ref. \(model.reference)")
-                    .font(.caption)
-                    .foregroundStyle(DuckTheme.muted)
-                if let market = model.market {
-                    Text("\(money(market.price, currency: market.currency)) · \(market.count) prices")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(DuckTheme.ink2)
-                } else {
-                    Text("See market price")
-                        .font(.caption)
-                        .foregroundStyle(DuckTheme.muted)
-                }
-            }
-            .padding(.horizontal, 4)
+            MuseumLabelView(model: model, small: compact && !framed)
         }
+    }
+
+    private var favoriteButton: some View {
+        Button {
+            app.toggleFavorite(model.id)
+        } label: {
+            Image(systemName: app.isFavorite(model.id) ? "heart.fill" : "heart")
+                .foregroundStyle(app.isFavorite(model.id) ? DuckTheme.ink : DuckTheme.ink2)
+                .padding(8)
+                .duckGlass(cornerRadius: 16)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -54,20 +182,22 @@ struct WatchRowLink: View {
     var body: some View {
         NavigationLink(value: model) {
             HStack(spacing: 12) {
-                WatchPhotoView(model: model, height: 64)
+                WatchCanvasView(model: model, height: 64)
                     .frame(width: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.brand).font(.subheadline.weight(.semibold))
-                    Text(model.displayName).font(.subheadline).foregroundStyle(DuckTheme.ink2)
-                    Text("Ref. \(model.reference)").font(.caption).foregroundStyle(DuckTheme.muted)
+                    Text(model.brand).font(DuckTheme.sans(14, weight: .semibold)).foregroundStyle(DuckTheme.ink)
+                    Text(WatchName.split(model).title).font(DuckTheme.sans(14)).foregroundStyle(DuckTheme.ink2)
+                    Text("Ref. \(model.reference)").font(DuckTheme.sans(12)).foregroundStyle(DuckTheme.muted)
                 }
                 Spacer()
                 if let market = model.market {
                     Text(money(market.price, currency: market.currency))
-                        .font(.subheadline.weight(.medium))
+                        .font(DuckTheme.sans(14, weight: .medium))
+                        .foregroundStyle(DuckTheme.ink)
                 }
             }
+            .padding(10)
+            .duckPaper(cornerRadius: 8)
         }
     }
 }

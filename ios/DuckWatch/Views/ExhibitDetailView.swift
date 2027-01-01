@@ -12,43 +12,34 @@ struct ExhibitDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(DuckTheme.surface)
-                    if let decoded {
-                        MovementSceneView(scene: decoded.scene, high: exhibit.high, turned: exhibit.turned)
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    } else if loading {
-                        ProgressView("Loading the model…")
-                    } else {
-                        VStack(spacing: 8) {
-                            Image(systemName: "rotate.3d")
-                                .font(.largeTitle)
-                            Text(error ?? "The 3D model could not be shown.")
-                                .font(.subheadline)
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(DuckTheme.ink2)
-                        }
-                        .padding()
-                    }
-                }
-                .frame(height: 320)
-
                 Text(exhibit.about)
+                    .font(DuckTheme.sans(15))
                     .foregroundStyle(DuckTheme.ink2)
+
+                if loading {
+                    ProgressView("Loading exhibit notes…")
+                } else if let error, decoded == nil {
+                    Text(error)
+                        .font(DuckTheme.sans(13))
+                        .foregroundStyle(DuckTheme.ink2)
+                }
 
                 if let chapters = decoded?.header.chapters, !chapters.isEmpty {
                     ForEach(chapters, id: \.title) { chapter in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(chapter.title).font(.headline)
-                            Text(chapter.text).font(.subheadline).foregroundStyle(DuckTheme.ink2)
+                            Text(chapter.title)
+                                .font(DuckTheme.sans(16, weight: .semibold))
+                                .foregroundStyle(DuckTheme.ink)
+                            Text(chapter.text)
+                                .font(DuckTheme.sans(14))
+                                .foregroundStyle(DuckTheme.ink2)
                         }
                     }
                 }
 
                 if let groups = decoded?.header.groups {
                     Text("Parts")
-                        .font(.title3.weight(.semibold))
+                        .duckHeading(19, tracking: -0.2)
                     ForEach(groups, id: \.self) { group in
                         let parts = decoded?.header.parts.filter { $0.group == group } ?? []
                         if !parts.isEmpty {
@@ -62,7 +53,7 @@ struct ExhibitDetailView: View {
                                                 .foregroundStyle(DuckTheme.ink)
                                             if let about = part.about {
                                                 Text(about)
-                                                    .font(.caption)
+                                                    .font(DuckTheme.sans(12))
                                                     .foregroundStyle(DuckTheme.muted)
                                             }
                                         }
@@ -75,7 +66,7 @@ struct ExhibitDetailView: View {
             }
             .padding(16)
         }
-        .background(DuckTheme.page)
+        .duckPageScreen()
         .navigationTitle(exhibit.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
@@ -104,7 +95,7 @@ struct ExhibitDetailView: View {
         loading = true
         error = nil
         do {
-            decoded = try await MovementDecoder.load(from: app.client.modelFileURL(exhibit.model))
+            decoded = try await MovementStore.shared.load(url: app.client.modelFileURL(exhibit.model))
         } catch {
             self.error = error.localizedDescription
         }

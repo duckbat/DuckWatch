@@ -16,10 +16,10 @@ struct FavoritesView: View {
                 ContentUnavailableView("Could not load favourites", systemImage: "wifi.slash", description: Text(error))
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 18) {
-                        ForEach(watches) { model in
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {
+                        ForEach(Array(watches.enumerated()), id: \.element.id) { index, model in
                             NavigationLink(value: model) {
-                                WatchCardView(model: model)
+                                WatchCardView(model: model, framed: true, frameIndex: index)
                             }
                             .buttonStyle(.plain)
                         }
@@ -28,7 +28,7 @@ struct FavoritesView: View {
                 }
             }
         }
-        .background(DuckTheme.page)
+        .duckPageScreen()
         .navigationTitle("Favourites")
         .navigationBarTitleDisplayMode(.large)
         .task(id: "\(app.favoriteIDs.joined())-\(app.currency)-\(app.regions.joined())") {

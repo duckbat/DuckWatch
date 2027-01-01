@@ -24,9 +24,8 @@ struct WatchDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                WatchPhotoView(model: current, height: 280)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                WatchCanvasView(model: current, height: 280)
+                MuseumLabelView(model: current)
                 if let source = current.imageSource {
                     Text("Photo: \(source)")
                         .font(.caption)
@@ -74,7 +73,7 @@ struct WatchDetailView: View {
                     PriceChartView(days: history, currency: app.currency, fx: app.fx)
                 }
                 .padding(16)
-                .background(DuckTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .duckPaper(cornerRadius: 8)
 
                 listingSection(title: "Listings", items: prices.listings)
                 listingSection(title: "Shop offers", items: prices.offers)
@@ -104,7 +103,7 @@ struct WatchDetailView: View {
                         }
                     }
                     .padding(16)
-                    .background(DuckTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .duckPaper(cornerRadius: 8)
                 }
 
                 if live?.refreshing == true {
@@ -118,7 +117,7 @@ struct WatchDetailView: View {
             }
             .padding(16)
         }
-        .background(DuckTheme.page)
+        .duckPageScreen()
         .navigationTitle(current.brand)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -172,7 +171,7 @@ struct WatchDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DuckTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .duckPaper(cornerRadius: 8)
     }
 
     private func listingSection(title: String, items: [LiveListing]) -> some View {
@@ -200,7 +199,7 @@ struct WatchDetailView: View {
             }
         }
         .padding(16)
-        .background(DuckTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .duckPaper(cornerRadius: 8)
     }
 
     private var specsSheet: some View {

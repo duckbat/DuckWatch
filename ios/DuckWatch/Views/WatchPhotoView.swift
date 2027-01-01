@@ -7,7 +7,7 @@ struct WatchPhotoView: View {
 
     var body: some View {
         ZStack {
-            DuckTheme.surface
+            Color.clear
             if let url = app.client.photoURL(for: WatchPhotos.url(for: model)) {
                 AsyncImage(url: url) { phase in
                     switch phase {

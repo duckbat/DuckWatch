@@ -15,7 +15,6 @@
 		B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */; };
 		E50F2279C82916AFC1D2AF93 /* Gzip.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E02E9C7D9848C034FCE28A /* Gzip.swift */; };
 		09178634241104429691729A /* MovementDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */; };
-		CCEBE215C6B50E04CDEDCC8A /* MovementSceneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */; };
 		97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A634B6B24532923606BFB1 /* APIClient.swift */; };
 		A3F0A13C117BDB01E654B7D5 /* APIConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A8F95BD3BDEC5F32F012CC /* APIConfig.swift */; };
 		E55F74B52FFB4BEA95BBA268 /* PriceMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A3748BF39EA2B1E025D737 /* PriceMath.swift */; };
@@ -34,6 +33,15 @@
 		ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC95CE82258E5471BCD821D /* WatchCardView.swift */; };
 		ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469A5F9BF5074C432B139632 /* WatchDetailView.swift */; };
 		67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */; };
+		B1A100000000000000000001 /* WatchName.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000011 /* WatchName.swift */; };
+		B1A100000000000000000002 /* SiteArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000012 /* SiteArt.swift */; };
+		B1A100000000000000000003 /* HomeCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000013 /* HomeCoverView.swift */; };
+		B1A10000000000000000000A /* WatchCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001B /* WatchCarouselView.swift */; };
+		B1A100000000000000000005 /* SiteFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000015 /* SiteFooterView.swift */; };
+		B1A100000000000000000006 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000016 /* Inter-Regular.ttf */; };
+		B1A100000000000000000007 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000017 /* Inter-Medium.ttf */; };
+		B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000018 /* Inter-SemiBold.ttf */; };
+		B1A100000000000000000009 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000019 /* Inter-Bold.ttf */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* Assets.xcassets */; };
 		A10000000000000000000013 /* SceneKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* SceneKit.framework */; };
 		A10000000000000000000015 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* libz.tbd */; };
@@ -48,7 +56,6 @@
 		C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotos.swift; sourceTree = "<group>"; };
 		D2E02E9C7D9848C034FCE28A /* Gzip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gzip.swift; sourceTree = "<group>"; };
 		DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementDecoder.swift; sourceTree = "<group>"; };
-		DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementSceneView.swift; sourceTree = "<group>"; };
 		92A634B6B24532923606BFB1 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		47A8F95BD3BDEC5F32F012CC /* APIConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIConfig.swift; sourceTree = "<group>"; };
 		91A3748BF39EA2B1E025D737 /* PriceMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceMath.swift; sourceTree = "<group>"; };
@@ -67,6 +74,15 @@
 		5BC95CE82258E5471BCD821D /* WatchCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCardView.swift; sourceTree = "<group>"; };
 		469A5F9BF5074C432B139632 /* WatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDetailView.swift; sourceTree = "<group>"; };
 		A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotoView.swift; sourceTree = "<group>"; };
+		B1A100000000000000000011 /* WatchName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchName.swift; sourceTree = "<group>"; };
+		B1A100000000000000000012 /* SiteArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteArt.swift; sourceTree = "<group>"; };
+		B1A100000000000000000013 /* HomeCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCoverView.swift; sourceTree = "<group>"; };
+		B1A10000000000000000001B /* WatchCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarouselView.swift; sourceTree = "<group>"; };
+		B1A100000000000000000015 /* SiteFooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteFooterView.swift; sourceTree = "<group>"; };
+		B1A100000000000000000016 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "Fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
+		B1A100000000000000000017 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "Fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
+		B1A100000000000000000018 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "Fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		B1A100000000000000000019 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "Fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		A1000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000005 /* DuckWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DuckWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -117,6 +133,10 @@
 				4ACEE3D9AAF2685CA995A468 /* Theme */,
 				58492F208780FA5EF3807E8F /* Views */,
 				A1000000000000000000000F /* Assets.xcassets */,
+				B1A100000000000000000016 /* Inter-Regular.ttf */,
+				B1A100000000000000000017 /* Inter-Medium.ttf */,
+				B1A100000000000000000018 /* Inter-SemiBold.ttf */,
+				B1A100000000000000000019 /* Inter-Bold.ttf */,
 				A10000000000000000000011 /* Info.plist */,
 			);
 			path = DuckWatch;
@@ -130,6 +150,7 @@
 				D57201B4AB0BEA0328D7E99B /* MarketModels.swift */,
 				8219A9D2FDC71B0404951226 /* Regions.swift */,
 				C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */,
+				B1A100000000000000000011 /* WatchName.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -139,7 +160,6 @@
 			children = (
 				D2E02E9C7D9848C034FCE28A /* Gzip.swift */,
 				DFDB093E40C127FBD08CF2CB /* MovementDecoder.swift */,
-				DD63DDBE570471B7FD75D0DB /* MovementSceneView.swift */,
 			);
 			path = Museum;
 			sourceTree = "<group>";
@@ -174,6 +194,7 @@
 			isa = PBXGroup;
 			children = (
 				CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */,
+				B1A100000000000000000012 /* SiteArt.swift */,
 			);
 			path = Theme;
 			sourceTree = "<group>";
@@ -185,6 +206,9 @@
 				6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */,
 				9AA375F5FE8953339881FE78 /* FilterSheet.swift */,
 				3CA7F6B171A8020E8698A6C9 /* HomeView.swift */,
+				B1A100000000000000000013 /* HomeCoverView.swift */,
+				B1A10000000000000000001B /* WatchCarouselView.swift */,
+				B1A100000000000000000015 /* SiteFooterView.swift */,
 				540DCCC903A61EB15B62006A /* MenuView.swift */,
 				FC33C4D4839F327763F1E335 /* MuseumView.swift */,
 				9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */,
@@ -256,6 +280,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000010 /* Assets.xcassets in Resources */,
+				B1A100000000000000000006 /* Inter-Regular.ttf in Resources */,
+				B1A100000000000000000007 /* Inter-Medium.ttf in Resources */,
+				B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */,
+				B1A100000000000000000009 /* Inter-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -274,7 +302,6 @@
 				B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */,
 				E50F2279C82916AFC1D2AF93 /* Gzip.swift in Sources */,
 				09178634241104429691729A /* MovementDecoder.swift in Sources */,
-				CCEBE215C6B50E04CDEDCC8A /* MovementSceneView.swift in Sources */,
 				97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */,
 				A3F0A13C117BDB01E654B7D5 /* APIConfig.swift in Sources */,
 				E55F74B52FFB4BEA95BBA268 /* PriceMath.swift in Sources */,
@@ -293,6 +320,11 @@
 				ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */,
 				ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */,
 				67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */,
+				B1A100000000000000000001 /* WatchName.swift in Sources */,
+				B1A100000000000000000002 /* SiteArt.swift in Sources */,
+				B1A100000000000000000003 /* HomeCoverView.swift in Sources */,
+				B1A10000000000000000000A /* WatchCarouselView.swift in Sources */,
+				B1A100000000000000000005 /* SiteFooterView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

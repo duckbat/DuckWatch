@@ -1,16 +1,18 @@
 import SwiftUI
 
 enum DuckTheme {
-    static let ink = Color(red: 0.122, green: 0.118, blue: 0.106)
-    static let ink2 = Color(red: 0.341, green: 0.333, blue: 0.310)
-    static let muted = Color(red: 0.561, green: 0.549, blue: 0.522)
-    static let line = Color(red: 0.910, green: 0.902, blue: 0.882)
-    static let page = Color(red: 0.992, green: 0.988, blue: 0.976)
-    static let surface = Color(red: 1.000, green: 0.988, blue: 0.945)
-    static let accent = Color(red: 1.000, green: 0.788, blue: 0.157)
-    static let accentText = Color(red: 0.541, green: 0.384, blue: 0.000)
-    static let live = Color(red: 0.184, green: 0.490, blue: 0.341)
-    static let danger = Color(red: 0.690, green: 0.278, blue: 0.184)
+    static let ink = Color(red: 31 / 255, green: 30 / 255, blue: 27 / 255)
+    static let ink2 = Color(red: 87 / 255, green: 85 / 255, blue: 79 / 255)
+    static let muted = Color(red: 143 / 255, green: 140 / 255, blue: 133 / 255)
+    static let line = Color(red: 232 / 255, green: 230 / 255, blue: 225 / 255)
+    static let page = Color(red: 253 / 255, green: 252 / 255, blue: 249 / 255)
+    static let surface = Color(red: 255 / 255, green: 252 / 255, blue: 241 / 255)
+    static let paper = Color(red: 244 / 255, green: 243 / 255, blue: 239 / 255)
+    static let accent = Color(red: 255 / 255, green: 201 / 255, blue: 40 / 255)
+    static let accentText = Color(red: 138 / 255, green: 98 / 255, blue: 0 / 255)
+    static let live = Color(red: 47 / 255, green: 125 / 255, blue: 87 / 255)
+    static let danger = Color(red: 176 / 255, green: 71 / 255, blue: 47 / 255)
+    static let paperEdge = Color(red: 211 / 255, green: 208 / 255, blue: 200 / 255)
 
     static let currencies = [
         "EUR", "USD", "GBP", "CHF", "NOK", "SEK", "DKK", "PLN", "CAD", "AUD",
@@ -26,12 +28,46 @@ enum DuckTheme {
         "Cartier Santos",
         "Seiko Prospex",
     ]
+
+    static func sans(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .custom(face(weight), size: size)
+    }
+
+    static func heading(_ size: CGFloat) -> Font {
+        .custom("Inter-SemiBold", size: size)
+    }
+
+    private static func face(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .bold, .heavy, .black: return "Inter-Bold"
+        case .semibold: return "Inter-SemiBold"
+        case .medium: return "Inter-Medium"
+        default: return "Inter-Regular"
+        }
+    }
 }
 
 extension View {
     /// Frosted material for floating chrome. iOS 26 tab bars already use liquid glass.
     func duckGlass(cornerRadius: CGFloat = 22) -> some View {
         background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+
+    func duckPaper(cornerRadius: CGFloat = 4) -> some View {
+        background(DuckTheme.paper, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.white).frame(height: 1)
+            }
+            .shadow(color: DuckTheme.paperEdge, radius: 0, y: 1)
+            .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.3), radius: 4.5, y: 5)
+    }
+
+    func duckHeading(_ size: CGFloat, tracking: CGFloat) -> some View {
+        font(DuckTheme.heading(size)).tracking(tracking).foregroundStyle(DuckTheme.ink)
+    }
+
+    func duckPageScreen() -> some View {
+        background(DuckTheme.page.ignoresSafeArea())
     }
 }
 
