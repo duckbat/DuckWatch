@@ -128,12 +128,14 @@ struct WatchDetailView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                DuckGlassIconButton(
+                    systemName: app.isFavorite(current.id) ? "heart.fill" : "heart",
+                    label: app.isFavorite(current.id) ? "Remove favourite" : "Add favourite"
+                ) {
                     app.toggleFavorite(current.id)
-                } label: {
-                    Image(systemName: app.isFavorite(current.id) ? "heart.fill" : "heart")
                 }
             }
+            .duckHideSharedBackground()
         }
         .sheet(isPresented: $showSpecs) {
             specsSheet
@@ -160,11 +162,12 @@ struct WatchDetailView: View {
             Text(title).font(.headline)
             Text(money(value, currency: app.currency))
                 .font(.largeTitle.weight(.semibold))
-            Picker(title, selection: mode) {
-                Text("Median").tag(PriceMode.median)
-                Text("Lowest").tag(PriceMode.lowest)
+            VStack(spacing: 0) {
+                priceModeRow("Median", selected: mode.wrappedValue == .median) { mode.wrappedValue = .median }
+                Rectangle().fill(DuckTheme.line).frame(height: 1).padding(.leading, 16)
+                priceModeRow("Lowest", selected: mode.wrappedValue == .lowest) { mode.wrappedValue = .lowest }
             }
-            .pickerStyle(.segmented)
+            .duckCard(cornerRadius: 16)
             Text(count == 0 ? "No prices in this region yet." : "\(count) prices")
                 .font(.caption)
                 .foregroundStyle(DuckTheme.muted)
@@ -172,6 +175,27 @@ struct WatchDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .duckPaper(cornerRadius: 8)
+    }
+
+    private func priceModeRow(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(DuckTheme.sans(16))
+                    .foregroundStyle(DuckTheme.ink)
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DuckTheme.accentText)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func listingSection(title: String, items: [LiveListing]) -> some View {
@@ -224,8 +248,11 @@ struct WatchDetailView: View {
             .navigationTitle("Specifications")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showSpecs = false }
+                    DuckGlassIconButton(systemName: "xmark", label: "Close") {
+                        showSpecs = false
+                    }
                 }
+                .duckHideSharedBackground()
             }
         }
         .presentationDetents([.medium, .large])

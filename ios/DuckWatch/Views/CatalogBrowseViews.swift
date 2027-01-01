@@ -19,16 +19,15 @@ struct BrandListView: View {
 
         List {
             if query.isEmpty, !popular.isEmpty {
-                Section("Popular brands") {
-                    ForEach(popular) { brand in
-                        brandRow(brand)
-                    }
+                browseHeading("Popular brands")
+                ForEach(Array(popular.enumerated()), id: \.element.id) { index, brand in
+                    brandRow(brand)
+                        .listRowSeparator(index == popular.count - 1 ? .hidden : .automatic)
                 }
             }
-            Section(query.isEmpty ? "All \(all.count) brands" : "Brands") {
-                ForEach(shown) { brand in
-                    brandRow(brand)
-                }
+            browseHeading(query.isEmpty ? "All \(all.count) brands" : "Brands")
+            ForEach(shown) { brand in
+                brandRow(brand)
             }
             if !query.isEmpty && shown.isEmpty {
                 Text("No brand matches “\(filter.trimmingCharacters(in: .whitespacesAndNewlines))”.")
@@ -66,6 +65,16 @@ struct BrandListView: View {
     }
 }
 
+private func browseHeading(_ title: String) -> some View {
+    Text(title)
+        .font(DuckTheme.sans(13, weight: .semibold))
+        .foregroundStyle(DuckTheme.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .listRowBackground(DuckTheme.page)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16))
+}
+
 struct BrandModelsView: View {
     @Environment(AppModel.self) private var app
     var brand: BrandFacet
@@ -81,39 +90,41 @@ struct BrandModelsView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            Section("Model lines") {
-                NavigationLink {
-                    BrandFamilyView(brand: brand.brand, family: "")
-                } label: {
-                    HStack {
-                        Text("All \(brand.brand) watches")
-                        Spacer()
-                        Text("\(brand.count)")
-                            .foregroundStyle(DuckTheme.muted)
-                    }
+            browseHeading("Model lines")
+            NavigationLink {
+                BrandFamilyView(brand: brand.brand, family: "")
+            } label: {
+                HStack {
+                    Text("All \(brand.brand) watches")
+                    Spacer()
+                    Text("\(brand.count)")
+                        .foregroundStyle(DuckTheme.muted)
                 }
-                ForEach(lines) { line in
-                    NavigationLink(value: line) {
-                        HStack(spacing: 12) {
-                            WatchPhotoView(model: line.model, height: 48)
-                                .frame(width: 48)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(line.family)
-                                    .font(DuckTheme.sans(15, weight: .medium))
-                                    .foregroundStyle(DuckTheme.ink)
-                                Text("\(line.count) references")
-                                    .font(DuckTheme.sans(12))
-                                    .foregroundStyle(DuckTheme.muted)
-                            }
+            }
+            .listRowBackground(DuckTheme.page)
+            .listRowSeparator(lines.isEmpty ? .hidden : .automatic)
+            ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+                NavigationLink(value: line) {
+                    HStack(spacing: 12) {
+                        WatchPhotoView(model: line.model, height: 48)
+                            .frame(width: 48)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(line.family)
+                                .font(DuckTheme.sans(15, weight: .medium))
+                                .foregroundStyle(DuckTheme.ink)
+                            Text("\(line.count) references")
+                                .font(DuckTheme.sans(12))
+                                .foregroundStyle(DuckTheme.muted)
                         }
                     }
                 }
+                .listRowBackground(DuckTheme.page)
+                .listRowSeparator(index == lines.count - 1 ? .hidden : .automatic)
             }
             if !watches.isEmpty {
-                Section("Watches") {
-                    ForEach(watches) { model in
-                        WatchRowLink(model: model)
-                    }
+                browseHeading("Watches")
+                ForEach(watches) { model in
+                    WatchRowLink(model: model)
                 }
             }
         }

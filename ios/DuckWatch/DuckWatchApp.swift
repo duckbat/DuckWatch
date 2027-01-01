@@ -11,7 +11,6 @@ struct DuckWatchApp: App {
         UIScrollView.appearance().backgroundColor = page
         UITableView.appearance().backgroundColor = page
         UICollectionView.appearance().backgroundColor = page
-        UIView.appearance().overrideUserInterfaceStyle = .light
     }
 
     var body: some Scene {

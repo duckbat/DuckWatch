@@ -80,6 +80,15 @@ struct HomeView: View {
         .safeAreaPadding(.bottom, 24)
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
+        .duckHideScrollEdge()
+        .overlay(alignment: .top) {
+            DuckPinnedSearchButton {
+                app.openSearchTab()
+            }
+            .ignoresSafeArea(edges: .top)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Home")
         .task(id: scopeKey) {
             await load(force: false)
         }
@@ -104,7 +113,9 @@ struct HomeView: View {
 
     private func sectionHead(_ title: String) -> some View {
         Text(title)
-            .duckHeading(19, tracking: -0.2)
+            .font(DuckTheme.title(22))
+            .tracking(-0.3)
+            .foregroundStyle(DuckTheme.ink)
             .padding(.horizontal, title == "Recently viewed" || title == "More watches" ? 16 : 0)
     }
 

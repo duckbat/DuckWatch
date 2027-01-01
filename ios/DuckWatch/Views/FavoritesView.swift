@@ -25,13 +25,17 @@ struct FavoritesView: View {
                         }
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 16)
                 }
             }
         }
         .duckPageScreen()
         .navigationTitle("Favourites")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Favourites")
         .task(id: "\(app.favoriteIDs.joined())-\(app.currency)-\(app.regions.joined())") {
             await load()
         }

@@ -24,6 +24,7 @@ struct RootTabView: View {
 
             NavigationStack {
                 SearchView()
+                    .navigationBarTitleDisplayMode(.inline)
             }
             .duckPageScreen()
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
@@ -46,8 +47,6 @@ struct RootTabView: View {
             .tag(AppTab.settings)
         }
         .background(DuckTheme.page.ignoresSafeArea())
-        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
-        .toolbarBackground(DuckTheme.page, for: .navigationBar)
         .task { await app.loadLaunchData() }
     }
 }

@@ -10,13 +10,8 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                Text("Settings")
-                    .duckHeading(34, tracking: -0.8)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-
-                settingsSection("Prices") {
+            VStack(alignment: .leading, spacing: 18) {
+                settingsCard {
                     NavigationLink {
                         CurrencyPickerView()
                     } label: {
@@ -32,7 +27,7 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                settingsSection("About") {
+                settingsCard {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) { pricesOpen.toggle() }
                     } label: {
@@ -79,7 +74,7 @@ struct SettingsView: View {
                     }
                 }
 
-                settingsSection("Follow") {
+                settingsCard {
                     Button {
                         openURL(URL(string: "https://www.linkedin.com/in/dangchan/")!)
                     } label: {
@@ -95,26 +90,26 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
 
-                settingsSection("Developer") {
+                settingsCard {
                     VStack(alignment: .leading, spacing: 10) {
                         TextField("API base URL", text: $apiDraft)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
-                            .font(DuckTheme.sans(15))
+                            .font(DuckTheme.sans(14))
                             .foregroundStyle(DuckTheme.ink)
                         Button("Use this address") {
                             app.applyAPIOverride(apiDraft)
                             Task { await app.loadLaunchData() }
                         }
-                        .font(DuckTheme.sans(15, weight: .medium))
+                        .font(DuckTheme.sans(14))
                         .foregroundStyle(DuckTheme.accentText)
                         Button("Reset to local default") {
                             app.applyAPIOverride("")
                             apiDraft = APIConfig.defaultBaseURL
                             Task { await app.loadLaunchData() }
                         }
-                        .font(DuckTheme.sans(15, weight: .medium))
+                        .font(DuckTheme.sans(14))
                         .foregroundStyle(DuckTheme.accentText)
                         Text("Simulator uses \(APIConfig.defaultBaseURL). On a phone, run npm run dev on the Mac and enter that Mac’s Wi-Fi address with port 5173.")
                             .font(DuckTheme.sans(12))
@@ -124,30 +119,32 @@ struct SettingsView: View {
                     .padding(.vertical, 14)
                 }
 
-                Text("Watch catalog: Timepiecepedia (CC0). Prices are observations, not appraisals. DuckWatch is independent and not affiliated with any watch brand. Brand names, logos and photos belong to their owners.")
-                    .font(DuckTheme.sans(13))
-                    .foregroundStyle(DuckTheme.ink2)
-                    .padding(.horizontal, 20)
-
-                HStack(alignment: .center, spacing: 5) {
-                    Text("Made by")
-                    Link(destination: URL(string: "https://github.com/duckbat")!) {
-                        Text("Khai")
-                            .underline()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Catalog: Timepiecepedia (CC0). Prices are observations, not appraisals. Not affiliated with any watch brand. Names, logos and photos belong to their owners.")
+                    HStack(alignment: .center, spacing: 5) {
+                        Text("Made by")
+                        Link(destination: URL(string: "https://github.com/duckbat")!) {
+                            Text("Khai")
+                                .underline()
+                        }
+                        Text("🇫🇮")
+                            .font(.system(size: 12))
+                        Text(", with love and sleepless nights.")
                     }
-                    Text("🇫🇮")
-                        .font(.system(size: 12))
-                    Text(", with love and sleepless nights.")
                 }
                 .font(DuckTheme.sans(12))
                 .foregroundStyle(DuckTheme.muted)
                 .tint(DuckTheme.muted)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 28)
+                .padding(.bottom, 108)
             }
+            .padding(.top, 16)
         }
         .duckPageScreen()
+        .navigationTitle("Settings")
         .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Settings")
         .onAppear { apiDraft = app.apiBaseURL }
     }
 
@@ -216,22 +213,13 @@ struct SettingsView: View {
         Rectangle()
             .fill(DuckTheme.line)
             .frame(height: 1)
+            .padding(.leading, 56)
     }
 
-    private func settingsSection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(DuckTheme.sans(13, weight: .semibold))
-                .foregroundStyle(DuckTheme.muted)
-                .padding(.horizontal, 20)
-            VStack(spacing: 0, content: content)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(DuckTheme.line, lineWidth: 1)
-                )
-                .padding(.horizontal, 16)
-        }
+    private func settingsCard(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0, content: content)
+            .duckCard()
+            .padding(.horizontal, 16)
     }
 }
 
@@ -261,7 +249,7 @@ struct SettingsRow: View {
                 case .symbol:
                     Image(systemName: icon)
                         .font(.system(size: 20, weight: .light))
-                        .foregroundStyle(DuckTheme.accentText)
+                        .foregroundStyle(SettingsBrand.rowIcon)
                         .frame(width: 30, height: 30)
                 case .linkedIn:
                     LinkedInMark()
@@ -278,19 +266,19 @@ struct SettingsRow: View {
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(DuckTheme.accentText)
+                        .foregroundStyle(SettingsBrand.rowIcon)
                         .frame(width: 22, height: 22)
                         .frame(width: 30, height: 30)
                 }
             }
             Text(title)
-                .font(DuckTheme.sans(16, weight: .medium))
+                .font(DuckTheme.sans(14))
                 .foregroundStyle(DuckTheme.ink)
                 .lineLimit(1)
             Spacer(minLength: 8)
             if let value, !value.isEmpty {
                 Text(value)
-                    .font(DuckTheme.sans(15))
+                    .font(DuckTheme.sans(13))
                     .foregroundStyle(DuckTheme.ink2)
                     .lineLimit(1)
             }
@@ -366,11 +354,6 @@ struct CurrencyPickerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Prices are shown in this currency.")
-                    .font(DuckTheme.sans(13))
-                    .foregroundStyle(DuckTheme.ink2)
-                    .padding(.horizontal, 20)
-
                 pickerCard {
                     ForEach(Array(DuckTheme.currencies.enumerated()), id: \.element) { index, currency in
                         if index > 0 { pickerDivider }
@@ -382,15 +365,15 @@ struct CurrencyPickerView: View {
                                     .renderingMode(.template)
                                     .resizable()
                                     .scaledToFit()
-                                    .foregroundStyle(DuckTheme.accentText)
+                                    .foregroundStyle(SettingsBrand.rowIcon)
                                     .frame(width: 22, height: 22)
                                     .frame(width: 30, height: 30)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(currency)
-                                        .font(DuckTheme.sans(16, weight: .medium))
+                                        .font(DuckTheme.sans(14))
                                         .foregroundStyle(DuckTheme.ink)
                                     Text(currencyName(currency))
-                                        .font(DuckTheme.sans(13))
+                                        .font(DuckTheme.sans(12))
                                         .foregroundStyle(DuckTheme.ink2)
                                 }
                                 Spacer(minLength: 8)
@@ -409,14 +392,13 @@ struct CurrencyPickerView: View {
                     }
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, 4)
             .padding(.bottom, 28)
         }
         .duckPageScreen()
         .navigationTitle("Currency")
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(DuckTheme.page, for: .navigationBar)
     }
 
     private func currencyName(_ code: String) -> String {
@@ -430,11 +412,6 @@ struct RegionPickerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Choose where the sellers are. You can pick more than one.")
-                    .font(DuckTheme.sans(13))
-                    .foregroundStyle(DuckTheme.ink2)
-                    .padding(.horizontal, 20)
-
                 pickerCard {
                     regionRow(title: "All world", selected: app.regions.isEmpty) {
                         app.clearRegions()
@@ -447,14 +424,13 @@ struct RegionPickerView: View {
                     }
                 }
             }
-            .padding(.top, 8)
+            .padding(.top, 4)
             .padding(.bottom, 28)
         }
         .duckPageScreen()
         .navigationTitle("Region")
         .navigationBarTitleDisplayMode(.large)
         .toolbar(.visible, for: .navigationBar)
-        .toolbarBackground(DuckTheme.page, for: .navigationBar)
     }
 
     private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -462,10 +438,10 @@ struct RegionPickerView: View {
             HStack(spacing: 12) {
                 Image(systemName: "globe")
                     .font(.system(size: 20, weight: .light))
-                    .foregroundStyle(DuckTheme.accentText)
+                    .foregroundStyle(SettingsBrand.rowIcon)
                     .frame(width: 30, height: 30)
                 Text(title)
-                    .font(DuckTheme.sans(16, weight: .medium))
+                    .font(DuckTheme.sans(14))
                     .foregroundStyle(DuckTheme.ink)
                 Spacer(minLength: 8)
                 if selected {
@@ -487,19 +463,17 @@ private var pickerDivider: some View {
     Rectangle()
         .fill(DuckTheme.line)
         .frame(height: 1)
+        .padding(.leading, 56)
 }
 
 private func pickerCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
     VStack(spacing: 0, content: content)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(DuckTheme.line, lineWidth: 1)
-        )
+        .duckCard()
         .padding(.horizontal, 16)
 }
 
 private enum SettingsBrand {
+    static let rowIcon = DuckTheme.accentText.opacity(0.6)
     static let linkedIn = Color(red: 10 / 255, green: 102 / 255, blue: 194 / 255)
     static let gitHub = Color(red: 24 / 255, green: 23 / 255, blue: 23 / 255)
 }
