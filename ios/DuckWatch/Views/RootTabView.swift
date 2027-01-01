@@ -234,8 +234,8 @@ struct RootTabView: View {
                 tabBackStack.removeLast()
             }
             tabBeforeSwipe = nil
-            tabSwipeInProgress = false
             DuckHaptics.select()
+            clearTabSwipeFlag()
             return
         }
         guard let original = tabBeforeSwipe else {
@@ -249,7 +249,11 @@ struct RootTabView: View {
             app.selectedTab = original
         }
         tabBeforeSwipe = nil
-        // Keep the swipe flag up until the restored tab has been observed, so letting go stays silent.
+        clearTabSwipeFlag()
+    }
+
+    /// Keeps the flag up until the tab change has been observed, so the swipe adds no second haptic.
+    private func clearTabSwipeFlag() {
         DispatchQueue.main.async {
             tabSwipeInProgress = false
         }

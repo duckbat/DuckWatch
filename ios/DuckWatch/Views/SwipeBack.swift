@@ -118,10 +118,11 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
                     mode = .popStack
                 } else if canPopTab {
                     mode = .tabBack
+                    // With Reduce Motion nothing slides, so the page only changes once the swipe is completed.
                     if !reduceMotion {
                         overlay = DuckSwipeBackOverlay.cover(window)
+                        withoutTabFade(in: window) { onBeganTabBack() }
                     }
-                    withoutTabFade(in: window) { onBeganTabBack() }
                 } else {
                     mode = .none
                 }
@@ -153,18 +154,24 @@ struct DuckSwipeBackInstaller: UIViewRepresentable {
                     onPopStack()
                 }
             case .tabBack:
-                let slide = overlay
+                guard let slide = overlay else {
+                    if commit {
+                        onBeganTabBack()
+                        onEndedTabBack(true)
+                    }
+                    return
+                }
                 overlay = nil
                 if commit {
                     onEndedTabBack(true)
-                    slide?.finish(commit: true, width: width, reduceMotion: reduceMotion)
+                    slide.finish(commit: true, width: width)
                 } else {
                     if let window {
                         withoutTabFade(in: window) { onEndedTabBack(false) }
                     } else {
                         onEndedTabBack(false)
                     }
-                    slide?.finish(commit: false, width: width, reduceMotion: reduceMotion)
+                    slide.finish(commit: false, width: width)
                 }
             case .none:
                 overlay?.removeFromSuperview()
@@ -335,9 +342,8 @@ private final class DuckSwipeBackOverlay: UIView {
         dim.alpha = 1 - (x / max(width, 1))
     }
 
-    func finish(commit: Bool, width: CGFloat, reduceMotion: Bool) {
-        let duration = reduceMotion ? 0.12 : 0.28
-        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+    func finish(commit: Bool, width: CGFloat) {
+        UIView.animate(withDuration: 0.28, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
             if commit {
                 self.imageView.frame.origin.x = width
                 self.dim.alpha = 0
