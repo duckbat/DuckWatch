@@ -91,9 +91,7 @@ struct BrandModelsView: View {
                     .listRowSeparator(.hidden)
             }
             browseHeading("Model lines")
-            NavigationLink {
-                BrandFamilyView(brand: brand.brand, family: "")
-            } label: {
+            NavigationLink(value: AllBrandWatches(brand: brand.brand)) {
                 HStack {
                     Text("All \(brand.brand) watches")
                     Spacer()
@@ -135,6 +133,9 @@ struct BrandModelsView: View {
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: brand.brand, family: line.family)
         }
+        .navigationDestination(for: AllBrandWatches.self) { route in
+            BrandFamilyView(brand: route.brand, family: "")
+        }
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .task {
             do {
@@ -152,6 +153,10 @@ struct BrandModelsView: View {
             }
         }
     }
+}
+
+struct AllBrandWatches: Hashable {
+    var brand: String
 }
 
 struct BrandFamilyView: View {
@@ -203,6 +208,8 @@ struct BrandFamilyView: View {
         loading = false
     }
 }
+
+struct PopularListRoute: Hashable {}
 
 struct PopularListView: View {
     @Environment(AppModel.self) private var app
