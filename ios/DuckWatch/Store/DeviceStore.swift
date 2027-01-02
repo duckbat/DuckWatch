@@ -6,10 +6,16 @@ enum DeviceStore {
     private static let searchesKey = "duckwatch.recentSearches"
     private static let currencyKey = "duckwatch.currency"
     private static let regionsKey = "duckwatch.regions"
+    private static let favoritesStackedKey = "duckwatch.favoritesStacked"
 
     static var favoriteIDs: [String] {
         get { UserDefaults.standard.stringArray(forKey: favoritesKey) ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: favoritesKey) }
+    }
+
+    static var favoritesStacked: Bool {
+        get { UserDefaults.standard.bool(forKey: favoritesStackedKey) }
+        set { UserDefaults.standard.set(newValue, forKey: favoritesStackedKey) }
     }
 
     static var recentIDs: [String] {

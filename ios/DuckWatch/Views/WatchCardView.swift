@@ -200,6 +200,7 @@ struct WatchCardView: View {
     var labelGap: CGFloat? = nil
     var showsFavorite: Bool = false
     var equalHeight: Bool = false
+    var labelHidden: Bool = false
 
     var body: some View {
         VStack(alignment: .center, spacing: labelGap ?? (framed ? 12 : 10)) {
@@ -222,6 +223,7 @@ struct WatchCardView: View {
                 card: true
             )
             .padding(.horizontal, framed ? 14 : 6)
+            .opacity(labelHidden ? 0 : 1)
         }
     }
 
