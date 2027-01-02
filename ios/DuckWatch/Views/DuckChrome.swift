@@ -100,6 +100,14 @@ private struct DuckPullToSearch: ViewModifier {
                 // Starting a drag can close search by dropping the keyboard. That drag must not open it again.
                 armed = false
             }
+            // A page that is left while it coasts stops without reporting idle, and would refuse every pull after that.
+            .onChange(of: app.selectedTab) { _, _ in restart() }
+            .onAppear { restart() }
+    }
+
+    private func restart() {
+        resting = true
+        endPull()
     }
 
     private func endPull() {
