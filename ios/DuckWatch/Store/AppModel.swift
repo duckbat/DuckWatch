@@ -6,8 +6,9 @@ final class AppModel {
     var currency: String = DeviceStore.currency
     var regions: [String] = DeviceStore.regions
     var favoriteIDs: [String] = DeviceStore.favoriteIDs
+    var favoritesStacked: Bool = DeviceStore.favoritesStacked
     var recentIDs: [String] = DeviceStore.recentIDs
-    var recentSearches: [String] = DeviceStore.recentSearches
+    var recentSearches: [RecentSearch] = DeviceStore.recentSearches
     var fx: FXRates?
     var brands: [BrandFacet] = []
     var apiBaseURL: String = APIConfig.baseURL.absoluteString
@@ -21,8 +22,13 @@ final class AppModel {
     var selectedTab: AppTab = .home
     var searchQuery = ""
     var searchPresented = false
+    /// The words of a search that waits under a page open on Search while another tab is in front.
+    /// Home uses the same field, so the words cannot stay in `searchQuery`.
+    var parkedSearch: String?
     /// Set while Home hands the open field to Search, so returning later still closes it.
     var handingSearchToTab = false
+    /// Set while a finger pulls search open, because the rest of that drag would dismiss the new keyboard.
+    var pullingSearchOpen = false
     var searchSubmitCount = 0
 
     var client: APIClient { APIClient(baseURL: APIConfig.baseURL) }
@@ -32,6 +38,22 @@ final class AppModel {
     func closeSearchChrome() {
         searchQuery = ""
         searchPresented = false
+    }
+
+    func parkSearch() {
+        if hasSearchText { parkedSearch = searchQuery }
+        closeSearchChrome()
+    }
+
+    func restoreParkedSearch() {
+        guard let parkedSearch else { return }
+        searchQuery = parkedSearch
+        searchPresented = true
+        self.parkedSearch = nil
+    }
+
+    var hasSearchText: Bool {
+        !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }
@@ -45,6 +67,11 @@ final class AppModel {
         DeviceStore.favoriteIDs = favoriteIDs
     }
 
+    func setFavoritesStacked(_ value: Bool) {
+        favoritesStacked = value
+        DeviceStore.favoritesStacked = value
+    }
+
     func rememberWatch(_ id: String) {
         recentIDs.removeAll { $0 == id }
         recentIDs.insert(id, at: 0)
@@ -52,12 +79,17 @@ final class AppModel {
         DeviceStore.recentIDs = recentIDs
     }
 
-    func rememberSearch(_ query: String) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        recentSearches.removeAll { $0.caseInsensitiveCompare(trimmed) == .orderedSame }
-        recentSearches.insert(trimmed, at: 0)
+    /// Puts a search at the top, in place of an equal one and of the entry with the same id.
+    func rememberSearch(_ search: RecentSearch) {
+        guard !search.isEmpty else { return }
+        recentSearches.removeAll { $0.id == search.id || $0.matches(search) }
+        recentSearches.insert(search, at: 0)
         recentSearches = Array(recentSearches.prefix(5))
+        DeviceStore.recentSearches = recentSearches
+    }
+
+    func removeRecentSearch(_ id: RecentSearch.ID) {
+        recentSearches.removeAll { $0.id == id }
         DeviceStore.recentSearches = recentSearches
     }
 

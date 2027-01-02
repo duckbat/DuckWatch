@@ -73,7 +73,7 @@ struct WatchDetailView: View {
                     PriceChartView(days: history, currency: app.currency, fx: app.fx)
                 }
                 .padding(16)
-                .duckPaper(cornerRadius: 8)
+                .duckPaper()
 
                 listingSection(title: "Listings", items: prices.listings)
                 listingSection(title: "Shop offers", items: prices.offers)
@@ -103,7 +103,7 @@ struct WatchDetailView: View {
                         }
                     }
                     .padding(16)
-                    .duckPaper(cornerRadius: 8)
+                    .duckPaper()
                 }
 
                 if live?.refreshing == true {
@@ -118,31 +118,17 @@ struct WatchDetailView: View {
             .padding(16)
         }
         .duckPageScreen()
-        .navigationTitle(current.brand)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 0) {
-                    Text(current.brand).font(.caption).foregroundStyle(DuckTheme.ink2)
-                    Text("Ref. \(current.reference)").font(.headline)
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                DuckGlassIconButton(
-                    systemName: app.isFavorite(current.id) ? "heart.fill" : "heart",
-                    label: app.isFavorite(current.id) ? "Remove favourite" : "Add favourite",
-                    symbolSize: 18,
-                    circleSize: 45,
-                    touchSize: 45
-                ) {
-                    app.toggleFavorite(current.id)
-                }
-            }
-            .duckHideSharedBackground()
-        }
+        .duckPageHeader(
+            title: current.brand,
+            subtitle: "Ref. \(current.reference)",
+            favoriteID: current.id
+        )
         .sheet(isPresented: $showSpecs) {
             specsSheet
         }
+        .sensoryFeedback(.selection, trigger: priceMode)
+        .sensoryFeedback(.selection, trigger: storeMode)
+        .sensoryFeedback(.selection, trigger: current.id)
         .task(id: current.id) {
             app.rememberWatch(current.id)
             await loadAll()
@@ -177,7 +163,7 @@ struct WatchDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .duckPaper(cornerRadius: 8)
+        .duckPaper()
     }
 
     private func priceModeRow(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -226,7 +212,7 @@ struct WatchDetailView: View {
             }
         }
         .padding(16)
-        .duckPaper(cornerRadius: 8)
+        .duckPaper()
     }
 
     private var specsSheet: some View {
@@ -248,6 +234,7 @@ struct WatchDetailView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Specifications")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -259,6 +246,7 @@ struct WatchDetailView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(DuckTheme.page)
     }
 
     @MainActor

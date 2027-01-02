@@ -11,6 +11,10 @@ struct HomeCoverView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            // One copy is shorter than the longest pull, which would show the page colour above it.
+            painting
+                .offset(y: -2 * coverHeight)
+
             painting
                 .offset(y: -coverHeight)
 
@@ -31,9 +35,7 @@ struct HomeCoverView: View {
         .frame(maxWidth: .infinity)
         .frame(height: coverHeight)
         .overlay(alignment: .topLeading) {
-            DuckLogoMark()
-                .modifier(DuckSearchMarkFade(presented: app.searchPresented, reduceMotion: reduceMotion))
-                .accessibilityHidden(app.searchPresented)
+            DuckSearchMark(presented: app.searchPresented, reduceMotion: reduceMotion)
                 .padding(.leading, DuckChrome.brandLeading)
                 .padding(.top, DuckChrome.brandTop(safeAreaTop: safeAreaTop))
         }

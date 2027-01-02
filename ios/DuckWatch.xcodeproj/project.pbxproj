@@ -10,6 +10,7 @@
 		635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */; };
 		4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046A99F03FF365BF98C21A4E /* CatalogModels.swift */; };
 		238D191695688BE2D34629BF /* MarketModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D57201B4AB0BEA0328D7E99B /* MarketModels.swift */; };
+		7C1E5A0B94D24F6E8A31C702 /* RecentSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */; };
 		56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8219A9D2FDC71B0404951226 /* Regions.swift */; };
 		B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */; };
 		97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A634B6B24532923606BFB1 /* APIClient.swift */; };
@@ -18,6 +19,9 @@
 		B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D30B5C9C2AC07F0C62190D /* AppModel.swift */; };
 		256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */; };
 		A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */; };
+		E1C100000000000000000001 /* FavoritesPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000011 /* FavoritesPlan.swift */; };
+		E1C100000000000000000002 /* FavoritesWallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000012 /* FavoritesWallView.swift */; };
+		E1C100000000000000000003 /* StackToggleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000013 /* StackToggleButton.swift */; };
 		0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */; };
 		339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA375F5FE8953339881FE78 /* FilterSheet.swift */; };
 		976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA7F6B171A8020E8698A6C9 /* HomeView.swift */; };
@@ -26,6 +30,7 @@
 		1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */; };
 		CC349025420085FF0B208245 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */; };
 		A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */; };
+		A7C083D5D45B9987F2A77364 /* SearchGlassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */; };
 		ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC95CE82258E5471BCD821D /* WatchCardView.swift */; };
 		ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469A5F9BF5074C432B139632 /* WatchDetailView.swift */; };
 		67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */; };
@@ -34,10 +39,13 @@
 		B1A100000000000000000003 /* HomeCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000013 /* HomeCoverView.swift */; };
 		B1A10000000000000000000A /* WatchCarouselView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001B /* WatchCarouselView.swift */; };
 		C1A100000000000000000003 /* DuckChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A100000000000000000013 /* DuckChrome.swift */; };
+		D1B100000000000000000002 /* SwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B100000000000000000001 /* SwipeBack.swift */; };
+		D1B100000000000000000004 /* DuckNavBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B100000000000000000003 /* DuckNavBar.swift */; };
 		B1A100000000000000000006 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000016 /* Inter-Regular.ttf */; };
 		B1A100000000000000000007 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000017 /* Inter-Medium.ttf */; };
 		B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000018 /* Inter-SemiBold.ttf */; };
 		B1A100000000000000000009 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000019 /* Inter-Bold.ttf */; };
+		B1A10000000000000000000C /* Inter-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001D /* Inter-BoldItalic.ttf */; };
 		B1A10000000000000000000B /* Inter-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001C /* Inter-Light.ttf */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* Assets.xcassets */; };
 		A10000000000000000000015 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* libz.tbd */; };
@@ -47,6 +55,7 @@
 		577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckWatchApp.swift; sourceTree = "<group>"; };
 		046A99F03FF365BF98C21A4E /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
 		D57201B4AB0BEA0328D7E99B /* MarketModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketModels.swift; sourceTree = "<group>"; };
+		7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentSearch.swift; sourceTree = "<group>"; };
 		8219A9D2FDC71B0404951226 /* Regions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Regions.swift; sourceTree = "<group>"; };
 		C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotos.swift; sourceTree = "<group>"; };
 		92A634B6B24532923606BFB1 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
@@ -55,6 +64,9 @@
 		26D30B5C9C2AC07F0C62190D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStore.swift; sourceTree = "<group>"; };
 		CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckTheme.swift; sourceTree = "<group>"; };
+		E1C100000000000000000011 /* FavoritesPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesPlan.swift; sourceTree = "<group>"; };
+		E1C100000000000000000012 /* FavoritesWallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesWallView.swift; sourceTree = "<group>"; };
+		E1C100000000000000000013 /* StackToggleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StackToggleButton.swift; sourceTree = "<group>"; };
 		6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
 		9AA375F5FE8953339881FE78 /* FilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterSheet.swift; sourceTree = "<group>"; };
 		3CA7F6B171A8020E8698A6C9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -63,6 +75,7 @@
 		9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceChartView.swift; sourceTree = "<group>"; };
 		C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
 		C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchGlassView.swift; sourceTree = "<group>"; };
 		5BC95CE82258E5471BCD821D /* WatchCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCardView.swift; sourceTree = "<group>"; };
 		469A5F9BF5074C432B139632 /* WatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDetailView.swift; sourceTree = "<group>"; };
 		A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotoView.swift; sourceTree = "<group>"; };
@@ -71,10 +84,13 @@
 		B1A100000000000000000013 /* HomeCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCoverView.swift; sourceTree = "<group>"; };
 		B1A10000000000000000001B /* WatchCarouselView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarouselView.swift; sourceTree = "<group>"; };
 		C1A100000000000000000013 /* DuckChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckChrome.swift; sourceTree = "<group>"; };
+		D1B100000000000000000001 /* SwipeBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeBack.swift; sourceTree = "<group>"; };
+		D1B100000000000000000003 /* DuckNavBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckNavBar.swift; sourceTree = "<group>"; };
 		B1A100000000000000000016 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Regular.ttf"; path = "Fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000017 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "Fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000018 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "Fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000019 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "Fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
+		B1A10000000000000000001D /* Inter-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-BoldItalic.ttf"; path = "Fonts/Inter-BoldItalic.ttf"; sourceTree = "<group>"; };
 		B1A10000000000000000001C /* Inter-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Light.ttf"; path = "Fonts/Inter-Light.ttf"; sourceTree = "<group>"; };
 		A1000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -127,6 +143,7 @@
 				B1A100000000000000000017 /* Inter-Medium.ttf */,
 				B1A100000000000000000018 /* Inter-SemiBold.ttf */,
 				B1A100000000000000000019 /* Inter-Bold.ttf */,
+				B1A10000000000000000001D /* Inter-BoldItalic.ttf */,
 				A10000000000000000000011 /* Info.plist */,
 			);
 			path = DuckWatch;
@@ -137,6 +154,7 @@
 			children = (
 				046A99F03FF365BF98C21A4E /* CatalogModels.swift */,
 				D57201B4AB0BEA0328D7E99B /* MarketModels.swift */,
+				7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */,
 				8219A9D2FDC71B0404951226 /* Regions.swift */,
 				C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */,
 				B1A100000000000000000011 /* WatchName.swift */,
@@ -182,17 +200,23 @@
 		58492F208780FA5EF3807E8F /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				E1C100000000000000000011 /* FavoritesPlan.swift */,
+				E1C100000000000000000012 /* FavoritesWallView.swift */,
+				E1C100000000000000000013 /* StackToggleButton.swift */,
 				6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */,
 				9AA375F5FE8953339881FE78 /* FilterSheet.swift */,
 				3CA7F6B171A8020E8698A6C9 /* HomeView.swift */,
 				B1A100000000000000000013 /* HomeCoverView.swift */,
 				C1A100000000000000000013 /* DuckChrome.swift */,
+				D1B100000000000000000003 /* DuckNavBar.swift */,
 				B1A10000000000000000001B /* WatchCarouselView.swift */,
 				C1A100000000000000000011 /* SettingsView.swift */,
 				C1A100000000000000000012 /* CatalogBrowseViews.swift */,
 				9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */,
 				C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */,
 				C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */,
+				C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */,
+				D1B100000000000000000001 /* SwipeBack.swift */,
 				5BC95CE82258E5471BCD821D /* WatchCardView.swift */,
 				469A5F9BF5074C432B139632 /* WatchDetailView.swift */,
 				A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */,
@@ -264,6 +288,7 @@
 				B1A100000000000000000007 /* Inter-Medium.ttf in Resources */,
 				B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */,
 				B1A100000000000000000009 /* Inter-Bold.ttf in Resources */,
+				B1A10000000000000000000C /* Inter-BoldItalic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,6 +302,7 @@
 				635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */,
 				4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */,
 				238D191695688BE2D34629BF /* MarketModels.swift in Sources */,
+				7C1E5A0B94D24F6E8A31C702 /* RecentSearch.swift in Sources */,
 				56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */,
 				B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */,
 				97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */,
@@ -285,6 +311,9 @@
 				B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */,
 				256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */,
 				A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */,
+				E1C100000000000000000001 /* FavoritesPlan.swift in Sources */,
+				E1C100000000000000000002 /* FavoritesWallView.swift in Sources */,
+				E1C100000000000000000003 /* StackToggleButton.swift in Sources */,
 				0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */,
 				339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */,
 				976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */,
@@ -293,6 +322,8 @@
 				1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */,
 				CC349025420085FF0B208245 /* RootTabView.swift in Sources */,
 				A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */,
+				A7C083D5D45B9987F2A77364 /* SearchGlassView.swift in Sources */,
+				D1B100000000000000000002 /* SwipeBack.swift in Sources */,
 				ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */,
 				ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */,
 				67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */,
@@ -300,6 +331,7 @@
 				B1A100000000000000000002 /* SiteArt.swift in Sources */,
 				B1A100000000000000000003 /* HomeCoverView.swift in Sources */,
 				C1A100000000000000000003 /* DuckChrome.swift in Sources */,
+				D1B100000000000000000004 /* DuckNavBar.swift in Sources */,
 				B1A10000000000000000000A /* WatchCarouselView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

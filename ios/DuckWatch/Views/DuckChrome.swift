@@ -3,7 +3,7 @@ import UIKit
 
 enum DuckChrome {
     static let logoSize: CGFloat = 36
-    static let buttonSize: CGFloat = 54
+    static let buttonSize: CGFloat = 44
     static let brandLeading: CGFloat = 20
     static let buttonTrailing: CGFloat = 16
     static let islandGap: CGFloat = 12
@@ -21,6 +21,109 @@ enum DuckChrome {
 
     static func titleTop(safeAreaTop: CGFloat) -> CGFloat {
         buttonTop(safeAreaTop: safeAreaTop)
+    }
+}
+
+/// Switches already have system haptics, so they must not call these.
+@MainActor
+enum DuckHaptics {
+    private static let impact = UIImpactFeedbackGenerator(style: .light)
+    private static let selection = UISelectionFeedbackGenerator()
+
+    static func tap() {
+        impact.impactOccurred()
+        impact.prepare()
+    }
+
+    static func select() {
+        selection.selectionChanged()
+        selection.prepare()
+    }
+}
+
+extension View {
+    /// Pulling down at the top of the page opens search. iOS 17 has no scroll phases, so there only the button opens it.
+    @ViewBuilder
+    func duckPullToSearch() -> some View {
+        if #available(iOS 18, *) {
+            modifier(DuckPullToSearch())
+        } else {
+            self
+        }
+    }
+}
+
+@available(iOS 18, *)
+private struct DuckPullToSearch: ViewModifier {
+    @Environment(AppModel.self) private var app
+    /// False while the page coasts or bounces, so catching a fast scroll or its bounce is not a new pull.
+    @State private var resting = true
+    /// True only while a finger drags a page that was resting at the top. Opening search uses it up.
+    @State private var armed = false
+
+    /// How far the page moves, not the finger. The page lags behind, so the finger travels about twice as far.
+    private static let threshold: CGFloat = 64
+    /// A page left this close to the top still looks like it is at the top.
+    private static let slack: CGFloat = 12
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollPhaseChange { _, phase, context in
+                switch phase {
+                case .interacting:
+                    let pulled = Self.pulled(context.geometry)
+                    armed = resting && pulled >= -Self.slack && !app.searchPresented
+                    app.pullingSearchOpen = armed
+                    // A very fast pull can pass the threshold in its first step.
+                    if pulled >= Self.threshold { open() }
+                case .idle:
+                    // A touch that catches the bounce also reports idle, with the page still pulled down.
+                    resting = Self.pulled(context.geometry) <= 0.5
+                    endPull()
+                case .decelerating:
+                    resting = false
+                    endPull()
+                case .animating:
+                    // Tapping the tab of a page that is already at the top reports this and never goes idle again.
+                    resting = true
+                    endPull()
+                default:
+                    break
+                }
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                Self.pulled(geometry) >= Self.threshold
+            } action: { _, passed in
+                if passed { open() }
+            }
+            .onChange(of: app.searchPresented) { _, _ in
+                // Starting a drag can close search by dropping the keyboard. That drag must not open it again.
+                armed = false
+            }
+            // A page that is left while it coasts stops without reporting idle, and would refuse every pull after that.
+            .onChange(of: app.selectedTab) { _, _ in restart() }
+            .onAppear { restart() }
+    }
+
+    private func restart() {
+        resting = true
+        endPull()
+    }
+
+    private func endPull() {
+        armed = false
+        if app.pullingSearchOpen { app.pullingSearchOpen = false }
+    }
+
+    private func open() {
+        guard armed else { return }
+        armed = false
+        @Bindable var app = app
+        DuckSearchFieldStore.open($app.searchPresented)
+    }
+
+    private static func pulled(_ geometry: ScrollGeometry) -> CGFloat {
+        -(geometry.contentOffset.y + geometry.contentInsets.top)
     }
 }
 
@@ -52,16 +155,6 @@ struct DuckSafeAreaReader: UIViewRepresentable {
                 top = value
             }
         }
-    }
-}
-
-struct DuckLogoMark: View {
-    var body: some View {
-        Image("Logo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: DuckChrome.logoSize, height: DuckChrome.logoSize)
-            .accessibilityLabel("DuckWatch")
     }
 }
 
@@ -159,7 +252,10 @@ struct DuckGlassChip: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            DuckHaptics.tap()
+            action()
+        } label: {
             HStack(spacing: 6) {
                 Image(systemName: systemName)
                     .font(.system(size: 13, weight: .medium))
@@ -190,12 +286,18 @@ struct DuckGlassTextButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            DuckHaptics.tap()
+            action()
+        } label: {
             Text(title)
-                .font(DuckTheme.sans(16, weight: .medium))
-                .foregroundStyle(emphasized ? DuckTheme.ink : DuckTheme.ink2)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 36)
+                .font(DuckTheme.sans(17, weight: emphasized ? .semibold : .medium))
+                .foregroundStyle(DuckTheme.ink)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 20)
+                .frame(minHeight: 48)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .duckGlassCapsule()

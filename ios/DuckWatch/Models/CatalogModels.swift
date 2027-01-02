@@ -36,6 +36,7 @@ struct CatalogSearchResponse: Codable {
     var items: [WatchModel]
     var total: Int?
     var filters: SearchFilters?
+    var facets: SearchFacets?
     var page: Int?
     var pages: Int?
     var pageSize: Int?
@@ -44,6 +45,41 @@ struct CatalogSearchResponse: Codable {
 struct SearchFilters: Codable, Hashable {
     var dials: [String]
     var materials: [String]
+}
+
+struct FacetOption: Codable, Hashable, Identifiable {
+    var value: String
+    /// Results with this choice next to the other filters. Nil from a server without counts.
+    var count: Int?
+    var id: String { value }
+}
+
+struct PriceFacet: Codable, Hashable {
+    var count: Int
+    var min: Double?
+    var max: Double?
+}
+
+/// The values each filter can still take.
+struct SearchFacets: Codable, Hashable {
+    var brands: [FacetOption] = []
+    var families: [FacetOption] = []
+    var sizes: [FacetOption] = []
+    var dials: [FacetOption] = []
+    var materials: [FacetOption] = []
+    var prices: PriceFacet?
+
+    /// A server without counts also takes only one value per filter.
+    var allowsSeveral: Bool { prices != nil }
+}
+
+extension CatalogSearchResponse {
+    var availableFacets: SearchFacets {
+        facets ?? SearchFacets(
+            dials: (filters?.dials ?? []).map { FacetOption(value: $0) },
+            materials: (filters?.materials ?? []).map { FacetOption(value: $0) }
+        )
+    }
 }
 
 struct PopularResponse: Codable {

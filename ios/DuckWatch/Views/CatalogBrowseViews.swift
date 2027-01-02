@@ -17,28 +17,39 @@ struct BrandListView: View {
         let shown = all.filter { query.isEmpty || $0.brand.lowercased().contains(query) }
         let popular = popularNames.compactMap { name in all.first { $0.brand == name } }
 
-        List {
-            if query.isEmpty, !popular.isEmpty {
-                browseHeading("Popular brands")
-                ForEach(Array(popular.enumerated()), id: \.element.id) { index, brand in
+        VStack(spacing: 0) {
+            TextField("Find a brand", text: $filter)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .font(DuckTheme.sans(15))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .background(DuckTheme.surface, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            List {
+                if query.isEmpty, !popular.isEmpty {
+                    browseHeading("Popular brands")
+                    ForEach(Array(popular.enumerated()), id: \.element.id) { index, brand in
+                        brandRow(brand)
+                            .listRowSeparator(index == popular.count - 1 ? .hidden : .automatic)
+                    }
+                }
+                browseHeading(query.isEmpty ? "All \(all.count) brands" : "Brands")
+                ForEach(shown) { brand in
                     brandRow(brand)
-                        .listRowSeparator(index == popular.count - 1 ? .hidden : .automatic)
+                }
+                if !query.isEmpty && shown.isEmpty {
+                    Text("No brand matches “\(filter.trimmingCharacters(in: .whitespacesAndNewlines))”.")
+                        .foregroundStyle(DuckTheme.ink2)
+                        .listRowBackground(DuckTheme.page)
                 }
             }
-            browseHeading(query.isEmpty ? "All \(all.count) brands" : "Brands")
-            ForEach(shown) { brand in
-                brandRow(brand)
-            }
-            if !query.isEmpty && shown.isEmpty {
-                Text("No brand matches “\(filter.trimmingCharacters(in: .whitespacesAndNewlines))”.")
-                    .foregroundStyle(DuckTheme.ink2)
-            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .duckPageScreen()
-        .navigationTitle("Brands and models")
-        .searchable(text: $filter, prompt: "Find a brand")
+        .duckPageHeader(title: "Brands and models", largeTitle: true)
         .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: line.model.brand, family: line.family)
@@ -61,7 +72,7 @@ struct BrandListView: View {
                     .foregroundStyle(DuckTheme.muted)
             }
         }
-        .listRowBackground(DuckTheme.page)
+        .listRowBackground(DuckRowBackground())
     }
 }
 
@@ -85,15 +96,13 @@ struct BrandModelsView: View {
     var body: some View {
         List {
             if let error {
-                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                DuckStatusView(kind: .offline, title: "Could not load watches")
                     .frame(minHeight: 280)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
             browseHeading("Model lines")
-            NavigationLink {
-                BrandFamilyView(brand: brand.brand, family: "")
-            } label: {
+            NavigationLink(value: AllBrandWatches(brand: brand.brand)) {
                 HStack {
                     Text("All \(brand.brand) watches")
                     Spacer()
@@ -101,7 +110,7 @@ struct BrandModelsView: View {
                         .foregroundStyle(DuckTheme.muted)
                 }
             }
-            .listRowBackground(DuckTheme.page)
+            .listRowBackground(DuckRowBackground())
             .listRowSeparator(lines.isEmpty ? .hidden : .automatic)
             ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
                 NavigationLink(value: line) {
@@ -118,22 +127,26 @@ struct BrandModelsView: View {
                         }
                     }
                 }
-                .listRowBackground(DuckTheme.page)
+                .listRowBackground(DuckRowBackground())
                 .listRowSeparator(index == lines.count - 1 ? .hidden : .automatic)
             }
             if !watches.isEmpty {
                 browseHeading("Watches")
                 ForEach(watches) { model in
                     WatchRowLink(model: model)
+                        .listRowBackground(DuckRowBackground())
                 }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .duckPageScreen()
-        .navigationTitle(brand.brand)
+        .duckPageHeader(title: brand.brand, largeTitle: true)
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: brand.brand, family: line.family)
+        }
+        .navigationDestination(for: AllBrandWatches.self) { route in
+            BrandFamilyView(brand: route.brand, family: "")
         }
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .task {
@@ -154,6 +167,10 @@ struct BrandModelsView: View {
     }
 }
 
+struct AllBrandWatches: Hashable {
+    var brand: String
+}
+
 struct BrandFamilyView: View {
     @Environment(AppModel.self) private var app
     var brand: String
@@ -166,20 +183,22 @@ struct BrandFamilyView: View {
         List {
             if loading && watches.isEmpty {
                 ProgressView()
+                    .listRowBackground(DuckTheme.page)
             } else if let error, watches.isEmpty {
-                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                DuckStatusView(kind: .offline, title: "Could not load watches")
                     .frame(minHeight: 280)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
             ForEach(watches) { model in
                 WatchRowLink(model: model)
+                    .listRowBackground(DuckRowBackground())
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .duckPageScreen()
-        .navigationTitle(family.isEmpty ? brand : family)
+        .duckPageHeader(title: family.isEmpty ? brand : family, largeTitle: true)
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .task { await load() }
     }
@@ -204,6 +223,8 @@ struct BrandFamilyView: View {
     }
 }
 
+struct PopularListRoute: Hashable {}
+
 struct PopularListView: View {
     @Environment(AppModel.self) private var app
     @State private var items: [WatchModel] = []
@@ -215,7 +236,7 @@ struct PopularListView: View {
             if loading && items.isEmpty {
                 ProgressView("Loading watches…")
             } else if let error, items.isEmpty {
-                DuckStatusView(kind: .offline, title: "Could not load watches", detail: error)
+                DuckStatusView(kind: .offline, title: "Could not load watches")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 28) {
@@ -232,8 +253,7 @@ struct PopularListView: View {
             }
         }
         .duckPageScreen()
-        .navigationTitle("Popular watches")
-        .navigationBarTitleDisplayMode(.large)
+        .duckPageHeader(title: "Popular watches", largeTitle: true)
         .navigationDestination(for: WatchModel.self) { WatchDetailView(model: $0) }
         .task(id: "\(app.currency)-\(app.regions.joined())-\(app.apiBaseURL)") {
             await load()

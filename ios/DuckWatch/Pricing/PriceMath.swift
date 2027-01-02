@@ -7,6 +7,13 @@ enum PriceMath {
         return (price / a) * b
     }
 
+    /// Three significant digits, so a converted amount still looks like one somebody typed.
+    static func roundedAmount(_ value: Double) -> Double {
+        guard value >= 1000 else { return value.rounded() }
+        let step = pow(10, floor(log10(value)) - 2)
+        return (value / step).rounded() * step
+    }
+
     static func median(_ values: [Double]) -> Double? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()

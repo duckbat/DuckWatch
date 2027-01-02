@@ -13,16 +13,12 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 18) {
                 DuckPageTitle(title: "Settings")
                 settingsCard {
-                    NavigationLink {
-                        CurrencyPickerView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.currency) {
                         SettingsRow(title: "Currency", value: app.currency)
                     }
                     .buttonStyle(.plain)
                     settingsDivider
-                    NavigationLink {
-                        RegionPickerView()
-                    } label: {
+                    NavigationLink(value: SettingsRoute.region) {
                         SettingsRow(title: "Region", value: RegionCatalog.names(app.regions))
                     }
                     .buttonStyle(.plain)
@@ -143,6 +139,7 @@ struct SettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Settings")
+        .sensoryFeedback(.impact(weight: .light), trigger: [pricesOpen, sourcesOpen, privacyOpen])
         .onAppear { apiDraft = app.apiBaseURL }
     }
 
@@ -327,6 +324,11 @@ struct MarketplaceSource: Identifiable {
     }
 }
 
+enum SettingsRoute: Hashable {
+    case currency
+    case region
+}
+
 struct CurrencyPickerView: View {
     @Environment(AppModel.self) private var app
 
@@ -368,9 +370,7 @@ struct CurrencyPickerView: View {
             .padding(.bottom, 28)
         }
         .duckPageScreen()
-        .navigationTitle("Currency")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(.visible, for: .navigationBar)
+        .duckPageHeader(title: "Currency", largeTitle: true)
     }
 
     private func currencyName(_ code: String) -> String {
@@ -400,9 +400,7 @@ struct RegionPickerView: View {
             .padding(.bottom, 28)
         }
         .duckPageScreen()
-        .navigationTitle("Region")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(.visible, for: .navigationBar)
+        .duckPageHeader(title: "Region", largeTitle: true)
     }
 
     private func regionRow(title: String, selected: Bool, action: @escaping () -> Void) -> some View {

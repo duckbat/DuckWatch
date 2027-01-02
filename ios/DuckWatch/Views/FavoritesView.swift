@@ -5,13 +5,25 @@ struct FavoritesView: View {
     @State private var watches: [WatchModel] = []
     @State private var error: String?
     @State private var loading = false
+    @State private var openPile: String?
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
 
     var body: some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     DuckPageTitle(title: "Favourites")
-                    favoritesBody(minHeight: max(280, geo.size.height - 160))
+                        .overlay(alignment: .topTrailing) { stackToggle }
+                    favoritesBody(width: geo.size.width, minHeight: max(280, geo.size.height - 160))
+                }
+                .frame(minHeight: geo.size.height, alignment: .top)
+                .background {
+                    if openPile != nil {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { openPile = nil }
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
@@ -27,27 +39,42 @@ struct FavoritesView: View {
         }
     }
 
+    /// A watch whose heart was just cleared leaves before the new list arrives.
+    private var favorites: [WatchModel] {
+        watches.filter { app.isFavorite($0.id) }
+    }
+
     @ViewBuilder
-    private func favoritesBody(minHeight: CGFloat) -> some View {
+    private var stackToggle: some View {
+        if FavoritesPlan.canStack(favorites.count) {
+            StackToggleButton(stacked: app.favoritesStacked) {
+                openPile = nil
+                app.setFavoritesStacked(!app.favoritesStacked)
+            }
+            .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
+            .padding(.trailing, DuckChrome.buttonTrailing)
+        }
+    }
+
+    @ViewBuilder
+    private func favoritesBody(width: CGFloat, minHeight: CGFloat) -> some View {
         if app.favoriteIDs.isEmpty {
-            DuckStatusView(kind: .love, title: "No favourites yet", detail: "Save a watch from its card or page. Favourites stay on this iPhone.")
+            DuckStatusView(kind: .love, title: "No favourites yet")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
-        } else if loading && watches.isEmpty {
+        } else if loading && favorites.isEmpty {
             ProgressView("Loading favourites…")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
-        } else if let error, watches.isEmpty {
-            DuckStatusView(kind: .offline, title: "Could not load favourites", detail: error)
+        } else if let error, favorites.isEmpty {
+            DuckStatusView(kind: .offline, title: "Could not load favourites")
                 .frame(maxWidth: .infinity, minHeight: minHeight)
         } else {
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 22) {
-                ForEach(Array(watches.enumerated()), id: \.element.id) { index, model in
-                    NavigationLink(value: model) {
-                        WatchCardView(model: model, framed: true, frameIndex: index, compactLabel: true, labelGap: 8)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10)
+            FavoritesWallView(
+                watches: favorites,
+                width: width - FavoritesWallView.sideMargin * 2,
+                stacked: app.favoritesStacked && FavoritesPlan.canStack(favorites.count),
+                open: $openPile
+            )
+            .padding(.horizontal, FavoritesWallView.sideMargin)
             .padding(.bottom, 16)
         }
     }
