@@ -234,6 +234,7 @@ struct WatchDetailView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Specifications")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -245,6 +246,7 @@ struct WatchDetailView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(DuckTheme.page)
     }
 
     @MainActor
