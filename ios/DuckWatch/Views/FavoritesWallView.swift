@@ -25,7 +25,8 @@ struct FavoritesWallView: View {
     @State private var veiling = false
     @AccessibilityFocusState private var focused: String?
 
-    static let sideMargin: CGFloat = 10
+    /// The frame picture hangs its shadow 8% of the card width past each side. 16 pt keeps that shadow on screen.
+    static let sideMargin: CGFloat = 16
     private static let firstMounted = 6
 
     init(watches: [WatchModel], width: CGFloat, stacked: Bool, open: Binding<String?>) {
