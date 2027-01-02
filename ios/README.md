@@ -17,7 +17,7 @@ This folder was written on Linux, so the project still needs an Xcode build and 
 - **Home**: most tracked watches, recently viewed, search field
 - **Search**: query, suggestions, results, brands and models, filters for brand, model line, case size, dial, material and price
 - **Watch**: photo, market price, store price, variants, history, listings
-- **Favourites**: saved on the device
+- **Favourites**: saved on the device, in a grid or stacked by brand
 - **Settings**: currency, region, marketplace sources, how prices work, privacy, LinkedIn, GitHub, and the catalog credit
 
 Favourites, recents, currency and region stay on the iPhone. There is no account.

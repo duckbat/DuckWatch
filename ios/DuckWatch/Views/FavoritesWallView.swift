@@ -26,7 +26,7 @@ struct FavoritesWallView: View {
     @AccessibilityFocusState private var focused: String?
 
     static let sideMargin: CGFloat = 10
-    private static let firstMounted = 8
+    private static let firstMounted = 6
 
     init(watches: [WatchModel], width: CGFloat, stacked: Bool, open: Binding<String?>) {
         self.watches = watches
@@ -49,7 +49,7 @@ struct FavoritesWallView: View {
                     ForEach(plan.piles) { pile in
                         header(pile)
                             .offset(y: pile.headerY)
-                            .accessibilitySortPriority(0.5 - Double(plan.places[pile.watches[0].id]?.order ?? 0))
+                            .accessibilitySortPriority(-0.5 - Double(plan.places[pile.watches[0].id]?.order ?? 0))
                             .transition(.opacity)
                     }
                     .zIndex(-1)
@@ -74,7 +74,7 @@ struct FavoritesWallView: View {
                 rearrange(new)
             }
             .onChange(of: ids) { _, _ in
-                if let open, watches.filter({ $0.brand == open }).count < 2 { self.open = nil }
+                if let open, !stacked || watches.filter({ $0.brand == open }).count < 2 { self.open = nil }
             }
             .onChange(of: focused) { _, id in
                 guard let id, shown.stacked, let pile = plan.piles.first(where: { $0.watches.contains { $0.id == id } }) else { return }
@@ -138,7 +138,7 @@ struct FavoritesWallView: View {
         .zIndex(shown.stacked || flying ? place.z : 0)
         .allowsHitTesting(place.single)
         .accessibilityLabel(Self.spokenName(model))
-        .accessibilitySortPriority(-Double(place.order))
+        .accessibilitySortPriority(-1 - Double(place.order))
         .accessibilityFocused($focused, equals: model.id)
     }
 
