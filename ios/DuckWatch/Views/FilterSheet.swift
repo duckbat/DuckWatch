@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum FilterGroup: String, CaseIterable, Identifiable {
+enum FilterGroup: String, CaseIterable, Identifiable, Codable, CodingKeyRepresentable {
     case brand, family, size, dial, material
 
     var id: String { rawValue }
@@ -49,7 +49,7 @@ enum FilterGroup: String, CaseIterable, Identifiable {
     }
 }
 
-struct SearchFilterState: Equatable {
+struct SearchFilterState: Equatable, Codable {
     private var chosen: [FilterGroup: [String]] = [:]
     var pricedOnly = false
     var min: String = ""
@@ -102,6 +102,35 @@ struct SearchFilterState: Equatable {
 
     var activeCount: Int {
         chosen.count + (pricedOnly || hasRange ? 1 : 0)
+    }
+
+    /// One label per choice, in the order of the filter sheet.
+    func labels(currency: String) -> [String] {
+        FilterGroup.allCases.flatMap { group in self[group].map(group.label) }
+            + (pricedOnly ? [Self.pricedLabel] : [])
+            + (hasRange ? [rangeLabel(currency: currency)] : [])
+    }
+
+    static let pricedLabel = "Has a price"
+
+    /// The same choices, whatever order they were tapped in.
+    func matches(_ other: SearchFilterState) -> Bool {
+        chosen.mapValues(Set.init) == other.chosen.mapValues(Set.init)
+            && pricedOnly == other.pricedOnly
+            && range == other.range
+    }
+
+    /// Without a rate the range is dropped, because the same number in another currency is a different price.
+    func converted(from: String, to: String, fx: FXRates?) -> SearchFilterState {
+        guard hasRange, from != to else { return self }
+        let amount = { (text: String) -> String in
+            guard let value = Double(text), let price = PriceMath.convert(value, from: from, to: to, fx: fx) else { return "" }
+            return String(Int(PriceMath.roundedAmount(price)))
+        }
+        var copy = self
+        copy.min = amount(min)
+        copy.max = amount(max)
+        return copy
     }
 }
 
@@ -647,7 +676,7 @@ private struct SelectedFiltersBar: View {
             }
         }
         if filters.pricedOnly {
-            items.append(Item(id: "priced", label: "Has a price") { filters.pricedOnly = false })
+            items.append(Item(id: "priced", label: SearchFilterState.pricedLabel) { filters.pricedOnly = false })
         }
         if filters.hasRange {
             items.append(Item(id: "range", label: filters.rangeLabel(currency: currency)) {

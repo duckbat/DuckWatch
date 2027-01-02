@@ -16,7 +16,12 @@ struct SearchView: View {
     @State private var loading = false
     @State private var error: String?
     @State private var loadGeneration = 0
-    @State private var suppressFilterSearch = false
+    /// The filters the page already accounts for. Anything else came from the filter sheet and needs a search.
+    @State private var appliedFilters = SearchFilterState()
+    /// The saved entry of the search on screen, which changes along with its filters.
+    @State private var recentID: RecentSearch.ID?
+    /// Set when the field opens over results, so closing it also ends a search that has only filters.
+    @State private var closingEndsSearch = false
     @State private var markHidden = false
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -59,18 +64,17 @@ struct SearchView: View {
         }
         .onChange(of: app.searchQuery) { _, value in
             if app.parkedSearch != nil { return }
-            if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                clearResults()
-                resetFiltersQuietly()
+            if app.hasSearchText {
+                // Typing on Home starts a new search, also when one with only filters was left open here.
+                if submitted.isEmpty, app.handingSearchToTab || app.selectedTab == .home { setFilters(SearchFilterState()) }
+            } else if !submitted.isEmpty {
+                endSearch()
             }
             Task { await loadSuggestions(value) }
         }
         .onChange(of: app.parkedSearch) { parked, current in
             // Typing on Home starts a new search. Coming back to Search puts the parked words in the field again.
-            if current == nil, app.searchQuery != parked {
-                clearResults()
-                resetFiltersQuietly()
-            }
+            if current == nil, app.searchQuery != parked { endSearch() }
         }
         .onChange(of: app.searchSubmitCount) { _, _ in
             runSearch()
@@ -78,27 +82,31 @@ struct SearchView: View {
         .onChange(of: app.searchPresented, initial: true) { _, presented in
             if presented {
                 markHidden = true
+                closingEndsSearch = !showingIdle
             } else {
                 // Closing also drops the keyboard and swaps the rows, and the list applies all of that without animation.
                 // The duck waits one turn so its fade is not swallowed.
                 DispatchQueue.main.async { markHidden = app.searchPresented }
             }
-            if !presented && app.parkedSearch == nil && !app.hasSearchText {
-                clearResults()
+            if !presented && app.parkedSearch == nil && !app.hasSearchText && closingEndsSearch {
+                endSearch()
             }
         }
         .onChange(of: filters) { _, _ in
-            if suppressFilterSearch { return }
-            if !submitted.isEmpty || filters.isActive { runSearch() }
+            guard filters != appliedFilters else { return }
+            appliedFilters = filters
+            runSearch()
         }
-        .onChange(of: [app.currency] + app.regions) { _, _ in
+        .onChange(of: [app.currency] + app.regions) { old, new in
+            setFilters(filters.converted(from: old[0], to: new[0], fx: app.fx))
             // Not `runSearch`, because the field is empty while the search is parked.
-            if !submitted.isEmpty { Task { await loadResults(page: 1, append: false) } }
+            if !showingIdle { Task { await loadResults(page: 1, append: false) } }
         }
         .task {
             if brands.isEmpty {
                 brands = app.brands.isEmpty ? ((try? await app.client.brands()) ?? []) : app.brands
             }
+            if app.fx == nil { app.fx = try? await app.client.fx() }
         }
         .onAppear {
             if query.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 {
@@ -114,6 +122,7 @@ struct SearchView: View {
     private func clearResults() {
         loadGeneration += 1
         submitted = ""
+        recentID = nil
         suggestions = []
         results = []
         total = 0
@@ -123,10 +132,16 @@ struct SearchView: View {
         error = nil
     }
 
-    private func resetFiltersQuietly() {
-        suppressFilterSearch = true
-        filters = SearchFilterState()
-        suppressFilterSearch = false
+    /// Changes the filters without starting a search.
+    private func setFilters(_ value: SearchFilterState) {
+        filters = value
+        appliedFilters = value
+    }
+
+    private func endSearch() {
+        clearResults()
+        setFilters(SearchFilterState())
+        closingEndsSearch = false
     }
 
     private var idleList: some View {
@@ -161,24 +176,15 @@ struct SearchView: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16))
 
-                    ForEach(Array(app.recentSearches.enumerated()), id: \.element) { index, item in
-                        Button {
-                            pickSearch(item)
-                        } label: {
-                            HStack(spacing: 10) {
-                                phosphorIcon(isBrandSearch(item) ? "PhosphorTag" : "PhosphorWatch")
-                                Text(item)
-                                    .foregroundStyle(DuckTheme.ink)
-                            }
-                        }
-                        .listRowBackground(DuckTheme.page)
-                        .listRowSeparator(index == app.recentSearches.count - 1 ? .hidden : .automatic)
+                    ForEach(app.recentSearches) { item in
+                        recentRow(item)
+                            .listRowSeparator(item.id == app.recentSearches.last?.id ? .hidden : .automatic)
                     }
                 }
                 searchHeadingRow("Popular searches")
                 ForEach(Array(DuckTheme.popularSearches.enumerated()), id: \.element) { index, item in
                     Button {
-                        pickSearch(item)
+                        pickSearch(RecentSearch(text: item, currency: app.currency))
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "chart.line.uptrend.xyaxis")
@@ -217,12 +223,40 @@ struct SearchView: View {
             .listRowInsets(EdgeInsets(top: DuckChrome.brandTop(safeAreaTop: safeAreaTop), leading: DuckChrome.brandLeading, bottom: 12, trailing: 20))
     }
 
+    private func recentRow(_ item: RecentSearch) -> some View {
+        let labels = item.filterLabels(in: app.currency, fx: app.fx)
+        return Button {
+            pickSearch(item)
+        } label: {
+            HStack(spacing: 10) {
+                phosphorIcon(isBrandSearch(item.text) ? "PhosphorTag" : "PhosphorWatch")
+                RecentSearchLabel(name: item.text, filters: labels)
+            }
+        }
+        .accessibilityLabel(([item.text] + labels).filter { !$0.isEmpty }.joined(separator: ", "))
+        .listRowBackground(RecentDeleteGlass())
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                DuckHaptics.tap()
+                app.removeRecentSearch(item.id)
+            } label: {
+                Label {
+                    Text("Delete")
+                } icon: {
+                    if #available(iOS 26, *) { Image(uiImage: UIImage()) } else { Image(systemName: "trash") }
+                }
+                .labelStyle(.iconOnly)
+            }
+            .tint(RecentDeleteGlass.systemTint)
+        }
+    }
+
     private func searchHeadingRow(_ title: String) -> some View {
         Text(title)
             .font(DuckTheme.sans(13, weight: .semibold))
             .foregroundStyle(DuckTheme.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .listRowBackground(DuckTheme.page)
+            .listRowBackground(SoftTopPage())
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 4, trailing: 16))
     }
@@ -295,7 +329,7 @@ struct SearchView: View {
                     .listRowSeparator(.hidden)
             } else {
                 ForEach(results) { model in
-                    WatchRowLink(model: model, showsFavorite: true)
+                    WatchRowLink(model: model)
                         .listRowBackground(DuckTheme.page)
                 }
                 if page < pages {
@@ -313,16 +347,32 @@ struct SearchView: View {
         .background(DuckTheme.page)
     }
 
-    private func pickSearch(_ item: String) {
+    private func pickSearch(_ item: RecentSearch) {
         DuckHaptics.tap()
-        app.searchQuery = item
-        app.searchPresented = true
-        runSearch()
+        setFilters(item.filters(in: app.currency, fx: app.fx))
+        submitted = item.text
+        recentID = item.id
+        // An open field without words would cover the results.
+        app.searchQuery = item.text
+        app.searchPresented = !item.text.isEmpty
+        closingEndsSearch = false
+        // Saved as it was, so a price range is not converted again and again.
+        app.rememberSearch(item)
+        Task { await loadResults(page: 1, append: false) }
     }
 
     private func runSearch() {
-        submitted = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        app.rememberSearch(submitted)
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sameSearch = words.caseInsensitiveCompare(submitted) == .orderedSame
+        submitted = words
+        let search = RecentSearch(
+            id: sameSearch ? recentID ?? UUID() : UUID(),
+            text: words,
+            filters: filters,
+            currency: app.currency
+        )
+        recentID = search.id
+        app.rememberSearch(search)
         Task { await loadResults(page: 1, append: false) }
     }
 
@@ -371,6 +421,86 @@ struct SearchView: View {
         }
         if generation == loadGeneration {
             loading = false
+        }
+    }
+}
+
+/// The system's swipe button is a wide, tinted capsule, and no tint turns it into round glass.
+/// So that button is left invisible, and this circle waits past the row's edge to slide in on top of it.
+private struct RecentDeleteGlass: View {
+    private static let size: CGFloat = 40
+    /// A swipe uncovers 80 points, with the system's button centred 40 points from the screen edge.
+    private static let offset: CGFloat = 40 + size / 2
+
+    static var systemTint: Color {
+        if #available(iOS 26, *) { .clear } else { DuckTheme.danger }
+    }
+
+    var body: some View {
+        SoftTopPage()
+            .overlay(alignment: .trailing) {
+                if #available(iOS 26, *) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(DuckTheme.ink)
+                        .frame(width: Self.size, height: Self.size)
+                        .duckGlassCircle()
+                        .offset(x: Self.offset)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+/// The page colour with a faded top edge, so a row does not cut off the shadow of the glass above it.
+/// The rest stays opaque, because a row slides over the one being deleted.
+private struct SoftTopPage: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [DuckTheme.page.opacity(0), DuckTheme.page], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
+            DuckTheme.page
+        }
+    }
+}
+
+/// The name and its filters on one line. Filters that do not fit are counted.
+private struct RecentSearchLabel: View {
+    var name: String
+    var filters: [String]
+
+    var body: some View {
+        if filters.isEmpty {
+            nameText
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array(stride(from: filters.count, through: 1, by: -1)), id: \.self) { shown in
+                    line(shown).fixedSize()
+                }
+                line(1)
+            }
+        }
+    }
+
+    private var nameText: some View {
+        Text(name)
+            .foregroundStyle(DuckTheme.ink)
+            .lineLimit(1)
+    }
+
+    private func line(_ shown: Int) -> some View {
+        HStack(spacing: 8) {
+            if !name.isEmpty { nameText }
+            HStack(spacing: 4) {
+                Text(filters.prefix(shown).joined(separator: ", "))
+                    .foregroundStyle(name.isEmpty ? DuckTheme.ink : DuckTheme.muted)
+                if shown < filters.count {
+                    Text("+\(filters.count - shown)")
+                        .foregroundStyle(DuckTheme.muted)
+                        .fixedSize()
+                }
+            }
+            .lineLimit(1)
         }
     }
 }

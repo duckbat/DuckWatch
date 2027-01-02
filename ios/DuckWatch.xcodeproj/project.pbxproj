@@ -10,6 +10,7 @@
 		635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */; };
 		4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046A99F03FF365BF98C21A4E /* CatalogModels.swift */; };
 		238D191695688BE2D34629BF /* MarketModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D57201B4AB0BEA0328D7E99B /* MarketModels.swift */; };
+		7C1E5A0B94D24F6E8A31C702 /* RecentSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */; };
 		56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8219A9D2FDC71B0404951226 /* Regions.swift */; };
 		B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */; };
 		97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A634B6B24532923606BFB1 /* APIClient.swift */; };
@@ -49,6 +50,7 @@
 		577D6D4E544ECAAE1BC9B0C4 /* DuckWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckWatchApp.swift; sourceTree = "<group>"; };
 		046A99F03FF365BF98C21A4E /* CatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogModels.swift; sourceTree = "<group>"; };
 		D57201B4AB0BEA0328D7E99B /* MarketModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarketModels.swift; sourceTree = "<group>"; };
+		7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentSearch.swift; sourceTree = "<group>"; };
 		8219A9D2FDC71B0404951226 /* Regions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Regions.swift; sourceTree = "<group>"; };
 		C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotos.swift; sourceTree = "<group>"; };
 		92A634B6B24532923606BFB1 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
@@ -141,6 +143,7 @@
 			children = (
 				046A99F03FF365BF98C21A4E /* CatalogModels.swift */,
 				D57201B4AB0BEA0328D7E99B /* MarketModels.swift */,
+				7C1E5A0B94D24F6E8A31C701 /* RecentSearch.swift */,
 				8219A9D2FDC71B0404951226 /* Regions.swift */,
 				C8D5F02B3A719E46B2F15D39 /* WatchPhotos.swift */,
 				B1A100000000000000000011 /* WatchName.swift */,
@@ -283,6 +286,7 @@
 				635305CF04529BC55006FD89 /* DuckWatchApp.swift in Sources */,
 				4587916A2DF60A2141B993DA /* CatalogModels.swift in Sources */,
 				238D191695688BE2D34629BF /* MarketModels.swift in Sources */,
+				7C1E5A0B94D24F6E8A31C702 /* RecentSearch.swift in Sources */,
 				56B0583848A6F64F9D0467D0 /* Regions.swift in Sources */,
 				B7C4E91A2F608D35A1E04C28 /* WatchPhotos.swift in Sources */,
 				97B65A42160B50DDE613DB96 /* APIClient.swift in Sources */,

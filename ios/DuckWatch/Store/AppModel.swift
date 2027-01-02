@@ -7,7 +7,7 @@ final class AppModel {
     var regions: [String] = DeviceStore.regions
     var favoriteIDs: [String] = DeviceStore.favoriteIDs
     var recentIDs: [String] = DeviceStore.recentIDs
-    var recentSearches: [String] = DeviceStore.recentSearches
+    var recentSearches: [RecentSearch] = DeviceStore.recentSearches
     var fx: FXRates?
     var brands: [BrandFacet] = []
     var apiBaseURL: String = APIConfig.baseURL.absoluteString
@@ -73,12 +73,17 @@ final class AppModel {
         DeviceStore.recentIDs = recentIDs
     }
 
-    func rememberSearch(_ query: String) {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        recentSearches.removeAll { $0.caseInsensitiveCompare(trimmed) == .orderedSame }
-        recentSearches.insert(trimmed, at: 0)
+    /// Puts a search at the top, in place of an equal one and of the entry with the same id.
+    func rememberSearch(_ search: RecentSearch) {
+        guard !search.isEmpty else { return }
+        recentSearches.removeAll { $0.id == search.id || $0.matches(search) }
+        recentSearches.insert(search, at: 0)
         recentSearches = Array(recentSearches.prefix(5))
+        DeviceStore.recentSearches = recentSearches
+    }
+
+    func removeRecentSearch(_ id: RecentSearch.ID) {
+        recentSearches.removeAll { $0.id == id }
         DeviceStore.recentSearches = recentSearches
     }
 

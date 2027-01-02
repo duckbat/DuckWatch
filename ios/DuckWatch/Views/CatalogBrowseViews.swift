@@ -42,6 +42,7 @@ struct BrandListView: View {
                 if !query.isEmpty && shown.isEmpty {
                     Text("No brand matches “\(filter.trimmingCharacters(in: .whitespacesAndNewlines))”.")
                         .foregroundStyle(DuckTheme.ink2)
+                        .listRowBackground(DuckTheme.page)
                 }
             }
             .listStyle(.plain)
@@ -133,6 +134,7 @@ struct BrandModelsView: View {
                 browseHeading("Watches")
                 ForEach(watches) { model in
                     WatchRowLink(model: model)
+                        .listRowBackground(DuckTheme.page)
                 }
             }
         }
@@ -181,6 +183,7 @@ struct BrandFamilyView: View {
         List {
             if loading && watches.isEmpty {
                 ProgressView()
+                    .listRowBackground(DuckTheme.page)
             } else if let error, watches.isEmpty {
                 DuckStatusView(kind: .offline, title: "Could not load watches")
                     .frame(minHeight: 280)
@@ -189,6 +192,7 @@ struct BrandFamilyView: View {
             }
             ForEach(watches) { model in
                 WatchRowLink(model: model)
+                    .listRowBackground(DuckTheme.page)
             }
         }
         .listStyle(.plain)
