@@ -72,7 +72,7 @@ struct BrandListView: View {
                     .foregroundStyle(DuckTheme.muted)
             }
         }
-        .listRowBackground(DuckTheme.page)
+        .listRowBackground(DuckRowBackground())
     }
 }
 
@@ -110,7 +110,7 @@ struct BrandModelsView: View {
                         .foregroundStyle(DuckTheme.muted)
                 }
             }
-            .listRowBackground(DuckTheme.page)
+            .listRowBackground(DuckRowBackground())
             .listRowSeparator(lines.isEmpty ? .hidden : .automatic)
             ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
                 NavigationLink(value: line) {
@@ -127,14 +127,14 @@ struct BrandModelsView: View {
                         }
                     }
                 }
-                .listRowBackground(DuckTheme.page)
+                .listRowBackground(DuckRowBackground())
                 .listRowSeparator(index == lines.count - 1 ? .hidden : .automatic)
             }
             if !watches.isEmpty {
                 browseHeading("Watches")
                 ForEach(watches) { model in
                     WatchRowLink(model: model)
-                        .listRowBackground(DuckTheme.page)
+                        .listRowBackground(DuckRowBackground())
                 }
             }
         }
@@ -192,7 +192,7 @@ struct BrandFamilyView: View {
             }
             ForEach(watches) { model in
                 WatchRowLink(model: model)
-                    .listRowBackground(DuckTheme.page)
+                    .listRowBackground(DuckRowBackground())
             }
         }
         .listStyle(.plain)

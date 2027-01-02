@@ -154,7 +154,7 @@ struct SearchView: View {
                 searchHeadingRow("Suggestions")
                 ForEach(suggestions) { model in
                     WatchRowLink(model: model)
-                        .listRowBackground(DuckTheme.page)
+                        .listRowBackground(DuckRowBackground())
                 }
             } else {
                 if !app.recentSearches.isEmpty {
@@ -195,7 +195,7 @@ struct SearchView: View {
                                 .foregroundStyle(DuckTheme.ink)
                         }
                     }
-                    .listRowBackground(DuckTheme.page)
+                    .listRowBackground(DuckRowBackground())
                     .listRowSeparator(index == DuckTheme.popularSearches.count - 1 ? .hidden : .automatic)
                 }
                 searchHeadingRow("Brands and models")
@@ -272,7 +272,7 @@ struct SearchView: View {
                     .foregroundStyle(DuckTheme.muted)
             }
         }
-        .listRowBackground(DuckTheme.page)
+        .listRowBackground(DuckRowBackground())
     }
 
     private func phosphorIcon(_ name: String) -> some View {
@@ -330,14 +330,14 @@ struct SearchView: View {
             } else {
                 ForEach(results) { model in
                     WatchRowLink(model: model)
-                        .listRowBackground(DuckTheme.page)
+                        .listRowBackground(DuckRowBackground())
                 }
                 if page < pages {
                     Button("Load more") {
                         Task { await loadResults(page: page + 1, append: true) }
                     }
                     .frame(maxWidth: .infinity)
-                    .listRowBackground(DuckTheme.page)
+                    .listRowBackground(DuckRowBackground())
                 }
             }
         }
@@ -438,6 +438,7 @@ private struct RecentDeleteGlass: View {
 
     var body: some View {
         SoftTopPage()
+            .overlay(DuckRowPressTint())
             .overlay(alignment: .trailing) {
                 if #available(iOS 26, *) {
                     Image(systemName: "trash")

@@ -119,6 +119,57 @@ extension View {
     }
 }
 
+/// The page colour behind a list row that can be tapped. It darkens while the row is held.
+struct DuckRowBackground: View {
+    var body: some View {
+        DuckTheme.page.overlay(DuckRowPressTint())
+    }
+}
+
+/// A row background of our own replaces the system's, and the pressed look goes with it.
+/// SwiftUI does not tell a background that its row is held, so this asks the cell it sits in.
+struct DuckRowPressTint: UIViewRepresentable {
+    func makeUIView(context: Context) -> TintView { TintView() }
+    func updateUIView(_ view: TintView, context: Context) {}
+
+    final class TintView: UIView {
+        private static let pressed = UIColor(DuckTheme.ink).withAlphaComponent(0.08)
+        private var held = false
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setHeld(false)
+            guard window != nil else { return }
+            var parent = superview
+            while let view = parent, !(view is UICollectionViewCell) { parent = view.superview }
+            guard let cell = parent as? UICollectionViewCell else { return }
+            cell.configurationUpdateHandler = { [weak self] _, state in
+                self?.setHeld(state.isHighlighted)
+            }
+        }
+
+        private func setHeld(_ value: Bool) {
+            guard value != held else { return }
+            held = value
+            if value {
+                backgroundColor = Self.pressed
+            } else {
+                UIView.animate(withDuration: 0.25, delay: 0, options: .allowUserInteraction) {
+                    self.backgroundColor = .clear
+                }
+            }
+        }
+    }
+}
+
 struct DuckStatusView: View {
     enum Kind {
         case love

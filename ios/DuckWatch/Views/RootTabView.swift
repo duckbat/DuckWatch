@@ -93,16 +93,6 @@ struct RootTabView: View {
             )
         }
         .environment(\.duckSafeAreaTop, safeAreaTop)
-        .overlay {
-            if showsSearchChrome && app.searchPresented && app.searchQuery.isEmpty {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .padding(.bottom, 88)
-                    .onTapGesture { closeSearch() }
-                    .accessibilityHidden(true)
-            }
-        }
         .overlay(alignment: .top) {
             if showsSearchChrome {
                 DuckSearchChrome(
