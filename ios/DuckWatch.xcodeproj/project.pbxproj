@@ -41,6 +41,7 @@
 		B1A100000000000000000007 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000017 /* Inter-Medium.ttf */; };
 		B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000018 /* Inter-SemiBold.ttf */; };
 		B1A100000000000000000009 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A100000000000000000019 /* Inter-Bold.ttf */; };
+		B1A10000000000000000000C /* Inter-BoldItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001D /* Inter-BoldItalic.ttf */; };
 		B1A10000000000000000000B /* Inter-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B1A10000000000000000001C /* Inter-Light.ttf */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* Assets.xcassets */; };
 		A10000000000000000000015 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* libz.tbd */; };
@@ -81,6 +82,7 @@
 		B1A100000000000000000017 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Medium.ttf"; path = "Fonts/Inter-Medium.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000018 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "Fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		B1A100000000000000000019 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "Fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
+		B1A10000000000000000001D /* Inter-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-BoldItalic.ttf"; path = "Fonts/Inter-BoldItalic.ttf"; sourceTree = "<group>"; };
 		B1A10000000000000000001C /* Inter-Light.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Light.ttf"; path = "Fonts/Inter-Light.ttf"; sourceTree = "<group>"; };
 		A1000000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 				B1A100000000000000000017 /* Inter-Medium.ttf */,
 				B1A100000000000000000018 /* Inter-SemiBold.ttf */,
 				B1A100000000000000000019 /* Inter-Bold.ttf */,
+				B1A10000000000000000001D /* Inter-BoldItalic.ttf */,
 				A10000000000000000000011 /* Info.plist */,
 			);
 			path = DuckWatch;
@@ -273,6 +276,7 @@
 				B1A100000000000000000007 /* Inter-Medium.ttf in Resources */,
 				B1A100000000000000000008 /* Inter-SemiBold.ttf in Resources */,
 				B1A100000000000000000009 /* Inter-Bold.ttf in Resources */,
+				B1A10000000000000000000C /* Inter-BoldItalic.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

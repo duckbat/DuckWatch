@@ -35,6 +35,10 @@ enum DuckTheme {
         .custom(face(weight), size: size)
     }
 
+    static func boldItalic(_ size: CGFloat) -> Font {
+        .custom("Inter-BoldItalic", size: size)
+    }
+
     static func heading(_ size: CGFloat) -> Font {
         .custom("Inter-SemiBold", size: size)
     }
@@ -87,9 +91,9 @@ extension View {
         }
     }
 
-    func duckPaper(cornerRadius: CGFloat = 4) -> some View {
-        background(DuckTheme.paper, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .shadow(color: Color(red: 60 / 255, green: 44 / 255, blue: 20 / 255).opacity(0.3), radius: 4.5, y: 5)
+    /// A thick card lying on the page, like the website's `paper`.
+    func duckPaper() -> some View {
+        background { DuckPaper() }
     }
 
     func duckCard(cornerRadius: CGFloat = DuckTheme.cardRadius) -> some View {
@@ -168,6 +172,85 @@ struct DuckRowPressTint: UIViewRepresentable {
             }
         }
     }
+}
+
+private struct DuckPaper: View {
+    var body: some View {
+        Rectangle()
+            .fill(DuckTheme.paper)
+            .overlay(alignment: .top) {
+                Color.white.frame(height: 1)
+            }
+            .background(alignment: .bottom) {
+                Color(red: 211 / 255, green: 208 / 255, blue: 200 / 255)
+                    .frame(height: 1)
+                    .offset(y: 1)
+            }
+            .background {
+                Image(uiImage: PaperShadow.image)
+                    .resizable(capInsets: PaperShadow.caps, resizingMode: .stretch)
+                    .padding(-PaperShadow.margin)
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+/// The website's `0 5px 9px -3px rgb(60 44 20 / 0.3)`, drawn once and stretched under every card, so scrolling never blurs.
+private enum PaperShadow {
+    static let margin: CGFloat = 16
+    /// How far into the card its corners still change the shadow.
+    private static let corner: CGFloat = 22
+    static let caps = EdgeInsets(
+        top: margin + corner,
+        leading: margin + corner,
+        bottom: margin + corner,
+        trailing: margin + corner
+    )
+
+    static let image: UIImage = {
+        let scale = 3
+        let card = 2 * Double(corner) + 1
+        let side = Int(card + 2 * Double(margin)) * scale
+        let sigma = 4.5
+        let spread = -3.0
+        let drop = 5.0
+        // A blurred rectangle is the product of its two blurred sides.
+        func blurred(_ pixel: Int, offset: Double) -> Double {
+            let point = (Double(pixel) + 0.5) / Double(scale) - Double(margin) - offset
+            let spreadOut = sigma * 2.0.squareRoot()
+            return (erf((point + spread) / spreadOut) - erf((point - card - spread) / spreadOut)) / 2
+        }
+        let across = (0..<side).map { blurred($0, offset: 0) }
+        let down = (0..<side).map { blurred($0, offset: drop) }
+        var pixels = [UInt8]()
+        pixels.reserveCapacity(side * side * 4)
+        for y in down {
+            for x in across {
+                let alpha = max(0, 0.3 * x * y)
+                for channel in [60.0, 44.0, 20.0, 255.0] {
+                    pixels.append(UInt8((channel * alpha).rounded()))
+                }
+            }
+        }
+        guard
+            let provider = CGDataProvider(data: Data(pixels) as CFData),
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let image = CGImage(
+                width: side,
+                height: side,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: side * 4,
+                space: space,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+            )
+        else { return UIImage() }
+        return UIImage(cgImage: image, scale: CGFloat(scale), orientation: .up)
+    }()
 }
 
 struct DuckStatusView: View {

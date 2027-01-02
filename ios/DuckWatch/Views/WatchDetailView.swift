@@ -73,7 +73,7 @@ struct WatchDetailView: View {
                     PriceChartView(days: history, currency: app.currency, fx: app.fx)
                 }
                 .padding(16)
-                .duckPaper(cornerRadius: 8)
+                .duckPaper()
 
                 listingSection(title: "Listings", items: prices.listings)
                 listingSection(title: "Shop offers", items: prices.offers)
@@ -103,7 +103,7 @@ struct WatchDetailView: View {
                         }
                     }
                     .padding(16)
-                    .duckPaper(cornerRadius: 8)
+                    .duckPaper()
                 }
 
                 if live?.refreshing == true {
@@ -163,7 +163,7 @@ struct WatchDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .duckPaper(cornerRadius: 8)
+        .duckPaper()
     }
 
     private func priceModeRow(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -212,7 +212,7 @@ struct WatchDetailView: View {
             }
         }
         .padding(16)
-        .duckPaper(cornerRadius: 8)
+        .duckPaper()
     }
 
     private var specsSheet: some View {

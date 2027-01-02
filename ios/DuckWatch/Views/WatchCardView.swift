@@ -1,64 +1,91 @@
 import SwiftUI
 import UIKit
 
+/// Sizes and spacing are those of `museumLabel` in the website's watch-card/styles.ts.
 struct MuseumLabelView: View {
     var model: WatchModel
     var small: Bool = false
-    var minHeight: CGFloat? = nil
+    /// Leaves room for a second title line, so cards next to each other are equally tall.
+    var equalHeight: Bool = false
     /// Cards show brand, title and reference. The watch page keeps the full label.
     var card: Bool = false
+    /// Follows Dynamic Type like the custom fonts do.
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 1
+
+    private static let lineHeight: CGFloat = 1.35
+    /// Inter's own line height.
+    private static let interLineHeight: CGFloat = 1.21
+
+    private var titleSize: CGFloat { small ? 12 : 13.5 }
+    private var topPadding: CGFloat { small ? 6 : 8 }
+    private var bottomPadding: CGFloat { small ? 8 : 10 }
+    private var fineGap: CGFloat { small ? 4 : 6 }
+
+    private var twoLineHeight: CGFloat {
+        let text = (titleSize * 3 + 11) * Self.lineHeight * typeScale
+        return (topPadding + text + fineGap + bottomPadding).rounded(.up)
+    }
 
     var body: some View {
         let split = WatchName.split(model)
-        let size = Double(model.size ?? "") ?? 0
-        let title = split.title.replacingOccurrences(of: "-", with: "\u{2011}")
-        VStack(alignment: .leading, spacing: 2) {
-            Text(model.brand)
-                .font(DuckTheme.sans(small ? 12 : 13.5, weight: .bold))
+        VStack(alignment: .leading, spacing: 0) {
+            line(Text(model.brand), size: titleSize, weight: .bold)
                 .foregroundStyle(DuckTheme.ink)
                 .lineLimit(1)
-            Text(titleLine(title: title, size: size))
-                .font(DuckTheme.sans(small ? 12 : 13.5, weight: .bold))
-                .italic()
+            line(Text(titleLine(split.title)), size: titleSize)
                 .foregroundStyle(DuckTheme.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if !card, !small, !split.detail.isEmpty {
-                Text(split.detail.replacingOccurrences(of: " · ", with: ", "))
-                    .font(DuckTheme.sans(12))
+                line(Text(split.detail.replacingOccurrences(of: " · ", with: ", ")), size: 12)
                     .foregroundStyle(DuckTheme.ink)
                     .lineLimit(1)
             }
-            Text(card ? "Ref. \(model.reference)" : referenceLine)
-                .font(DuckTheme.sans(11))
+            line(Text(card ? "Ref. \(model.reference)" : referenceLine), size: 11)
                 .foregroundStyle(DuckTheme.ink2)
-                .lineLimit(2)
+                .lineLimit(card ? 1 : 2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 4)
+                .padding(.top, fineGap)
             if !card, let market = model.market {
-                Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")")
-                    .font(DuckTheme.sans(11))
-                    .foregroundStyle(DuckTheme.ink2)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                line(
+                    Text("\(money(market.price, currency: market.currency)) · \(market.count) \(market.count == 1 ? "price" : "prices")"),
+                    size: 11
+                )
+                .foregroundStyle(DuckTheme.ink2)
+                .lineLimit(1)
+                .padding(.top, 4)
             }
         }
         .padding(.horizontal, small ? 8 : 10)
-        .padding(.top, small ? 6 : 8)
-        .padding(.bottom, small ? 8 : 10)
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .padding(.top, topPadding)
+        .padding(.bottom, bottomPadding)
+        .frame(maxWidth: .infinity, minHeight: equalHeight ? twoLineHeight : nil, alignment: .topLeading)
         .duckPaper()
     }
 
-    private func titleLine(title: String, size: Double) -> String {
-        if size > 0 && !splitTitleContainsSize(title, size: size) {
-            return "\(title), \(Int(size)) mm"
-        }
-        return title
+    /// CSS puts half of the extra line height above the first line and half below the last.
+    private func line(_ text: Text, size: CGFloat, weight: Font.Weight = .regular) -> some View {
+        let extra = size * (Self.lineHeight - Self.interLineHeight) * typeScale
+        return text
+            .font(DuckTheme.sans(size, weight: weight))
+            .lineSpacing(extra)
+            .padding(.vertical, extra / 2)
     }
 
-    private func splitTitleContainsSize(_ title: String, size: Double) -> Bool {
-        title.contains(String(Int(size)))
+    private func titleLine(_ title: String) -> AttributedString {
+        var name = AttributedString(title)
+        name.font = DuckTheme.boldItalic(titleSize)
+        guard let size = caseSize, !title.contains(size) else { return name }
+        return name + AttributedString(", \(size)\u{00a0}mm")
+    }
+
+    /// The catalog writes sizes as "41 mm" or "42.00 mm".
+    private var caseSize: String? {
+        guard
+            let number = model.size?.split(separator: " ").first.flatMap({ Double($0) }),
+            number > 0
+        else { return nil }
+        return number == number.rounded() ? String(Int(number)) : String(number)
     }
 
     private var referenceLine: String {
@@ -91,7 +118,7 @@ struct WatchCanvasView: View {
                         .resizable()
                         .scaledToFill()
                 }
-            WatchPhotoView(model: model, height: height * 0.8)
+            WatchPhotoView(model: model, height: height * 0.8, cutout: true)
                 .padding(height * 0.08)
         }
         .frame(maxWidth: .infinity)
@@ -108,11 +135,14 @@ struct WatchCanvasView: View {
             let h = geo.size.height
             ZStack {
                 FramedPlateView(frame: frame, size: CGSize(width: w, height: h))
-                WatchPhotoView(model: model, height: h * frame.height / 100)
+                WatchPhotoView(model: model, height: h * frame.height / 100, cutout: true)
                     .frame(width: w * 0.68, height: h * frame.height / 100)
                     .offset(y: h * ((frame.top + frame.height / 2) / 100 - 0.5))
+                Image(decorative: frame.imageName)
+                    .framePicture(card: CGSize(width: w, height: h))
             }
             .frame(width: w, height: h)
+            .contentShape(Rectangle())
         }
         .aspectRatio(300 / 364, contentMode: .fit)
         .frame(maxWidth: .infinity)
@@ -120,72 +150,132 @@ struct WatchCanvasView: View {
     }
 }
 
-/// Darkened back frame, canvas and front frame, drawn once per frame and size.
+/// The picture of a frame has a margin with its shadow on the wall: 8% on each side of the card and 11% below it.
+private enum FramePicture {
+    static let side: CGFloat = 0.08
+    static let bottom: CGFloat = 0.11
+
+    static func size(card: CGSize) -> CGSize {
+        CGSize(width: card.width * (1 + 2 * side), height: card.height * (1 + bottom))
+    }
+}
+
+private extension Image {
+    /// Lets the margin hang over the card without taking part in layout or touches.
+    func framePicture(card: CGSize) -> some View {
+        let size = FramePicture.size(card: card)
+        return resizable()
+            .frame(width: size.width, height: size.height)
+            .offset(y: card.height * FramePicture.bottom / 2)
+            .allowsHitTesting(false)
+    }
+}
+
+/// What hangs behind the watch: the darkened back of the frame and the cloth.
 private struct FramedPlateView: View {
     var frame: ArtFrame
     var size: CGSize
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        if size.width > 1, size.height > 1, let image = FramedPlateCache.image(frame: frame, size: size, scale: displayScale) {
-            Image(uiImage: image)
-                .resizable()
-                .frame(width: size.width, height: size.height)
-        } else {
-            FramedPlateArt(frame: frame, size: size)
+        if size.width > 1, size.height > 1 {
+            Image(uiImage: FramedPlateCache.image(frame: frame, size: size, scale: displayScale))
+                .framePicture(card: size)
         }
-    }
-}
-
-private struct FramedPlateArt: View {
-    var frame: ArtFrame
-    var size: CGSize
-
-    var body: some View {
-        let w = size.width
-        let h = size.height
-        ZStack {
-            Image(frame.imageName)
-                .resizable()
-                .scaledToFill()
-                .brightness(-0.6)
-                .frame(width: w * 1.16, height: h * 1.11)
-                .offset(y: h * 0.055)
-            Image("Canvas")
-                .resizable()
-                .scaledToFill()
-                .frame(width: w * 0.89, height: h * 0.89)
-                .clipShape(canvasClip(frame))
-            Image(frame.imageName)
-                .resizable()
-                .scaledToFill()
-                .frame(width: w * 1.16, height: h * 1.11)
-                .offset(y: h * 0.055)
-        }
-        .frame(width: w, height: h)
-    }
-
-    private func canvasClip(_ frame: ArtFrame) -> AnyShape {
-        if frame.oval {
-            return AnyShape(Ellipse())
-        }
-        return AnyShape(RoundedRectangle(cornerRadius: frame.radius * 80, style: .continuous))
     }
 }
 
 @MainActor
 private enum FramedPlateCache {
-    static var images: [String: UIImage] = [:]
+    private static let images: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 64 * 1024 * 1024
+        return cache
+    }()
 
-    static func image(frame: ArtFrame, size: CGSize, scale: CGFloat) -> UIImage? {
-        let key = "\(frame.name)|\(Int((size.width * scale).rounded()))x\(Int((size.height * scale).rounded()))"
-        if let hit = images[key] { return hit }
-        let renderer = ImageRenderer(content: FramedPlateArt(frame: frame, size: size))
-        renderer.scale = scale
-        renderer.isOpaque = false
-        guard let image = renderer.uiImage else { return nil }
-        images[key] = image
+    static func image(frame: ArtFrame, size: CGSize, scale: CGFloat) -> UIImage {
+        // The cloth's picture has two pixels per point, so a sharper plate would only take more memory.
+        let scale = min(scale, 2)
+        let key = "\(frame.name)|\(Int((size.width * scale).rounded()))x\(Int((size.height * scale).rounded()))" as NSString
+        if let hit = images.object(forKey: key) { return hit }
+        let image = draw(frame: frame, card: size, scale: scale)
+        images.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * scale * scale) * 4)
         return image
+    }
+
+    private static func draw(frame: ArtFrame, card: CGSize, scale: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+        format.preferredRange = .standard
+        let size = FramePicture.size(card: card)
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let picture = CGRect(origin: .zero, size: size)
+            UIImage(named: frame.imageName)?.draw(in: picture)
+            // Like the website's brightness(0.4). Source-atop keeps the picture's own transparency.
+            UIColor(white: 0, alpha: 0.6).setFill()
+            context.fill(picture, blendMode: .sourceAtop)
+
+            let cloth = CGRect(
+                x: card.width * (FramePicture.side + 0.055),
+                y: card.height * 0.055,
+                width: card.width * 0.89,
+                height: card.height * 0.89
+            )
+            context.cgContext.addPath(ClothShape(corner: frame.corner).path(in: cloth).cgPath)
+            context.cgContext.clip()
+            UIColor(red: 253 / 255, green: 253 / 255, blue: 252 / 255, alpha: 1).setFill()
+            context.fill(cloth)
+            let weave = UIImage(named: "Canvas")
+            let tile: CGFloat = 360
+            for y in stride(from: cloth.minY, to: cloth.maxY, by: tile) {
+                for x in stride(from: cloth.minX, to: cloth.maxX, by: tile) {
+                    weave?.draw(in: CGRect(x: x, y: y, width: tile, height: tile))
+                }
+            }
+        }
+    }
+}
+
+/// A rectangle with elliptical corners, like a CSS border radius in percent.
+private struct ClothShape: Shape {
+    var corner: ArtFrame.Corner
+
+    func path(in rect: CGRect) -> Path {
+        let rx = rect.width * corner.x
+        let ry = rect.height * corner.y
+        let bottomX = corner.topOnly ? 0 : rx
+        let bottomY = corner.topOnly ? 0 : ry
+        // How far the control points of a quarter ellipse lie from its corner.
+        let pull: CGFloat = 1 - 0.5523
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + rx, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - rx, y: rect.minY))
+        path.addCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY + ry),
+            control1: CGPoint(x: rect.maxX - rx * pull, y: rect.minY),
+            control2: CGPoint(x: rect.maxX, y: rect.minY + ry * pull)
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottomY))
+        path.addCurve(
+            to: CGPoint(x: rect.maxX - bottomX, y: rect.maxY),
+            control1: CGPoint(x: rect.maxX, y: rect.maxY - bottomY * pull),
+            control2: CGPoint(x: rect.maxX - bottomX * pull, y: rect.maxY)
+        )
+        path.addLine(to: CGPoint(x: rect.minX + bottomX, y: rect.maxY))
+        path.addCurve(
+            to: CGPoint(x: rect.minX, y: rect.maxY - bottomY),
+            control1: CGPoint(x: rect.minX + bottomX * pull, y: rect.maxY),
+            control2: CGPoint(x: rect.minX, y: rect.maxY - bottomY * pull)
+        )
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + ry))
+        path.addCurve(
+            to: CGPoint(x: rect.minX + rx, y: rect.minY),
+            control1: CGPoint(x: rect.minX, y: rect.minY + ry * pull),
+            control2: CGPoint(x: rect.minX + rx * pull, y: rect.minY)
+        )
+        path.closeSubpath()
+        return path
     }
 }
 
@@ -218,7 +308,7 @@ struct WatchCardView: View {
             MuseumLabelView(
                 model: model,
                 small: compactLabel || (compact && !framed),
-                minHeight: equalHeight ? ((compactLabel || (compact && !framed)) ? 68 : 78) : nil,
+                equalHeight: equalHeight,
                 card: true
             )
             .padding(.horizontal, framed ? 14 : 6)

@@ -11,8 +11,8 @@ struct WatchCarouselView: View {
 
     private let cardWidth: CGFloat = 248
     private let canvasHeight: CGFloat = 292
-    /// Fits the framed card and the shorter label, with room for the side-card tilt.
-    private let stageHeight: CGFloat = 430
+    /// Fits the framed card and a label with a title of two lines, with room for the side-card tilt.
+    private let stageHeight: CGFloat = 464
     private let spacing: CGFloat = 30
     private let copies = 5
 
@@ -22,7 +22,7 @@ struct WatchCarouselView: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     let motionOff = reduceMotion
-                    LazyHStack(alignment: .center, spacing: spacing) {
+                    LazyHStack(alignment: .top, spacing: spacing) {
                         ForEach(loopItems) { item in
                             NavigationLink(value: item.model) {
                                 WatchCardView(model: item.model, framed: true, frameIndex: item.frameIndex, canvasHeight: canvasHeight)
@@ -68,7 +68,7 @@ struct WatchCarouselView: View {
             }
         }
         .frame(height: stageHeight)
-        .padding(.bottom, 28)
+        .padding(.bottom, 12)
     }
 
     private var middleCopy: Int { copies / 2 }

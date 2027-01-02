@@ -18,7 +18,7 @@ struct HomeView: View {
                         HStack(alignment: .top, spacing: 14) {
                             ForEach(app.homeRecent) { model in
                                 NavigationLink(value: model) {
-                                    WatchCardView(model: model, compact: true, equalHeight: true)
+                                    WatchCardView(model: model, compact: true)
                                         .frame(width: 124)
                                 }
                                 .buttonStyle(.plain)
