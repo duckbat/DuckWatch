@@ -93,23 +93,19 @@ struct RootTabView: View {
             )
         }
         .environment(\.duckSafeAreaTop, safeAreaTop)
-        .overlay(alignment: .top) {
-            if showsSearchChrome {
-                DuckSearchChrome(
-                    query: $app.searchQuery,
-                    isPresented: $app.searchPresented,
-                    focused: $searchFocused,
-                    onSubmit: { app.searchSubmitCount += 1 },
-                    onCancel: {
-                        DuckHaptics.tap()
-                        closeSearch()
-                    }
-                )
-                .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
-                .padding(.horizontal, DuckChrome.buttonTrailing)
-                .ignoresSafeArea(edges: .top)
-                .id("duck-search-chrome")
-            }
+        .background {
+            DuckSearchChrome(
+                query: $app.searchQuery,
+                isPresented: $app.searchPresented,
+                focused: $searchFocused,
+                visible: showsSearchChrome,
+                reduceMotion: reduceMotion,
+                onSubmit: { app.searchSubmitCount += 1 },
+                onCancel: {
+                    DuckHaptics.tap()
+                    closeSearch()
+                }
+            )
         }
         .background(DismissSearchKeyboard(isActive: showsSearchChrome && searchFocused))
         .onChange(of: searchFocused) { _, focused in

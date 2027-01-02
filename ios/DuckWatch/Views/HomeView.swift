@@ -96,6 +96,7 @@ struct HomeView: View {
         .duckHideScrollEdge()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Home")
+        .duckSearchBar()
         .task(id: scopeKey) {
             await load(force: false)
         }

@@ -22,7 +22,6 @@ struct SearchView: View {
     @State private var recentID: RecentSearch.ID?
     /// Set when the field opens over results, so closing it also ends a search that has only filters.
     @State private var closingEndsSearch = false
-    @State private var markHidden = false
     @Environment(\.duckSafeAreaTop) private var safeAreaTop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -45,6 +44,7 @@ struct SearchView: View {
         .ignoresSafeArea(edges: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Search")
+        .duckSearchBar()
         .navigationDestination(for: BrandFacet.self) { BrandModelsView(brand: $0) }
         .navigationDestination(for: ModelLine.self) { line in
             BrandFamilyView(brand: line.model.brand, family: line.family)
@@ -81,12 +81,7 @@ struct SearchView: View {
         }
         .onChange(of: app.searchPresented, initial: true) { _, presented in
             if presented {
-                markHidden = true
                 closingEndsSearch = !showingIdle
-            } else {
-                // Closing also drops the keyboard and swaps the rows, and the list applies all of that without animation.
-                // The duck waits one turn so its fade is not swallowed.
-                DispatchQueue.main.async { markHidden = app.searchPresented }
             }
             if !presented && app.parkedSearch == nil && !app.hasSearchText && closingEndsSearch {
                 endSearch()
@@ -215,9 +210,7 @@ struct SearchView: View {
     }
 
     private var searchBrandRow: some View {
-        DuckLogoMark()
-            .modifier(DuckSearchMarkFade(presented: searchPresented || markHidden, reduceMotion: reduceMotion))
-            .accessibilityHidden(searchPresented)
+        DuckSearchMark(presented: searchPresented, reduceMotion: reduceMotion)
             .listRowBackground(DuckTheme.page)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: DuckChrome.brandTop(safeAreaTop: safeAreaTop), leading: DuckChrome.brandLeading, bottom: 12, trailing: 20))
@@ -506,354 +499,83 @@ private struct RecentSearchLabel: View {
     }
 }
 
-/// Search button and field as one piece of glass. The pill always exists and rests on the button,
-/// so opening and closing only move it. Nothing is inserted, removed or swapped on the way.
-struct DuckSearchChrome: View {
+/// Connects the one search bar of the app to its state. It draws nothing: the bar sits in the `DuckSearchSlotView`
+/// of the page in front, and `DuckSearchGlassView` draws and moves it.
+struct DuckSearchChrome: UIViewRepresentable {
     @Binding var query: String
     @Binding var isPresented: Bool
     @Binding var focused: Bool
+    /// False while a pushed page or another tab covers Home and Search.
+    var visible: Bool
+    var reduceMotion: Bool
     var onSubmit: () -> Void
     var onCancel: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The pill's left edge.
-    @State private var stretched = false
-    /// The pill's right edge. It trails the left edge, which is what forms the neck before the close button.
-    @State private var split = false
-    @State private var closingText = ""
-
-    private static let restGap: CGFloat = 12
-    /// Must stay under `restGap`, or the field and the close button stay joined when open.
-    private static let blendDistance: CGFloat = 6
-    private static let textLeading: CGFloat = 48
-    private static let placeholder = "Brand, model or reference"
-
-    private static let stretchSpring = Animation.spring(duration: 0.34, bounce: 0.26)
-    private static let splitSpring = Animation.spring(duration: 0.46, bounce: 0)
-    private static let mergeSpring = Animation.spring(duration: 0.30, bounce: 0)
-    private static let fade = Animation.easeInOut(duration: 0.2)
-
-    var body: some View {
-        GeometryReader { geo in
-            let button = DuckChrome.buttonSize
-            let full = max(button, geo.size.width)
-            let fieldWidth = max(button, full - button - Self.restGap)
-            let edges = pillEdges(full: full)
-            ZStack(alignment: .topLeading) {
-                AnimatedLength(value: edges.leading) { leading in
-                    AnimatedLength(value: edges.trailing) { trailing in
-                        let current = EdgeInsets(top: 0, leading: leading, bottom: 0, trailing: trailing)
-                        ZStack(alignment: .topLeading) {
-                            glass(edges: current)
-                            slidingLabel(fieldWidth: fieldWidth)
-                                .padding(current)
-                        }
-                    }
-                }
-                field
-                    .frame(width: fieldWidth, height: button)
-                trailingButton
-                    .frame(width: full, alignment: .trailing)
-            }
-            .frame(width: full, height: button, alignment: .topLeading)
-        }
-        .frame(height: DuckChrome.buttonSize)
-        .onAppear {
-            stretched = isPresented
-            split = isPresented
-        }
-        .onChange(of: isPresented) { _, presented in
-            move(presented: presented)
-        }
-        .onChange(of: query) { old, new in
-            // Closing clears the query at once. Keep the words so they can fade with the pill.
-            if new.isEmpty, !isPresented { closingText = old }
-        }
-    }
-
-    private func move(presented: Bool) {
-        if presented { closingText = "" }
-        let left = reduceMotion ? Self.fade : (presented ? Self.stretchSpring : Self.mergeSpring)
-        let right = reduceMotion ? Self.fade : (presented ? Self.splitSpring : Self.mergeSpring)
-        withAnimation(left) { stretched = presented }
-        withAnimation(right) { split = presented }
-    }
-
-    private func open() {
-        DuckSearchFieldStore.open($isPresented)
-    }
-
-    /// With Reduce Motion the pill stays in its open place and only fades.
-    private func pillEdges(full: CGFloat) -> EdgeInsets {
-        EdgeInsets(
-            top: 0,
-            leading: stretched || reduceMotion ? 0 : full - DuckChrome.buttonSize,
-            bottom: 0,
-            trailing: split || reduceMotion ? DuckChrome.buttonSize + Self.restGap : 0
-        )
-    }
-
-    @ViewBuilder
-    private func glass(edges: EdgeInsets) -> some View {
-        let button = DuckChrome.buttonSize
-        if #available(iOS 26, *) {
-            let pill = Color.clear
-                .frame(height: button)
-                .glassEffect(.regular.interactive(), in: Capsule())
-                .padding(edges)
-            let circle = Color.clear
-                .frame(width: button, height: button)
-                .glassEffect(.regular.interactive(), in: Circle())
-            if reduceMotion {
-                // Glass in a container ignores opacity, and glass faded from outside flashes bright as it returns.
-                GlassEffectContainer(spacing: Self.blendDistance) {
-                    ZStack(alignment: .trailing) {
-                        if stretched {
-                            pill.glassEffectTransition(.materialize)
-                        }
-                        circle
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-            } else {
-                GlassEffectContainer(spacing: Self.blendDistance) {
-                    ZStack(alignment: .trailing) {
-                        pill
-                        circle
-                    }
-                }
-            }
-        } else {
-            ZStack(alignment: .trailing) {
-                Color.clear
-                    .frame(height: button)
-                    .duckGlassCapsule()
-                    .padding(edges)
-                    .opacity(stretched ? 1 : 0)
-                Color.clear
-                    .frame(width: button, height: button)
-                    .duckGlassCircle()
-            }
-        }
-    }
-
-    /// The magnifier sits at the same inset in the button and in the field, so it rides the pill's left edge both ways.
-    private func slidingLabel(fieldWidth: CGFloat) -> some View {
-        ZStack(alignment: .leading) {
-            searchIcon
-                .opacity(reduceMotion && !stretched ? 0 : 1)
-            Text(closingText.isEmpty ? Self.placeholder : closingText)
-                .font(DuckTheme.sans(16))
-                .foregroundStyle(closingText.isEmpty ? DuckTheme.muted : DuckTheme.ink)
-                .lineLimit(1)
-                .padding(.leading, Self.textLeading)
-                .padding(.trailing, 16)
-                .opacity(query.isEmpty ? 1 : 0)
-                .animation(nil, value: query.isEmpty)
-                .modifier(SearchBlurFade(shown: stretched, reduceMotion: reduceMotion))
-        }
-        .frame(width: fieldWidth, height: DuckChrome.buttonSize, alignment: .leading)
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .clipShape(Capsule())
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// Holds still at its open position, so the text field is never laid out again during the motion.
-    private var field: some View {
-        ZStack(alignment: .trailing) {
-            DuckSearchTextField(text: $query, focused: $focused, wantsFocus: isPresented, onSubmit: onSubmit)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.leading, Self.textLeading)
-                .padding(.trailing, Self.textLeading)
-                .opacity(isPresented ? 1 : 0)
-                // The caret stands still, so it waits for the placeholder to stop moving past it.
-                .animation(isPresented ? .easeOut(duration: 0.12).delay(fieldDelay) : nil, value: isPresented)
-            Button {
-                DuckHaptics.tap()
-                query = ""
-                DuckSearchFieldStore.focus()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 18))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, DuckTheme.ink)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.trailing, 4)
-            .opacity(query.isEmpty ? 0 : 1)
-            .animation(.easeOut(duration: 0.12), value: query.isEmpty)
-            .allowsHitTesting(!query.isEmpty)
-            .accessibilityHidden(query.isEmpty)
-            .accessibilityLabel("Clear text")
-        }
-        .allowsHitTesting(isPresented)
-        .accessibilityHidden(!isPresented)
-    }
-
-    private var fieldDelay: Double {
-        // Opening with words already in the field has no placeholder to wait for.
-        reduceMotion || !query.isEmpty ? 0.14 : 0.38
-    }
-
-    private var trailingButton: some View {
-        Button {
-            if isPresented {
-                onCancel()
-            } else {
-                open()
-            }
-        } label: {
-            ZStack {
-                if reduceMotion {
-                    searchIcon
-                        .opacity(stretched ? 0 : 1)
-                }
-                Image(systemName: "xmark")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(DuckTheme.ink)
-                    .modifier(SearchBlurFade(shown: stretched, reduceMotion: reduceMotion))
-            }
-            .frame(width: DuckChrome.buttonSize, height: DuckChrome.buttonSize)
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isPresented ? "Close search" : "Search")
-    }
-
-    private var searchIcon: some View {
-        Image(systemName: "magnifyingglass")
-            .font(.system(size: 20, weight: .medium))
-            .foregroundStyle(DuckTheme.ink)
-            .frame(width: DuckChrome.buttonSize, height: DuckChrome.buttonSize)
-    }
-}
-
-/// Hands its content the in-between value on every frame.
-/// `.padding(EdgeInsets)` animates all its edges as one value, so a second spring would take over the first edge too.
-/// It also lets a child's own `.animation` move that child on a different curve from the glass.
-private struct AnimatedLength<Content: View>: View, Animatable {
-    var value: CGFloat
-    @ViewBuilder var content: (CGFloat) -> Content
-
-    var animatableData: CGFloat {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View {
-        content(value)
-    }
-}
-
-/// Comes into focus while the pill opens and is gone before it has closed.
-private struct SearchBlurFade: ViewModifier {
-    var shown: Bool
-    var reduceMotion: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .blur(radius: shown || reduceMotion ? 0 : 6)
-            .opacity(shown ? 1 : 0)
-            .animation(shown ? .easeOut(duration: 0.22).delay(reduceMotion ? 0 : 0.04) : .easeOut(duration: 0.14), value: shown)
-    }
-}
-
-/// Duck leaves quickly when search opens, and returns from blur to sharp when it closes.
-struct DuckSearchMarkFade: ViewModifier {
-    var presented: Bool
-    var reduceMotion: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .blur(radius: presented && !reduceMotion ? 8 : 0)
-            .opacity(presented ? 0 : 1)
-            .animation(.easeOut(duration: presented ? 0.08 : 0.25), value: presented)
-    }
-}
-
-/// One field for Home and Search, so a tab switch cannot drop first responder or typed letters.
-@MainActor
-enum DuckSearchFieldStore {
-    static weak var field: UITextField?
-
-    static func focus() {
-        guard let field, field.window != nil, !field.isFirstResponder else { return }
-        field.becomeFirstResponder()
-    }
-
-    /// The search button and the pull on Home and Search both open search here, so they stay the same.
-    static func open(_ isPresented: Binding<Bool>) {
-        DuckHaptics.tap()
-        // The first keyboard of a session loads on the main thread. Doing it before the motion starts
-        // costs a short wait instead of dropped frames.
-        focus()
-        isPresented.wrappedValue = true
-    }
-}
-
-private struct DuckSearchTextField: UIViewRepresentable {
-    @Binding var text: String
-    @Binding var focused: Bool
-    var wantsFocus: Bool
-    var onSubmit: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text, focused: $focused, onSubmit: onSubmit)
+        Coordinator(parent: self)
     }
 
-    func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
-        DuckSearchFieldStore.field = field
-        field.borderStyle = .none
-        field.backgroundColor = .clear
-        field.font = UIFont(name: "Inter-Regular", size: 16)
-        field.textColor = UIColor(red: 31 / 255, green: 30 / 255, blue: 27 / 255, alpha: 1)
-        field.tintColor = UIColor(red: 138 / 255, green: 98 / 255, blue: 0 / 255, alpha: 1)
-        field.returnKeyType = .search
-        field.autocorrectionType = .no
-        field.autocapitalizationType = .none
-        field.delegate = context.coordinator
-        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
-        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        field.accessibilityIdentifier = "DuckSearchField"
-        field.accessibilityLabel = "Search field"
-        // Going back to an open search makes a new field, and that must not bring up the keyboard.
-        context.coordinator.wantsFocus = wantsFocus
-        return field
-    }
-
-    func updateUIView(_ field: UITextField, context: Context) {
+    func makeUIView(context: Context) -> UIView {
         let coordinator = context.coordinator
-        coordinator.text = $text
-        coordinator.focused = $focused
-        coordinator.onSubmit = onSubmit
-        if field.text != text {
-            field.text = text
+        let glass = DuckSearchFieldStore.glass
+        glass.field.delegate = coordinator
+        glass.field.addTarget(coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        glass.onOpen = { [weak coordinator] in
+            guard let coordinator else { return }
+            DuckSearchFieldStore.open(coordinator.parent.$isPresented)
         }
-        // Only on a change. Asking on every update would bring back a keyboard the user has dismissed.
-        if coordinator.wantsFocus != wantsFocus {
-            coordinator.wantsFocus = wantsFocus
-            coordinator.syncFocus(field)
+        glass.onClose = { [weak coordinator] in
+            DuckSearchFieldStore.glass.move(open: false)
+            DuckSearchFieldStore.afterMotionStarts { coordinator?.parent.onCancel() }
+        }
+        glass.onClear = { [weak coordinator] in
+            DuckHaptics.tap()
+            coordinator?.parent.query = ""
+            DuckSearchFieldStore.focus()
+        }
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        let coordinator = context.coordinator
+        let glass = DuckSearchFieldStore.glass
+        coordinator.parent = self
+        glass.reduceMotion = reduceMotion
+        // Only on a change. Asking on every update would bring back a keyboard the user has dismissed,
+        // and would undo a tap whose new value is still on its way here.
+        if coordinator.presented != isPresented {
+            coordinator.presented = isPresented
+            if isPresented && !visible {
+                // A search that comes back under a pushed page is already open when that page leaves.
+                glass.appear(open: true)
+            } else {
+                glass.move(open: isPresented)
+                DuckSearchFieldStore.afterMotionStarts { [weak coordinator] in coordinator?.syncFocus() }
+            }
+        }
+        if glass.field.text != query {
+            glass.field.text = query
+            glass.textChanged()
+        }
+        if !visible, glass.field.isFirstResponder {
+            DispatchQueue.main.async { [weak coordinator] in
+                if coordinator?.parent.visible == false { glass.field.resignFirstResponder() }
+            }
         }
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
-        var text: Binding<String>
-        var focused: Binding<Bool>
-        var wantsFocus = false
-        var onSubmit: () -> Void
+        var parent: DuckSearchChrome
+        var presented = false
 
-        init(text: Binding<String>, focused: Binding<Bool>, onSubmit: @escaping () -> Void) {
-            self.text = text
-            self.focused = focused
-            self.onSubmit = onSubmit
+        init(parent: DuckSearchChrome) {
+            self.parent = parent
         }
 
         @objc func changed(_ field: UITextField) {
-            text.wrappedValue = field.text ?? ""
+            parent.query = field.text ?? ""
         }
 
         func textFieldDidBeginEditing(_ textField: UITextField) {
@@ -868,18 +590,19 @@ private struct DuckSearchTextField: UIViewRepresentable {
         /// Reading the field then also skips a brief loss during the switch to the Search tab.
         private func reportFocus(of field: UITextField) {
             DispatchQueue.main.async { [weak self, weak field] in
-                guard let self, let field, self.focused.wrappedValue != field.isFirstResponder else { return }
-                self.focused.wrappedValue = field.isFirstResponder
+                guard let self, let field, self.parent.focused != field.isFirstResponder else { return }
+                self.parent.focused = field.isFirstResponder
             }
         }
 
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-            onSubmit()
+            parent.onSubmit()
             return true
         }
 
-        func syncFocus(_ field: UITextField) {
-            if wantsFocus {
+        func syncFocus() {
+            let field = DuckSearchFieldStore.glass.field
+            if presented {
                 requestFocus(field, attempt: 0)
             } else if field.isFirstResponder {
                 field.resignFirstResponder()
@@ -887,7 +610,7 @@ private struct DuckSearchTextField: UIViewRepresentable {
         }
 
         private func requestFocus(_ field: UITextField, attempt: Int) {
-            guard wantsFocus, !field.isFirstResponder else { return }
+            guard presented, parent.visible, !field.isFirstResponder else { return }
             if field.window != nil, field.becomeFirstResponder() { return }
             guard attempt < 20 else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self, weak field] in
@@ -895,6 +618,114 @@ private struct DuckSearchTextField: UIViewRepresentable {
                 self.requestFocus(field, attempt: attempt + 1)
             }
         }
+    }
+}
+
+/// One bar for Home and Search, so a tab switch cannot drop first responder or typed letters.
+@MainActor
+enum DuckSearchFieldStore {
+    static let glass = DuckSearchGlassView()
+
+    static func focus() {
+        guard glass.field.window != nil, !glass.field.isFirstResponder else { return }
+        glass.field.becomeFirstResponder()
+    }
+
+    /// The search button and the pull on Home and Search both open search here, so they stay the same.
+    static func open(_ isPresented: Binding<Bool>) {
+        glass.move(open: true)
+        afterMotionStarts {
+            DuckHaptics.tap()
+            isPresented.wrappedValue = true
+            focus()
+        }
+    }
+
+    /// The keyboard and the pages below can hold the main thread for a long time, and a motion that is not yet
+    /// committed waits with it. Waiting a turn also keeps the flush out of a running SwiftUI update.
+    static func afterMotionStarts(_ work: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async {
+            CATransaction.flush()
+            work()
+        }
+    }
+}
+
+extension View {
+    /// Puts the search bar on a tab's first page. It is part of the page, so it slides and is covered together with it.
+    func duckSearchBar() -> some View {
+        modifier(DuckSearchBar())
+    }
+}
+
+private struct DuckSearchBar: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(\.duckSafeAreaTop) private var safeAreaTop
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if app.searchPresented && app.searchQuery.isEmpty {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .ignoresSafeArea()
+                        .onTapGesture { app.closeSearchChrome() }
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .top) {
+                DuckSearchSlot()
+                    .frame(height: DuckChrome.buttonSize)
+                    .padding(.top, DuckChrome.buttonTop(safeAreaTop: safeAreaTop))
+                    .padding(.horizontal, DuckChrome.buttonTrailing)
+                    .ignoresSafeArea(edges: .top)
+            }
+    }
+}
+
+private struct DuckSearchSlot: UIViewRepresentable {
+    func makeUIView(context: Context) -> DuckSearchSlotView {
+        DuckSearchSlotView()
+    }
+
+    func updateUIView(_ view: DuckSearchSlotView, context: Context) {}
+}
+
+/// Holds the shared bar while its page is on screen. The bar stays here when the page is covered by a pushed one,
+/// so it comes back as it was, in the first frame.
+private final class DuckSearchSlotView: UIView {
+    private static let standIn = DuckSearchGlassView()
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let glass = DuckSearchFieldStore.glass
+        if window == nil {
+            if Self.standIn.superview === self { Self.standIn.removeFromSuperview() }
+            return
+        }
+        // Both pages are in the window during a tab switch, so the field keeps first responder on the way over.
+        // The old page is still visible for a few frames and would otherwise lose its bar before it fades.
+        if let old = glass.superview as? DuckSearchSlotView, old !== self, old.window != nil {
+            Self.standIn.copyLook(of: glass)
+            old.addSubview(Self.standIn)
+        }
+        addSubview(glass)
+        setNeedsLayout()
+    }
+
+    override func didAddSubview(_ subview: UIView) {
+        super.didAddSubview(subview)
+        if subview === DuckSearchFieldStore.glass, Self.standIn.superview === self { Self.standIn.removeFromSuperview() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for view in subviews { view.frame = bounds }
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
     }
 }
 

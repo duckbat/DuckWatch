@@ -27,6 +27,7 @@
 		1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */; };
 		CC349025420085FF0B208245 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */; };
 		A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */; };
+		A7C083D5D45B9987F2A77364 /* SearchGlassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */; };
 		ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC95CE82258E5471BCD821D /* WatchCardView.swift */; };
 		ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469A5F9BF5074C432B139632 /* WatchDetailView.swift */; };
 		67BAEC67952106283E987E16 /* WatchPhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */; };
@@ -68,6 +69,7 @@
 		9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceChartView.swift; sourceTree = "<group>"; };
 		C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
 		C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchGlassView.swift; sourceTree = "<group>"; };
 		5BC95CE82258E5471BCD821D /* WatchCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCardView.swift; sourceTree = "<group>"; };
 		469A5F9BF5074C432B139632 /* WatchDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDetailView.swift; sourceTree = "<group>"; };
 		A402B53DDAA4418FBE853BA1 /* WatchPhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchPhotoView.swift; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				9B385FBD3E6D5F69A25C293A /* PriceChartView.swift */,
 				C1266015D55A7BF9D3DBA5F5 /* RootTabView.swift */,
 				C2FE3CFFD5F0A3F3D190D43C /* SearchView.swift */,
+				C2FE3CFFD5F0A3F3D190D43D /* SearchGlassView.swift */,
 				D1B100000000000000000001 /* SwipeBack.swift */,
 				5BC95CE82258E5471BCD821D /* WatchCardView.swift */,
 				469A5F9BF5074C432B139632 /* WatchDetailView.swift */,
@@ -307,6 +310,7 @@
 				1B3A29FD36B042B76FD8C0E0 /* PriceChartView.swift in Sources */,
 				CC349025420085FF0B208245 /* RootTabView.swift in Sources */,
 				A7C083D5D45B9987F2A77363 /* SearchView.swift in Sources */,
+				A7C083D5D45B9987F2A77364 /* SearchGlassView.swift in Sources */,
 				D1B100000000000000000002 /* SwipeBack.swift in Sources */,
 				ADEC8054323B0D558C594F96 /* WatchCardView.swift in Sources */,
 				ACC7ED3920ED30DC5955EF61 /* WatchDetailView.swift in Sources */,
