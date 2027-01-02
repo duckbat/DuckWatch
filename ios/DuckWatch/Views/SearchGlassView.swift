@@ -27,6 +27,8 @@ final class DuckSearchGlassView: UIView {
     private let stage: UIVisualEffectView
     private let pill = SearchGlassShape()
     private let circle = SearchGlassShape()
+    /// Stands in for the circle while search closes. See `absorbCircle`.
+    private let drop = SearchGlassShape(interactive: false)
     private let clip = UIView()
     private let pillIcon = UIImageView()
     private let circleIcon = UIImageView()
@@ -61,6 +63,8 @@ final class DuckSearchGlassView: UIView {
         let symbol = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         addSubview(stage)
         circle.add(to: stage.contentView)
+        drop.add(to: stage.contentView)
+        drop.isHidden = true
         pill.add(to: stage.contentView)
 
         clip.layer.cornerRadius = Self.button / 2
@@ -68,6 +72,7 @@ final class DuckSearchGlassView: UIView {
         clip.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         clip.frame = pill.contentView.bounds
         pill.contentView.addSubview(clip)
+        pill.resizesAlong = [pill.contentView, clip]
 
         for icon in [pillIcon, circleIcon] {
             icon.image = UIImage(systemName: "magnifyingglass", withConfiguration: magnifier)
@@ -75,6 +80,7 @@ final class DuckSearchGlassView: UIView {
             icon.contentMode = .center
         }
         let crossImage = UIImage(systemName: "xmark", withConfiguration: symbol)?.withTintColor(ink, renderingMode: .alwaysOriginal)
+        words.setTiming(showDelay: 0.09, showDuration: 0.16, hideDuration: 0.10)
         cross.show(image: crossImage, in: CGSize(width: Self.button, height: Self.button))
 
         field.borderStyle = .none
@@ -100,6 +106,10 @@ final class DuckSearchGlassView: UIView {
             guard let self else { return }
             isOpen ? onClose() : onOpen()
         }, for: .touchUpInside)
+        circleButton.addAction(UIAction { [weak self] _ in self?.circle.followHold() }, for: .touchDown)
+        // Added after the action above, which still needs the held size.
+        let letGo = UIAction { [weak self] _ in self?.circle.forgetHold() }
+        circleButton.addAction(letGo, for: [.touchUpInside, .touchUpOutside, .touchCancel])
 
         for view in [pillIcon, words, field, clearButton, openButton] { clip.addSubview(view) }
         for view in [circleIcon, cross, circleButton] { circle.contentView.addSubview(view) }
@@ -124,7 +134,8 @@ final class DuckSearchGlassView: UIView {
         words.frame = CGRect(x: Self.textLeading, y: 0, width: max(0, fieldWidth - Self.textLeading - 16), height: button)
         field.frame = CGRect(x: Self.textLeading, y: 0, width: max(0, fieldWidth - Self.textLeading - button), height: button)
         clearButton.frame = CGRect(x: fieldWidth - button, y: 0, width: button, height: button)
-        circle.place(CGRect(x: max(0, bounds.width - button), y: 0, width: button, height: button))
+        circle.place(closedPill)
+        drop.place(closedPill)
         drawWords()
         settle()
     }
@@ -177,34 +188,70 @@ final class DuckSearchGlassView: UIView {
         if reduceMotion {
             fadePill()
         } else {
-            circle.isHidden = false
-            let target = open ? openPill : closedPill
+            // One edge leads and the other trails, which forms the neck before the close button, or closes it again.
+            // The two springs add up, so each edge keeps its own, also when reversed halfway.
             if open {
-                // The left edge leads and the right edge trails, which forms the neck before the close button.
-                // UIKit adds the two springs together, so each edge keeps its own, also when reversed halfway.
-                let leftOnly = CGRect(x: target.minX, y: 0, width: pill.target.maxX - target.minX, height: Self.button)
-                spring(0.34, bounce: 0.22) { self.pill.place(leftOnly) }
-                spring(0.46, bounce: 0) { self.pill.place(target) }
+                releaseCircle()
+                let leftFirst = CGRect(x: 0, y: 0, width: pill.target.maxX, height: Self.button)
+                pill.move(to: leftFirst, duration: 0.34, bounce: 0.22)
+                pill.move(to: openPill, duration: 0.46)
             } else {
-                spring(0.30, bounce: 0) { self.pill.place(target) } completion: {
+                absorbCircle()
+                let rightFirst = CGRect(x: pill.target.minX, y: 0, width: bounds.width - pill.target.minX, height: Self.button)
+                pill.move(to: rightFirst, duration: 0.20, delay: Self.glassMerges ? 0 : 0.05)
+                pill.move(to: closedPill, duration: 0.34) { [weak self] in
                     // A second circle under the resting button would stay put while a held button grows.
-                    if move == self.moveCount { self.circle.isHidden = true }
+                    guard let self, move == moveCount else { return }
+                    circle.isHidden = true
+                    drop.isHidden = true
                 }
             }
-            pill.requestFullFrameRate(for: 0.6)
         }
         words.set(shown: open, reduceMotion: reduceMotion)
         cross.set(shown: open, reduceMotion: reduceMotion)
         showField(animated: true)
     }
 
-    private func spring(_ duration: TimeInterval, bounce: CGFloat, _ changes: @escaping () -> Void, completion: (() -> Void)? = nil) {
-        UIView.animate(
-            springDuration: duration,
-            bounce: bounce,
-            options: [.allowUserInteraction, .beginFromCurrentState],
-            animations: changes
-        ) { _ in completion?() }
+    private static var glassMerges: Bool {
+        if #available(iOS 26, *) { true } else { false }
+    }
+
+    /// The pressed close button is larger and brighter, and would stay visible as a circle of its own inside the field
+    /// it merges with. Its press cannot be ended from here, so plain glass takes its place at the size it has grown to.
+    /// Frosted material does not merge at all, so there the circle leaves before the field reaches it.
+    private func absorbCircle() {
+        guard Self.glassMerges else {
+            UIView.animate(withDuration: 0.07, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
+                self.circle.setGlass(visible: false)
+            }
+            return
+        }
+        let grown = circle.heldTransform
+        drop.layer.removeAllAnimations()
+        UIView.performWithoutAnimation {
+            drop.transform = grown
+            drop.contentView.addSubview(cross)
+            drop.isHidden = false
+            circle.isHidden = true
+            // Ends the press out of sight, so the button is at rest if search opens again right away.
+            circle.effect = nil
+            circle.setGlass(visible: true)
+        }
+        // Not `.beginFromCurrentState`. The drop has not been on screen yet, so its current state would be the small one.
+        UIView.animate(springDuration: 0.20, bounce: 0, options: .allowUserInteraction) { self.drop.transform = .identity }
+    }
+
+    private func releaseCircle() {
+        UIView.performWithoutAnimation {
+            circle.contentView.insertSubview(cross, belowSubview: circleButton)
+            circle.isHidden = false
+            drop.isHidden = true
+            if !Self.glassMerges { circle.setGlass(visible: false) }
+        }
+        guard !Self.glassMerges else { return }
+        UIView.animate(withDuration: 0.12, delay: 0.16, options: [.allowUserInteraction, .curveEaseOut]) {
+            self.circle.setGlass(visible: true)
+        }
     }
 
     private func fadePill() {
@@ -218,11 +265,15 @@ final class DuckSearchGlassView: UIView {
     /// Puts everything in its resting place without animation.
     private func settle() {
         UIView.performWithoutAnimation {
+            pill.stopMoving()
             pill.place(isOpen || reduceMotion ? openPill : closedPill)
             pill.setGlass(visible: isOpen || !reduceMotion)
             pillIcon.alpha = isOpen || !reduceMotion ? 1 : 0
             circleIcon.alpha = reduceMotion && !isOpen ? 1 : 0
+            circle.contentView.insertSubview(cross, belowSubview: circleButton)
+            circle.setGlass(visible: true)
             circle.isHidden = !isOpen && !reduceMotion
+            drop.isHidden = true
             words.set(shown: isOpen, reduceMotion: reduceMotion, animated: false)
             cross.set(shown: isOpen, reduceMotion: reduceMotion, animated: false)
             showField(animated: false)
@@ -288,8 +339,13 @@ final class DuckSearchGlassView: UIView {
 private final class SearchGlassShape: UIVisualEffectView {
     private(set) var target = CGRect.zero
     private var shadow: UIImageView?
+    private let interactive: Bool
+    private var moveCount = 0
+    /// Views that fill the glass and have to keep its size while it moves.
+    var resizesAlong: [UIView] = []
 
-    init() {
+    init(interactive: Bool = true) {
+        self.interactive = interactive
         super.init(effect: nil)
         setGlass(visible: true)
         if #available(iOS 26, *) {
@@ -315,6 +371,29 @@ private final class SearchGlassShape: UIVisualEffectView {
         view.addSubview(self)
     }
 
+    /// The size held glass has grown to. UIKit puts the layer back before the button reports that it was let go,
+    /// while the screen still shows the large glass, so this is read on every frame of the hold.
+    private(set) var heldTransform = CGAffineTransform.identity
+    private var holdLink: CADisplayLink?
+
+    func followHold() {
+        holdLink?.invalidate()
+        holdLink = CADisplayLink(target: self, selector: #selector(readHold))
+        holdLink?.add(to: .main, forMode: .common)
+    }
+
+    func forgetHold() {
+        holdLink?.invalidate()
+        holdLink = nil
+        heldTransform = .identity
+    }
+
+    @objc private func readHold() {
+        // While glass is held, UIKit wraps its layer in another one that also belongs to this view, and scales that.
+        let scaled = layer.superlayer.flatMap { $0.delegate === self ? $0 : nil } ?? layer
+        heldTransform = (scaled.presentation() ?? scaled).affineTransform()
+    }
+
     /// Sets bounds and centre, because glass scales itself while it is held and `frame` is undefined then.
     func place(_ rect: CGRect) {
         target = rect
@@ -326,7 +405,7 @@ private final class SearchGlassShape: UIVisualEffectView {
     func setGlass(visible: Bool) {
         if #available(iOS 26, *) {
             let glass = UIGlassEffect(style: .regular)
-            glass.isInteractive = true
+            glass.isInteractive = interactive
             effect = visible ? glass : nil
         } else {
             effect = visible ? UIBlurEffect(style: .systemUltraThinMaterial) : nil
@@ -335,17 +414,54 @@ private final class SearchGlassShape: UIVisualEffectView {
         }
     }
 
-    /// `UIView` springs cannot ask for a frame rate. This adds nothing to the position, but asks for 120 Hz while it runs.
-    func requestFullFrameRate(for duration: TimeInterval) {
-        let hint = CABasicAnimation(keyPath: "position.x")
-        hint.isAdditive = true
-        hint.fromValue = 0
-        hint.toValue = 0
-        hint.duration = duration
-        hint.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
-        layer.add(hint, forKey: "duckFullFrameRate")
+    /// Springs from where the glass is to `rect`. A move keeps running when the next one starts and the two add up.
+    /// These are not `UIView` springs, because UIKit mixes up their animations when one starts while another settles:
+    /// closing search while it still opens threw the field past the edge of the screen. This also asks for 120 Hz.
+    func move(
+        to rect: CGRect, duration: TimeInterval, bounce: CGFloat = 0, delay: TimeInterval = 0, completion: (() -> Void)? = nil
+    ) {
+        let size = CGSize(width: target.width - rect.width, height: target.height - rect.height)
+        let shift = CGPoint(x: target.midX - rect.midX, y: target.midY - rect.midY)
+        UIView.performWithoutAnimation {
+            place(rect)
+            layoutIfNeeded()
+        }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock(completion)
+        moveCount += 1
+        func add(_ keyPath: String, _ from: NSValue, _ to: NSValue, on layer: CALayer) {
+            let spring = CASpringAnimation(perceptualDuration: duration, bounce: bounce)
+            spring.keyPath = keyPath
+            spring.fromValue = from
+            spring.toValue = to
+            spring.isAdditive = true
+            spring.duration = spring.settlingDuration
+            if delay > 0 {
+                spring.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
+                spring.fillMode = .backwards
+            }
+            spring.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+            layer.add(spring, forKey: "\(Self.moveKey)\(keyPath)\(moveCount)")
+        }
+        let none = (size: NSValue(cgSize: .zero), point: NSValue(cgPoint: .zero))
+        for layer in [layer, shadow?.layer].compactMap({ $0 }) {
+            add("position", NSValue(cgPoint: shift), none.point, on: layer)
+            add("bounds.size", NSValue(cgSize: size), none.size, on: layer)
+        }
+        for view in resizesAlong {
+            add("position", NSValue(cgPoint: CGPoint(x: size.width / 2, y: size.height / 2)), none.point, on: view.layer)
+            add("bounds.size", NSValue(cgSize: size), none.size, on: view.layer)
+        }
+        CATransaction.commit()
     }
 
+    func stopMoving() {
+        for layer in [layer, shadow?.layer].compactMap({ $0 }) + resizesAlong.map(\.layer) {
+            for key in layer.animationKeys() ?? [] where key.hasPrefix(Self.moveKey) { layer.removeAnimation(forKey: key) }
+        }
+    }
+
+    private static let moveKey = "duckMove."
     private static let shadowReach: CGFloat = 24
 
     /// A stretchable shadow with the capsule cut out, so its width can animate without redrawing.
