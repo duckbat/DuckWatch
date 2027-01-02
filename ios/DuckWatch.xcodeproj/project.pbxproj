@@ -19,6 +19,9 @@
 		B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D30B5C9C2AC07F0C62190D /* AppModel.swift */; };
 		256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */; };
 		A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */; };
+		E1C100000000000000000001 /* FavoritesPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000011 /* FavoritesPlan.swift */; };
+		E1C100000000000000000002 /* FavoritesWallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000012 /* FavoritesWallView.swift */; };
+		E1C100000000000000000003 /* StackToggleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1C100000000000000000013 /* StackToggleButton.swift */; };
 		0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */; };
 		339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA375F5FE8953339881FE78 /* FilterSheet.swift */; };
 		976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA7F6B171A8020E8698A6C9 /* HomeView.swift */; };
@@ -61,6 +64,9 @@
 		26D30B5C9C2AC07F0C62190D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		4EEE20D020E9A02ABB2971CA /* DeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStore.swift; sourceTree = "<group>"; };
 		CFCCA25F34016BBED94FAD6B /* DuckTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuckTheme.swift; sourceTree = "<group>"; };
+		E1C100000000000000000011 /* FavoritesPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesPlan.swift; sourceTree = "<group>"; };
+		E1C100000000000000000012 /* FavoritesWallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesWallView.swift; sourceTree = "<group>"; };
+		E1C100000000000000000013 /* StackToggleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StackToggleButton.swift; sourceTree = "<group>"; };
 		6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
 		9AA375F5FE8953339881FE78 /* FilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterSheet.swift; sourceTree = "<group>"; };
 		3CA7F6B171A8020E8698A6C9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -194,6 +200,9 @@
 		58492F208780FA5EF3807E8F /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				E1C100000000000000000011 /* FavoritesPlan.swift */,
+				E1C100000000000000000012 /* FavoritesWallView.swift */,
+				E1C100000000000000000013 /* StackToggleButton.swift */,
 				6C1674B6178EFCF7442CCFAC /* FavoritesView.swift */,
 				9AA375F5FE8953339881FE78 /* FilterSheet.swift */,
 				3CA7F6B171A8020E8698A6C9 /* HomeView.swift */,
@@ -302,6 +311,9 @@
 				B2553F3B08E424A698DF1E24 /* AppModel.swift in Sources */,
 				256A0FDFE3A1691932AA7163 /* DeviceStore.swift in Sources */,
 				A4EC083CEEA12458020F3EE6 /* DuckTheme.swift in Sources */,
+				E1C100000000000000000001 /* FavoritesPlan.swift in Sources */,
+				E1C100000000000000000002 /* FavoritesWallView.swift in Sources */,
+				E1C100000000000000000003 /* StackToggleButton.swift in Sources */,
 				0FF282D1778307EF5220A906 /* FavoritesView.swift in Sources */,
 				339EC6C2F7480EEABD03F1F4 /* FilterSheet.swift in Sources */,
 				976B38AA8CB49D7754EF1CE5 /* HomeView.swift in Sources */,

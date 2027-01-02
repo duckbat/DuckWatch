@@ -6,6 +6,7 @@ final class AppModel {
     var currency: String = DeviceStore.currency
     var regions: [String] = DeviceStore.regions
     var favoriteIDs: [String] = DeviceStore.favoriteIDs
+    var favoritesStacked: Bool = DeviceStore.favoritesStacked
     var recentIDs: [String] = DeviceStore.recentIDs
     var recentSearches: [RecentSearch] = DeviceStore.recentSearches
     var fx: FXRates?
@@ -64,6 +65,11 @@ final class AppModel {
             favoriteIDs.insert(id, at: 0)
         }
         DeviceStore.favoriteIDs = favoriteIDs
+    }
+
+    func setFavoritesStacked(_ value: Bool) {
+        favoritesStacked = value
+        DeviceStore.favoritesStacked = value
     }
 
     func rememberWatch(_ id: String) {
